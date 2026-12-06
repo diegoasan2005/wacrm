@@ -217,6 +217,9 @@ export function HistoryView() {
   const canSend = accountRole !== 'viewer';
 
   const [rows, setRows] = useState<HistoryRow[]>([]);
+  // Total de contactos con historial antes de los filtros — alimenta
+  // el contador "Mostrando X de Y contactos".
+  const [totalCount, setTotalCount] = useState(0);
   const [services, setServices] = useState<AppointmentService[]>([]);
   const [members, setMembers] = useState<AccountMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -296,6 +299,7 @@ export function HistoryView() {
       });
       const payload = (await res.json().catch(() => ({}))) as {
         rows?: HistoryRow[];
+        total?: number;
         error?: string;
       };
       if (!res.ok) {
@@ -303,6 +307,7 @@ export function HistoryView() {
         return;
       }
       setRows(payload.rows ?? []);
+      setTotalCount(payload.total ?? 0);
     } catch (err) {
       console.error('[HistoryView] load error:', err);
       toast.error(t('networkError'));
@@ -619,6 +624,13 @@ export function HistoryView() {
             </SelectContent>
           </Select>
         </div>
+        {totalCount > 0 && (
+          <p className="text-muted-foreground mb-2 ml-auto text-xs">
+            {rows.length === totalCount
+              ? t('countAll', { total: totalCount })
+              : t('countFiltered', { shown: rows.length, total: totalCount })}
+          </p>
+        )}
         {loading && (
           <Loader2 className="text-muted-foreground mb-2 size-4 animate-spin" />
         )}

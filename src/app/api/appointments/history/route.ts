@@ -167,8 +167,10 @@ export async function GET(request: Request) {
       }
     }
 
-    // Filters.
+    // Filters. `total` is the rollup size before they apply, so the
+    // UI can show "Mostrando X de Y contactos".
     let rows = [...byContact.values()].filter((r) => r.last_visit);
+    const total = rows.length;
     if (serviceFilter) {
       rows = rows.filter((r) => r.last_visit?.service_id === serviceFilter);
     }
@@ -187,7 +189,7 @@ export async function GET(request: Request) {
     // Soonest next appointment first, then oldest visit.
     rows.sort((a, b) => (b.last_visit?.starts_at ?? "").localeCompare(a.last_visit?.starts_at ?? ""));
 
-    return NextResponse.json({ rows });
+    return NextResponse.json({ rows, total });
   } catch (err) {
     return toErrorResponse(err);
   }

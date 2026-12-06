@@ -3099,6 +3099,8 @@
     "loadFailed": "Could not load the visit history",
     "networkError": "Connection error",
     "empty": "No visits match the filters",
+    "countFiltered": "Showing {shown} of {total} contacts",
+    "countAll": "{total} contacts",
     "unnamedContact": "Unnamed client",
     "noNext": "No upcoming appointment",
     "filters": {

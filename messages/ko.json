@@ -3099,6 +3099,8 @@
     "loadFailed": "방문 기록을 불러올 수 없습니다",
     "networkError": "연결 오류",
     "empty": "필터와 일치하는 방문이 없습니다",
+    "countFiltered": "{total}명 중 {shown}명 표시 중",
+    "countAll": "총 {total}명",
     "unnamedContact": "이름 없는 고객",
     "noNext": "다가오는 예약 없음",
     "filters": {

@@ -3099,6 +3099,8 @@
     "loadFailed": "Não foi possível carregar o histórico de visitas",
     "networkError": "Erro de conexão",
     "empty": "Nenhuma visita corresponde aos filtros",
+    "countFiltered": "Mostrando {shown} de {total} contatos",
+    "countAll": "{total} contatos",
     "unnamedContact": "Cliente sem nome",
     "noNext": "Sem próxima cita",
     "filters": {
