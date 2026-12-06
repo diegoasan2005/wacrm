@@ -94,6 +94,19 @@ export function parseInternationalPhone(raw: string | null | undefined): string 
 }
 
 /**
+ * Decide whether a *stored* contact phone is dialable enough to offer a
+ * WhatsApp send. This is the "should we show 'Actualizar datos' instead"
+ * rule for stored rows: the digits (ignoring formatting noise) must reach
+ * 10 — a Colombian mobile without prefix. Anything below that, or that
+ * carries no digits at all, is import garbage ("#ERROR!", truncated
+ * numbers, the literal "NULL" the migration 059 cleaned) and cannot be
+ * messaged reliably.
+ */
+export function isContactablePhone(phone: string): boolean {
+  return normalizePhone(phone).length >= 10
+}
+
+/**
  * Generate plausible phone number variants for retry when Meta's
  * sandbox rejects a number with error #131030 ("not in allowed list").
  *

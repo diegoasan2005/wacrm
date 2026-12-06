@@ -23,7 +23,10 @@ WhatsApp/Instagram.
   gains a "Sin visitas" option to isolate exactly them, and these rows
   pass every numeric days filter (they are the most stale). Contacts
   without a phone are included too, with an amber "Actualizar datos"
-  badge in the phone column instead of a send link. The never-booked
+  badge in the phone column instead of a send link — and so are
+  contacts whose stored phone isn't dialable (CSV artifacts like
+  "#ERROR!" or fewer than 10 digits), the same rule that now drives
+  the missing-phone prompt in the appointment dialog. The never-booked
   classification is account-wide via a new RPC, so agents see the
   correct set even though their appointments RLS only covers their own
   bookings. For these contacts the invitation message says they have

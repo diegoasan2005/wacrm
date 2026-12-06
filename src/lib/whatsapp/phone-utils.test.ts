@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isContactablePhone,
   isRecipientNotAllowedError,
   isValidE164,
   normalizePhone,
@@ -213,5 +214,26 @@ describe("isRecipientNotAllowedError", () => {
       false,
     );
     expect(isRecipientNotAllowedError("")).toBe(false);
+  });
+});
+
+describe("isContactablePhone", () => {
+  it("accepts stored dialable numbers: bare national mobiles and 57-prefixed", () => {
+    expect(isContactablePhone("3223794212")).toBe(true);
+    expect(isContactablePhone("573006427321")).toBe(true);
+    // Formatting noise does not hurt.
+    expect(isContactablePhone("+57 300 123 4567")).toBe(true);
+    expect(isContactablePhone("+1 (415) 555-1212")).toBe(true);
+  });
+
+  it("rejects import artifacts and truncated numbers", () => {
+    expect(isContactablePhone("")).toBe(false);
+    // CSV-export garbage carries no digits.
+    expect(isContactablePhone("#ERROR!")).toBe(false);
+    // The literal sentinel migration 059 cleaned.
+    expect(isContactablePhone("NULL")).toBe(false);
+    expect(isContactablePhone("321")).toBe(false);
+    expect(isContactablePhone("123456")).toBe(false);
+    expect(isContactablePhone("300-123")).toBe(false);
   });
 });

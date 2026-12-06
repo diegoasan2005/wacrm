@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, UserPlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
+  isContactablePhone,
   isValidE164,
   normalizePhone,
   parseInternationalPhone,
@@ -450,13 +451,13 @@ export function AppointmentDialog({
     [timeMinutes, duration]
   );
 
-  // Contacto existente sin celular: aviso + registro en línea. Se
-  // muestra tanto al crear como al editar; al guardar se actualiza el
-  // contacto y el bloque desaparece. El texto "NULL" (artefacto de
-  // importaciones; lo limpia la migración 059) cuenta como vacío.
+  // Contacto existente sin celular usable: aviso + registro en línea.
+  // Se muestra tanto al crear como al editar; al guardar se actualiza
+  // el contacto y el bloque desaparece. Los artefactos de importación
+  // ("NULL" — lo limpió la migración 059 —, "#ERROR!", números
+  // truncados con menos de 10 dígitos) cuentan como vacíos.
   const contactPhone =
-    selectedContact?.phone?.trim() &&
-    !/^null$/i.test(selectedContact.phone.trim())
+    selectedContact && isContactablePhone(selectedContact.phone)
       ? selectedContact.phone
       : '';
   const noPhoneBlock =

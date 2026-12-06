@@ -49,6 +49,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/use-auth';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
+import { isContactablePhone } from '@/lib/whatsapp/phone-utils';
 import { STATUS_META } from '@/lib/appointments/statuses';
 import { FALLBACK_TIMEZONE } from '@/lib/appointments/constants';
 import type { AppointmentService } from '@/types/appointments';
@@ -782,7 +783,7 @@ export function HistoryView() {
                       : '—'}
                   </TableCell>
                   <TableCell>
-                    {row.phone ? (
+                    {isContactablePhone(row.phone) ? (
                       canSend ? (
                         <button
                           type="button"
