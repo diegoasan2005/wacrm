@@ -167,6 +167,13 @@ WhatsApp/Instagram.
 
 ### Fixed
 
+- **"Caller has no profile" when accepting an invitation.** A sign-up
+  whose bootstrap trigger failed leaves an auth user with no profile;
+  such a user could sign in, open an invite link, and dead-end on
+  "Accept" with that raw database error. `redeem_invitation` now
+  self-heals: it rebuilds the empty personal account + profile the
+  sign-up should have created and continues the normal join flow.
+  **Migration required:** apply `supabase/migrations/063_self_heal_redeem.sql`.
 - **Contacts table headers showing raw translation keys.** The
   identification and last-name column labels shipped under the wrong
   i18n namespace (`Contacts.tableColumns` instead of
