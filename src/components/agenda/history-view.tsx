@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { createClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,55 @@ interface HistoryRow {
 }
 
 const MIN_DAYS_OPTIONS = [0, 7, 15, 30, 60, 90, 180, 365];
+
+// Plantilla Meta vinculada en Ajustes → Plantillas (migración 061).
+interface AgendaTemplateRow {
+  id: string;
+  name: string;
+  language: string | null;
+  status: string;
+  body_text: string;
+}
+
+// Variables canónicas compartidas por ambas plantillas
+// (docs/plantillas-meta-textos.md): {{1}} nombre · {{2}} negocio ·
+// {{3}} servicio · {{4}} fecha · {{5}} hora. La reactivación solo
+// usa {{1}}–{{3}} (sin fecha, por la regla de +90 días).
+function buildTemplateValues(
+  row: HistoryRow,
+  mode: 'reminder' | 'invitation',
+  accountName: string,
+  timezone: string
+): string[] {
+  const firstName = (row.name || row.phone).split(' ')[0];
+  const serviceName =
+    (mode === 'reminder'
+      ? row.next?.service_name
+      : row.last_visit?.service_name) ?? '';
+  const startsAt =
+    mode === 'reminder' ? row.next?.starts_at : row.last_visit?.starts_at;
+  let fecha = '';
+  let hora = '';
+  if (startsAt) {
+    const d = new Date(
+      new Date(startsAt).toLocaleString('en-US', { timeZone: timezone })
+    );
+    fecha = `${d.getDate()} de ${d.toLocaleDateString(undefined, { month: 'long' })}`;
+    const h24 = d.getHours();
+    const period = h24 < 12 ? 'a. m.' : 'p. m.';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    hora = `${h12}:${String(d.getMinutes()).padStart(2, '0')} ${period}`;
+  }
+  return [firstName, accountName, serviceName, fecha, hora];
+}
+
+// Sustituye {{n}} por los valores para la vista previa en pantalla.
+function fillTemplate(text: string, values: string[]): string {
+  return text.replace(/\{\{(\d+)\}\}/g, (match, n: string) => {
+    const value = values[Number(n) - 1];
+    return value && value.trim() ? value : match;
+  });
+}
 
 // Ordenamiento por clic en el encabezado: primer clic ascendente,
 // segundo descendente, tercero vuelve al orden del servidor.
@@ -183,6 +233,56 @@ export function HistoryView() {
   );
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  // Plantilla Meta vinculada por tipo (migración 061) y los valores
+  // editables de sus variables para el envío en curso.
+  const [agendaTemplates, setAgendaTemplates] = useState<{
+    reminder: AgendaTemplateRow | null;
+    invitation: AgendaTemplateRow | null;
+  }>({ reminder: null, invitation: null });
+  const [templateValues, setTemplateValues] = useState<string[]>([]);
+
+  const supabase = useMemo(() => createClient(), []);
+
+  // Carga las plantillas vinculadas en la cuenta; solo las APPROVED
+  // son utilizables — el resto degrada a texto libre.
+  useEffect(() => {
+    const ids = [
+      account?.reminder_template_id,
+      account?.invitation_template_id,
+    ].filter((x): x is string => !!x);
+    if (ids.length === 0) {
+      setAgendaTemplates({ reminder: null, invitation: null });
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('message_templates')
+        .select('id, name, language, status, body_text')
+        .in('id', ids);
+      if (cancelled) return;
+      const byId = new Map(
+        ((data ?? []) as AgendaTemplateRow[]).map((r) => [r.id, r])
+      );
+      setAgendaTemplates({
+        reminder: account?.reminder_template_id
+          ? (byId.get(account.reminder_template_id) ?? null)
+          : null,
+        invitation: account?.invitation_template_id
+          ? (byId.get(account.invitation_template_id) ?? null)
+          : null,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    supabase,
+    account?.reminder_template_id,
+    account?.invitation_template_id,
+  ]);
+
+  const accountName = account?.business_title?.trim() || account?.name || '';
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -315,7 +415,6 @@ export function HistoryView() {
     // prefiere el título comercial configurado en Ajustes → Negocios
     // y moneda (migration 057) y solo cae al nombre de la cuenta si
     // ese título está vacío.
-    const accountName = account?.business_title?.trim() || account?.name || '';
     const firstName = (row.name || row.phone).split(' ')[0];
     const serviceName =
       (mode === 'reminder'
@@ -349,32 +448,60 @@ export function HistoryView() {
     });
   }
 
+  // Plantilla activa para el modo del diálogo: la vinculada a la
+  // cuenta y en estado APPROVED; si no, degrada a texto libre.
+  const activeTemplate: AgendaTemplateRow | null = (() => {
+    if (!dialogRow) return null;
+    const tpl =
+      dialogMode === 'reminder'
+        ? agendaTemplates.reminder
+        : agendaTemplates.invitation;
+    return tpl && tpl.status === 'APPROVED' ? tpl : null;
+  })();
+
   function openDialog(row: HistoryRow) {
+    const mode = row.next ? ('reminder' as const) : ('invitation' as const);
     setDialogRow(row);
-    setDialogMode(row.next ? 'reminder' : 'invitation');
-    setMessage(buildMessage(row, row.next ? 'reminder' : 'invitation'));
+    setDialogMode(mode);
+    setMessage(buildMessage(row, mode));
+    setTemplateValues(buildTemplateValues(row, mode, accountName, timezone));
   }
 
   function switchMode(mode: 'reminder' | 'invitation') {
     if (!dialogRow) return;
     setDialogMode(mode);
     setMessage(buildMessage(dialogRow, mode));
+    setTemplateValues(
+      buildTemplateValues(dialogRow, mode, accountName, timezone)
+    );
   }
 
   async function handleSend() {
     if (!dialogRow) return;
     setSending(true);
     try {
-      // 1. Deliver the WhatsApp message (free text via the shared
-      // send endpoint — find-or-creates the conversation).
+      // 1. Deliver the WhatsApp message via the shared send endpoint
+      // (find-or-creates the conversation). With a bound APPROVED
+      // template it sends the Meta template (works outside the 24h
+      // window); otherwise free text as before.
+      const body = activeTemplate
+        ? {
+            contact_id: dialogRow.contact_id,
+            message_type: 'template',
+            template_name: activeTemplate.name,
+            template_language: activeTemplate.language ?? 'es',
+            template_params: templateValues,
+            template_message_params: { body: templateValues },
+          }
+        : {
+            contact_id: dialogRow.contact_id,
+            message_type: 'text',
+            content_text: message,
+          };
       const sendRes = await fetch('/api/whatsapp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contact_id: dialogRow.contact_id,
-          message_type: 'text',
-          content_text: message,
-        }),
+        body: JSON.stringify(body),
       });
       if (!sendRes.ok) {
         const payload = (await sendRes.json().catch(() => ({}))) as {
@@ -712,15 +839,54 @@ export function HistoryView() {
                 </Button>
               </div>
             )}
-            <Textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              rows={5}
-              className="bg-background border-border text-sm"
-            />
-            <p className="text-muted-foreground text-xs">
-              {t('dialog.editHint')}
-            </p>
+            {activeTemplate ? (
+              <div className="space-y-2">
+                {/* Vista previa con los valores actuales — el texto
+                    base lo aprueba Meta y no es editable. */}
+                <div className="border-border bg-muted/40 rounded-md border px-3 py-2 text-sm whitespace-pre-wrap">
+                  {fillTemplate(activeTemplate.body_text, templateValues)}
+                </div>
+                <div className="grid gap-1.5">
+                  {templateValues.map((value, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="text-muted-foreground w-12 shrink-0 font-mono text-xs">
+                        {'{{'}
+                        {i + 1}
+                        {'}}'}
+                      </span>
+                      <Input
+                        value={value}
+                        onChange={(e) =>
+                          setTemplateValues((vs) =>
+                            vs.map((v, j) => (j === i ? e.target.value : v))
+                          )
+                        }
+                        aria-label={t('dialog.variableLabel', { n: i + 1 })}
+                        className="bg-background border-border h-8 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  {t('dialog.templateHint', { name: activeTemplate.name })}
+                </p>
+              </div>
+            ) : (
+              <>
+                <Textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={5}
+                  className="bg-background border-border text-sm"
+                />
+                <p className="text-muted-foreground text-xs">
+                  {t('dialog.editHint')}
+                </p>
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  {t('dialog.freeTextNotice')}
+                </p>
+              </>
+            )}
           </div>
 
           <DialogFooter>
@@ -733,7 +899,12 @@ export function HistoryView() {
             </Button>
             <Button
               onClick={handleSend}
-              disabled={sending || !message.trim()}
+              disabled={
+                sending ||
+                (activeTemplate
+                  ? templateValues.some((v) => !v.trim())
+                  : !message.trim())
+              }
               className="bg-pink-600 text-white hover:bg-pink-700"
             >
               {sending && <Loader2 className="size-4 animate-spin" />}

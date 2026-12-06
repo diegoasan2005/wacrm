@@ -13,6 +13,7 @@ import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { TemplateManager } from '@/components/settings/template-manager';
+import { AgendaTemplatesCard } from '@/components/settings/agenda-templates-card';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
@@ -44,7 +45,8 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency, roleNavConfig, accountRole, accountStatus } = useAuth();
+  const { defaultCurrency, roleNavConfig, accountRole, accountStatus } =
+    useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
 
@@ -84,7 +86,7 @@ function SettingsPageInner() {
       appearance: mode.charAt(0).toUpperCase() + mode.slice(1),
       deals: defaultCurrency,
     }),
-    [mode, defaultCurrency],
+    [mode, defaultCurrency]
   );
 
   const panel: Record<SettingsSection, ReactNode> = {
@@ -93,7 +95,12 @@ function SettingsPageInner() {
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
     whatsapp: <WhatsAppConfig />,
-    templates: <TemplateManager />,
+    templates: (
+      <>
+        <TemplateManager />
+        <AgendaTemplatesCard />
+      </>
+    ),
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
     deals: <DealsSettings />,
@@ -107,18 +114,16 @@ function SettingsPageInner() {
   const visibleSections = (Object.keys(panel) as SettingsSection[]).filter(
     (s) =>
       isSettingsVisible(roleNavConfig, accountRole, s) &&
-      (s !== 'roles' || isOwner),
+      (s !== 'roles' || isOwner)
   );
 
   return (
     <div>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-foreground text-2xl font-bold tracking-tight">
           {t('pageTitle')}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('pageDesc')}
-        </p>
+        <p className="text-muted-foreground mt-1 text-sm">{t('pageDesc')}</p>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
@@ -134,7 +139,10 @@ function SettingsPageInner() {
           ) : (
             <div className="space-y-3" aria-hidden>
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-24 animate-pulse rounded-xl bg-muted/70" />
+                <div
+                  key={i}
+                  className="bg-muted/70 h-24 animate-pulse rounded-xl"
+                />
               ))}
             </div>
           )}

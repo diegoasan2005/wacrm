@@ -64,6 +64,11 @@ interface AccountSummary {
    *  name. Nullable — accounts may never fill it in. */
   business_title: string | null;
   business_subtitle: string | null;
+  /** Agenda WhatsApp template bindings (migration 061) — which
+   *  APPROVED account template carries reminders vs come-back
+   *  invitations. Nullable = unbound → free-text fallback. */
+  reminder_template_id: string | null;
+  invitation_template_id: string | null;
 }
 
 /**
@@ -274,9 +279,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from('accounts')
             // default_currency added in migration 021, timezone in 047;
             // both narrowed to their fallbacks below for older schemas
-            // where they read null. business_* in 057.
+            // where they read null. business_* in 057, template ids in 061.
             .select(
-              'id, name, default_currency, timezone, role_nav_config, business_title, business_subtitle'
+              'id, name, default_currency, timezone, role_nav_config, business_title, business_subtitle, reminder_template_id, invitation_template_id'
             )
             .eq('id', data.account_id)
             .maybeSingle();
@@ -296,6 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               role_nav_config: account.role_nav_config,
               business_title: account.business_title ?? null,
               business_subtitle: account.business_subtitle ?? null,
+              reminder_template_id: account.reminder_template_id ?? null,
+              invitation_template_id: account.invitation_template_id ?? null,
             };
           }
         }

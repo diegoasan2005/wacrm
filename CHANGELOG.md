@@ -16,6 +16,19 @@ WhatsApp/Instagram.
 
 ### Added
 
+- **Approved Meta templates for agenda messages.** Accounts can bind
+  the Utility reminder template and the Marketing come-back invitation
+  template (migration `061_agenda_message_templates.sql`: nullable
+  `reminder_template_id` / `invitation_template_id` on `accounts`,
+  one binding per account). The new "Plantillas de agenda" card in
+  Settings → Templates picks the account's approved templates, and the
+  agenda-history reminder/invitation generators fill their numbered
+  variables ({{1}} name · {{2}} business · {{3}} service · {{4}} date ·
+  {{5}} time; the invitation stops at {{3}} — no date by design).
+  With no binding, the free-text templates stay as the fallback
+  (which only deliver inside Meta's 24 h window). See
+  `docs/plantillas-meta-textos.md` for the exact template texts.
+  **Migration required:** apply `supabase/migrations/061_agenda_message_templates.sql`.
 - **Landing SEO.** `/` was inheriting the app-wide `noindex` (the CRM
   is private, but the landing is the public face), so search engines
   couldn't index it. The landing now opts into indexing and ships
@@ -79,6 +92,24 @@ WhatsApp/Instagram.
   full correction path (backdating and any status transition,
   audit-trailed as before). Enforced in the database, not just the
   UI: a crafted client hits the same walls.
+- **Meta templates for agenda reminders/invitations.** A new
+  "Plantillas de agenda" card in Settings → Templates binds two
+  APPROVED account templates — one for upcoming-appointment
+  reminders, one for come-back invitations (binding is
+  account-wide; agents send with them without creating anything).
+  The history dialog previews the template with the real values
+  filled in (name, business title, service, date/hour in the
+  account's timezone) with editable variables, and sends it as a
+  Meta template — which, unlike free text, is delivered outside the
+  24-hour window. Without a binding the dialog falls back to the
+  free-text templates with a notice about the window restriction.
+  Copy-paste template texts live in
+  `docs/plantillas-meta-textos.md`.
+
+> **Migration required:** apply
+> `supabase/migrations/061_agenda_message_templates.sql`
+> (adds nullable `reminder_template_id` / `invitation_template_id`
+> to `accounts`; templates are already account-scoped).
 
 > **Migration required:** apply
 > `supabase/migrations/060_agent_time_restrictions.sql`
@@ -106,6 +137,22 @@ WhatsApp/Instagram.
 
 ### Changed
 
+- **Invite links now assign the invited role at sign-up** (e.g. agent),
+  not "owner". Previously every sign-up — even one started from an
+  invite link — created a personal account with the owner role, and the
+  invited role only landed if the person came back to `/join/<token>`
+  authenticated and clicked "Accept"; a confirmation-email template with
+  a fixed destination, verifying the email on another browser, or "Confirm
+  email" turned off in Supabase all silently left the invitee as an
+  owner forever. The sign-up form now carries the invite token's SHA-256
+  as user metadata and the signup trigger binds the profile directly
+  into the inviter's account with the invited role — no personal
+  account, no "Accept" step, independent of which browser opens the
+  confirmation email. `/join/<token>` and its "Accept" button remain for
+  people who already have an account.
+  **Migration required:** apply `supabase/migrations/062_bind_invitation_on_signup.sql`.
+  Note: the invitation is consumed at sign-up (it shows as used right
+  away) even if the person has not yet verified their email.
 - **Landing images use `next/image`** (WebP/AVIF, lazy loading,
   responsive srcset). The 279 KB logo was shipped raw three times per
   visit; service photos and QRs are lazy-loaded below the fold.
