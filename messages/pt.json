@@ -3108,7 +3108,8 @@
       "allServices": "Todos os serviços",
       "minDays": "Mín. dias sem visitar",
       "noMin": "Todos",
-      "minDaysValue": "{count}+ dias"
+      "minDaysValue": "{count}+ dias",
+      "noVisits": "Sem visitas"
     },
     "table": {
       "identification": "Identificação",
@@ -3119,7 +3120,9 @@
       "specialist": "Especialista",
       "phone": "Celular",
       "next": "Próx. Cita",
-      "sent": "Enviados"
+      "sent": "Enviados",
+      "updateContact": "Atualizar dados",
+      "updateContactHint": "Celular faltando: atualize as informações de contato do cliente"
     },
     "statuses": {
       "pendiente": "PENDENTE",
@@ -3134,6 +3137,7 @@
     "monthsCount": "{count, plural, one {# mês} other {# meses}}",
     "yearsCount": "{count, plural, one {# ano} other {# anos}}",
     "daysShort": "{count} d",
+    "noVisitServicePlaceholder": "seu serviço favorito",
     "dialog": {
       "title": "Contatar por WhatsApp?",
       "reminderMode": "Lembrete de agendamento",
@@ -3148,6 +3152,7 @@
     "reminderTemplate": "Olá *{name}*! Lembramos o seu agendamento na {account}! Serviço de *{service}* para o dia {date}. Será um prazer atender você novamente!",
     "invitationTemplate": "Olá *{name}*! Sentimos sua falta na {account}! Seu último agendamento de *{service}* foi no dia {date}. Vamos marcar um novo? Diga a *data* e a *hora* para mimar você de novo.",
     "invitationTemplateLongAgo": "Olá *{name}*! Sentimos sua falta na {account}! Seu último serviço foi *{service}*. Vamos marcar um novo? Diga a *data* e a *hora* para mimar você de novo.",
+    "invitationTemplateNoVisit": "Olá *{name}*! Já faz tempo que você não nos visita na {account}! Vamos agendar sua cita? Diga a *data* e a *hora* para mimar você.",
     "reminderSent": "Lembrete enviado",
     "invitationSent": "Convite enviado",
     "sendFailed": "Não foi possível enviar a mensagem de WhatsApp (verifique a conexão do WhatsApp e a janela de 24 horas)",

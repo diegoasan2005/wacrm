@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Search } from 'lucide-react';
+import { AlertTriangle, Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
@@ -76,6 +76,8 @@ interface HistoryRow {
   } | null;
   last_reminder_at: string | null;
   last_invitation_at: string | null;
+  // True for contacts with zero appointments ever ("sin visitas").
+  no_visits?: boolean;
 }
 
 const MIN_DAYS_OPTIONS = [0, 7, 15, 30, 60, 90, 180, 365];
@@ -97,13 +99,14 @@ function buildTemplateValues(
   row: HistoryRow,
   mode: 'reminder' | 'invitation',
   accountName: string,
-  timezone: string
+  timezone: string,
+  noVisitService: string
 ): string[] {
   const firstName = (row.name || row.phone).split(' ')[0];
   const serviceName =
     (mode === 'reminder'
       ? row.next?.service_name
-      : row.last_visit?.service_name) ?? '';
+      : row.last_visit?.service_name) ?? (row.no_visits ? noVisitService : '');
   const startsAt =
     mode === 'reminder' ? row.next?.starts_at : row.last_visit?.starts_at;
   let fecha = '';
@@ -292,7 +295,8 @@ export function HistoryView() {
     try {
       const params = new URLSearchParams();
       if (serviceFilter) params.set('service', serviceFilter);
-      if (Number(minDays) > 0) params.set('minDays', minDays);
+      if (minDays === 'sin') params.set('minDays', 'sinvisitas');
+      else if (Number(minDays) > 0) params.set('minDays', minDays);
       if (search.trim()) params.set('search', search.trim());
       const res = await fetch(`/api/appointments/history?${params}`, {
         cache: 'no-store',
@@ -425,6 +429,13 @@ export function HistoryView() {
       (mode === 'reminder'
         ? row.next?.service_name
         : row.last_visit?.service_name) ?? '';
+    // Contacto sin citas nunca: no hay servicio ni fecha que citar.
+    if (row.no_visits) {
+      return t('invitationTemplateNoVisit', {
+        name: firstName,
+        account: accountName,
+      });
+    }
     if (mode === 'reminder' && row.next) {
       return t('reminderTemplate', {
         name: firstName,
@@ -469,7 +480,15 @@ export function HistoryView() {
     setDialogRow(row);
     setDialogMode(mode);
     setMessage(buildMessage(row, mode));
-    setTemplateValues(buildTemplateValues(row, mode, accountName, timezone));
+    setTemplateValues(
+      buildTemplateValues(
+        row,
+        mode,
+        accountName,
+        timezone,
+        t('noVisitServicePlaceholder')
+      )
+    );
   }
 
   function switchMode(mode: 'reminder' | 'invitation') {
@@ -477,7 +496,13 @@ export function HistoryView() {
     setDialogMode(mode);
     setMessage(buildMessage(dialogRow, mode));
     setTemplateValues(
-      buildTemplateValues(dialogRow, mode, accountName, timezone)
+      buildTemplateValues(
+        dialogRow,
+        mode,
+        accountName,
+        timezone,
+        t('noVisitServicePlaceholder')
+      )
     );
   }
 
@@ -621,6 +646,7 @@ export function HistoryView() {
                     : t('filters.minDaysValue', { count: d })}
                 </SelectItem>
               ))}
+              <SelectItem value="sin">{t('filters.noVisits')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -756,18 +782,28 @@ export function HistoryView() {
                       : '—'}
                   </TableCell>
                   <TableCell>
-                    {canSend ? (
-                      <button
-                        type="button"
-                        onClick={() => openDialog(row)}
-                        className="text-sm font-medium text-pink-600 hover:underline dark:text-pink-400"
-                      >
-                        {row.phone || '—'}
-                      </button>
+                    {row.phone ? (
+                      canSend ? (
+                        <button
+                          type="button"
+                          onClick={() => openDialog(row)}
+                          className="text-sm font-medium text-pink-600 hover:underline dark:text-pink-400"
+                        >
+                          {row.phone}
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">
+                          {row.phone}
+                        </span>
+                      )
                     ) : (
-                      <span className="text-muted-foreground text-sm">
-                        {row.phone || '—'}
-                      </span>
+                      <Badge
+                        title={t('table.updateContactHint')}
+                        className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300"
+                      >
+                        <AlertTriangle aria-hidden="true" />
+                        {t('table.updateContact')}
+                      </Badge>
                     )}
                   </TableCell>
                   <TableCell>
@@ -778,6 +814,8 @@ export function HistoryView() {
                         </span>
                         {statusChip(row.next.status)}
                       </div>
+                    ) : row.no_visits ? (
+                      <span className="text-muted-foreground text-xs">—</span>
                     ) : (
                       <span className="text-muted-foreground text-xs">
                         {t('noNext')}

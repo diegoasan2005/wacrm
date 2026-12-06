@@ -16,6 +16,28 @@ WhatsApp/Instagram.
 
 ### Added
 
+- **Contacts with no appointments join Agenda Historial ("Sin
+  visitas").** The history table now also lists account contacts that
+  never booked any appointment, so they can be recontacted via
+  WhatsApp from the same view — the "Mín. días sin visitar" filter
+  gains a "Sin visitas" option to isolate exactly them, and these rows
+  pass every numeric days filter (they are the most stale). Contacts
+  without a phone are included too, with an amber "Actualizar datos"
+  badge in the phone column instead of a send link. The never-booked
+  classification is account-wide via a new RPC, so agents see the
+  correct set even though their appointments RLS only covers their own
+  bookings. For these contacts the invitation message says they have
+  been away a while (no last service to quote); with a bound Meta
+  template, variable {{3}} defaults to an editable "tu servicio
+  favorito". The "Mostrando X de Y contactos" counter now spans the
+  full universe (with visits + never booked). The group whose only
+  appointments are older than 2 years stays out by design (they did
+  have visits).
+  **Migration required:** apply
+  `supabase/migrations/064_contact_ids_with_appointments.sql` — the
+  endpoint degrades gracefully (without the migration, contacts whose
+  only bookings are older than 2 years may be misclassified as "sin
+  citas" until it runs).
 - **Approved Meta templates for agenda messages.** Accounts can bind
   the Utility reminder template and the Marketing come-back invitation
   template (migration `061_agenda_message_templates.sql`: nullable

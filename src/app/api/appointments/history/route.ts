@@ -9,10 +9,17 @@
 //     status (PENDIENTE / CONFIRMADA / LLEGA TARDE)
 //   - last reminder / invitation sent (from appointment_reminder_log)
 //
+// Contacts that never booked any appointment (account-wide set from
+// the RPC in migration 064) join the table as "sin visitas" rows so
+// they can be recontacted via WhatsApp; their visit columns stay
+// empty. The RPC is what makes that classification correct for
+// agents, whose appointments RLS only covers their own bookings.
+//
 // Query params:
-//   service  — filter by last visit's service id
-//   minDays  — only contacts whose last visit is >= N days ago
-//   search   — name / identification / phone substring
+//   service    — filter by last visit's service id
+//   minDays    — only contacts whose last visit is >= N days ago;
+//                "sinvisitas" shows only the never-booked rows
+//   search     — name / identification / phone substring
 //
 // RLS scopes every query to the caller's account (agents only see
 // their own appointments, so their rollup covers their contacts).
@@ -45,45 +52,100 @@ interface ApptRow {
   } | null;
 }
 
+interface ContactRow {
+  id: string;
+  name: string | null;
+  last_name: string | null;
+  identification: string | null;
+  phone: string;
+}
+
 export async function GET(request: Request) {
   try {
     const ctx = await getCurrentAccount();
     const url = new URL(request.url);
     const serviceFilter = url.searchParams.get("service") || "";
-    const minDays = Number(url.searchParams.get("minDays") || "0");
+    const minDaysParam = url.searchParams.get("minDays") || "0";
+    // "sinvisitas" — only contacts that never booked any appointment.
+    const noVisitsOnly = minDaysParam === "sinvisitas";
+    const minDays = Number(minDaysParam);
     const search = (url.searchParams.get("search") || "").trim().toLowerCase();
 
     // Last 2 years of appointments is the rollup universe — enough
     // for "última visita" while keeping the query bounded.
     const from = new Date(Date.now() - 2 * 365 * 86_400_000).toISOString();
 
-    const [apptsRes, remindersRes, profilesRes] = await Promise.all([
-      ctx.supabase
-        .from("appointments")
-        .select(
-          "id, contact_id, service_id, service_name, assigned_user_id, starts_at, status, contact:contacts(id, name, last_name, identification, phone)",
-        )
-        .eq("account_id", ctx.accountId)
-        .gte("starts_at", from)
-        .order("starts_at", { ascending: true }),
-      ctx.supabase
-        .from("appointment_reminder_log")
-        .select("contact_id, type, sent_at")
-        .eq("account_id", ctx.accountId)
-        .order("sent_at", { ascending: true }),
-      ctx.supabase
-        .from("profiles")
-        .select("user_id, full_name")
-        .eq("account_id", ctx.accountId),
-    ]);
+    const [apptsRes, remindersRes, profilesRes, contactsRes, apptContactsRes] =
+      await Promise.all([
+        ctx.supabase
+          .from("appointments")
+          .select(
+            "id, contact_id, service_id, service_name, assigned_user_id, starts_at, status, contact:contacts(id, name, last_name, identification, phone)",
+          )
+          .eq("account_id", ctx.accountId)
+          .gte("starts_at", from)
+          .order("starts_at", { ascending: true }),
+        ctx.supabase
+          .from("appointment_reminder_log")
+          .select("contact_id, type, sent_at")
+          .eq("account_id", ctx.accountId)
+          .order("sent_at", { ascending: true }),
+        ctx.supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .eq("account_id", ctx.accountId),
+        ctx.supabase
+          .from("contacts")
+          .select("id, name, last_name, identification, phone")
+          .eq("account_id", ctx.accountId),
+        ctx.supabase.rpc("contact_ids_with_appointments", {
+          p_account_id: ctx.accountId,
+        }),
+      ]);
 
-    if (apptsRes.error || remindersRes.error || profilesRes.error) {
-      const err = apptsRes.error ?? remindersRes.error ?? profilesRes.error;
+    if (
+      apptsRes.error ||
+      remindersRes.error ||
+      profilesRes.error ||
+      contactsRes.error
+    ) {
+      const err =
+        apptsRes.error ??
+        remindersRes.error ??
+        profilesRes.error ??
+        contactsRes.error;
       console.error("[GET /api/appointments/history] fetch error:", err);
       return NextResponse.json(
-        { error: localizeAppointmentDbError(err?.message ?? "") || t("agenda.appointmentLoadFailed") },
+        {
+          error:
+            localizeAppointmentDbError(err?.message ?? "") ||
+            t("agenda.appointmentLoadFailed"),
+        },
         { status: 500 },
       );
+    }
+
+    // Account-wide set of contacts that have at least one appointment
+    // (all time). If the RPC from migration 064 is not applied yet,
+    // degrade to the contacts visible in the fetched 2-year window
+    // instead of failing the whole page — until the migration runs,
+    // contacts whose only bookings are older than that may be
+    // misclassified as "sin citas".
+    const apptContactIds = new Set<string>();
+    if (apptContactsRes.error) {
+      console.warn(
+        "[GET /api/appointments/history] contact_ids_with_appointments unavailable (apply migration 064):",
+        apptContactsRes.error.message,
+      );
+      for (const appt of apptsRes.data as unknown as ApptRow[]) {
+        apptContactIds.add(appt.contact_id);
+      }
+    } else {
+      for (const row of (apptContactsRes.data ?? []) as {
+        contact_id: string;
+      }[]) {
+        apptContactIds.add(row.contact_id);
+      }
     }
 
     const appts = apptsRes.data as unknown as ApptRow[];
@@ -167,15 +229,40 @@ export async function GET(request: Request) {
       }
     }
 
-    // Filters. `total` is the rollup size before they apply, so the
-    // UI can show "Mostrando X de Y contactos".
-    let rows = [...byContact.values()].filter((r) => r.last_visit);
+    // Contacts with zero appointments ever join the table as "sin
+    // visitas" rows (empty visit columns) so they can be recontacted;
+    // their reminder log may already carry earlier sends.
+    const noVisitRows: Rollup[] = ((contactsRes.data ?? []) as unknown as ContactRow[])
+      .filter((c) => !apptContactIds.has(c.id))
+      .map((c) => ({
+        contact_id: c.id,
+        identification: c.identification || null,
+        name: [c.name, c.last_name].filter(Boolean).join(" "),
+        phone: c.phone,
+        last_visit: null,
+        days_since: null,
+        next: null,
+        last_reminder_at: lastByType.get(c.id)?.reminder ?? null,
+        last_invitation_at: lastByType.get(c.id)?.invitation ?? null,
+      }));
+
+    // Filters. `total` is the table universe (con visitas + sin
+    // citas) before they apply, so the UI can show "Mostrando X de
+    // Y contactos".
+    let rows = [...byContact.values()]
+      .filter((r) => r.last_visit)
+      .concat(noVisitRows);
     const total = rows.length;
     if (serviceFilter) {
       rows = rows.filter((r) => r.last_visit?.service_id === serviceFilter);
     }
-    if (Number.isFinite(minDays) && minDays > 0) {
-      rows = rows.filter((r) => (r.days_since ?? 0) >= minDays);
+    if (noVisitsOnly) {
+      rows = rows.filter((r) => !r.last_visit);
+    } else if (Number.isFinite(minDays) && minDays > 0) {
+      // Sin-citas rows are the most stale — every days filter keeps them.
+      rows = rows.filter(
+        (r) => !r.last_visit || (r.days_since ?? 0) >= minDays,
+      );
     }
     if (search) {
       rows = rows.filter(

@@ -3108,7 +3108,8 @@
       "allServices": "Todos los servicios",
       "minDays": "Mín. días sin visitar",
       "noMin": "Todos",
-      "minDaysValue": "{count}+ días"
+      "minDaysValue": "{count}+ días",
+      "noVisits": "Sin visitas"
     },
     "table": {
       "identification": "Identificación",
@@ -3119,7 +3120,9 @@
       "specialist": "Especialista",
       "phone": "Celular",
       "next": "Próx. Cita",
-      "sent": "Enviados"
+      "sent": "Enviados",
+      "updateContact": "Actualizar datos",
+      "updateContactHint": "Falta el celular: actualiza la información de contacto del cliente"
     },
     "statuses": {
       "pendiente": "PENDIENTE",
@@ -3134,6 +3137,7 @@
     "monthsCount": "{count, plural, one {# mes} other {# meses}}",
     "yearsCount": "{count, plural, one {# año} other {# años}}",
     "daysShort": "{count} d",
+    "noVisitServicePlaceholder": "tu servicio favorito",
     "dialog": {
       "title": "¿Contactar por WhatsApp?",
       "reminderMode": "Recordatorio de cita",
@@ -3148,6 +3152,7 @@
     "reminderTemplate": "Hola *{name}*! ¡Te recordamos tu cita en {account}! Servicio de *{service}* para el {date}. ¡Será un gusto volver a consentirte!",
     "invitationTemplate": "Hola *{name}*! ¡Te extrañamos en {account}! Tu última cita de *{service}* fue el {date}. ¿Agendamos una nueva cita? Dinos la *fecha* y la *hora* para volver a consentirte.",
     "invitationTemplateLongAgo": "Hola *{name}*! ¡Te extrañamos en {account}! Tu último servicio fue *{service}*. ¿Agendamos una nueva cita? Dinos la *fecha* y la *hora* para volver a consentirte.",
+    "invitationTemplateNoVisit": "Hola *{name}*! ¡Llevas tiempo sin visitarnos en {account}! ¿Agendamos tu cita? Dinos la *fecha* y la *hora* para consentirte.",
     "reminderSent": "Recordatorio enviado",
     "invitationSent": "Invitación enviada",
     "sendFailed": "No se pudo enviar el mensaje de WhatsApp (verifica la conexión de WhatsApp y la ventana de 24 horas)",

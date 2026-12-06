@@ -3108,7 +3108,8 @@
       "allServices": "All services",
       "minDays": "Min. days without visiting",
       "noMin": "All",
-      "minDaysValue": "{count}+ days"
+      "minDaysValue": "{count}+ days",
+      "noVisits": "No visits"
     },
     "table": {
       "identification": "ID number",
@@ -3119,7 +3120,9 @@
       "specialist": "Specialist",
       "phone": "Phone",
       "next": "Next appointment",
-      "sent": "Sent"
+      "sent": "Sent",
+      "updateContact": "Update contact info",
+      "updateContactHint": "Missing phone: update the client's contact information"
     },
     "statuses": {
       "pendiente": "PENDING",
@@ -3134,6 +3137,7 @@
     "monthsCount": "{count} months",
     "yearsCount": "{count} years",
     "daysShort": "{count} d",
+    "noVisitServicePlaceholder": "your favorite service",
     "dialog": {
       "title": "Contact via WhatsApp?",
       "reminderMode": "Appointment reminder",
@@ -3148,6 +3152,7 @@
     "reminderTemplate": "Hello *{name}*! We remind you of your appointment at {account}! *{service}* on {date}. It will be a pleasure to see you again!",
     "invitationTemplate": "Hello *{name}*! We miss you at {account}! Your last *{service}* appointment was on {date}. Shall we book a new appointment? Tell us the *date* and the *time* to treat you again.",
     "invitationTemplateLongAgo": "Hello *{name}*! We miss you at {account}! Your last service was *{service}*. Shall we book a new appointment? Tell us the *date* and the *time* to treat you again.",
+    "invitationTemplateNoVisit": "Hello *{name}*! It's been a while since we've seen you at {account}! Shall we book your appointment? Tell us the *date* and the *time* to treat you.",
     "reminderSent": "Reminder sent",
     "invitationSent": "Invitation sent",
     "sendFailed": "Could not send the WhatsApp message (check the WhatsApp connection and the 24-hour window)",

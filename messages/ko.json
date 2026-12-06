@@ -3108,7 +3108,8 @@
       "allServices": "모든 서비스",
       "minDays": "최소 방문 없는 일수",
       "noMin": "전체",
-      "minDaysValue": "{count}일 이상"
+      "minDaysValue": "{count}일 이상",
+      "noVisits": "방문 없음"
     },
     "table": {
       "identification": "신분증",
@@ -3119,7 +3120,9 @@
       "specialist": "전문가",
       "phone": "전화번호",
       "next": "다음 예약",
-      "sent": "발송됨"
+      "sent": "발송됨",
+      "updateContact": "정보 업데이트",
+      "updateContactHint": "전화번호 없음: 고객의 연락처 정보를 업데이트하세요"
     },
     "statuses": {
       "pendiente": "대기",
@@ -3134,6 +3137,7 @@
     "monthsCount": "{count}개월",
     "yearsCount": "{count}년",
     "daysShort": "{count}일",
+    "noVisitServicePlaceholder": "선호하는 서비스",
     "dialog": {
       "title": "WhatsApp으로 연락할까요?",
       "reminderMode": "예약 알림",
@@ -3148,6 +3152,7 @@
     "reminderTemplate": "안녕하세요 *{name}*님! {account}의 예약을 알려드립니다! {date}에 *{service}* 예정입니다. 다시 뵙기를 기대합니다!",
     "invitationTemplate": "안녕하세요 *{name}*님! {account}에서 보고 싶었어요! 마지막 *{service}* 방문은 {date}였습니다. 새로 예약하실까요? *날짜*와 *시간*을 알려주세요.",
     "invitationTemplateLongAgo": "안녕하세요 *{name}*님! {account}에서 보고 싶었어요! 마지막 서비스는 *{service}*였습니다. 새로 예약하실까요? *날짜*와 *시간*을 알려주세요.",
+    "invitationTemplateNoVisit": "안녕하세요 *{name}*님! {account}에 오신 지 오래되었네요! 예약하실까요? *날짜*와 *시간*을 알려주세요.",
     "reminderSent": "알림 전송됨",
     "invitationSent": "초대 전송됨",
     "sendFailed": "WhatsApp 메시지를 보낼 수 없습니다 (WhatsApp 연결 및 24시간 창을 확인하세요)",
