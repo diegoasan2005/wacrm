@@ -14,8 +14,16 @@ forwards to the page the flow needs:
 
 | Flow | Started from | Link returns to |
 |---|---|---|
-| Email confirmation after sign-up | `/signup` | `/auth/callback?next=/dashboard` (or `/join/<token>` when signing up from an invite) |
+| Email confirmation after sign-up | `/signup` | `/auth/callback?next=/dashboard` |
 | Password reset | `/forgot-password` | `/auth/callback?next=/reset-password` |
+
+Invite sign-ups also land on `/dashboard`: since migration
+`062_bind_invitation_on_signup.sql` the invitation is bound at sign-up
+(the form sends the invite token's SHA-256 as user metadata and the
+signup trigger assigns the invited role directly), so there is no
+`/join/<token>` round-trip after verification — and the role survives
+any template shape and any browser the confirmation link is opened in.
+`/join/<token>` remains for people who already have an account.
 
 "The app's own origin" is the origin the browser loaded the page from
 (`window.location.origin`) — `https://crm.example.com` in production,

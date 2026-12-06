@@ -1710,6 +1710,21 @@
         "Marketing": "Marketing",
         "Utility": "Utility",
         "Authentication": "Authentication"
+      },
+      "agenda": {
+        "title": "Agenda templates",
+        "description": "Bind your approved WhatsApp templates to the agenda messages. The binding is account-wide: it applies to every member.",
+        "cardTitle": "Agenda templates",
+        "cardDesc": "Choose which approved template is used for each history message type. Without a binding, free text is sent (only works inside the 24-hour window).",
+        "reminderLabel": "Reminder template (upcoming appointment)",
+        "invitationLabel": "Invitation template (come-back)",
+        "invitationHint": "Recommended without a date — consistent with the 90+ day rule.",
+        "noneOption": "— No template (free text) —",
+        "adminOnlyHint": "Only the owner or an administrator can change these templates.",
+        "save": "Save",
+        "saving": "Saving...",
+        "saveFailed": "Failed to save the template bindings",
+        "saveSuccess": "Agenda templates updated"
       }
     },
     "roles": {
@@ -2126,7 +2141,7 @@
     "backToSignIn": "Back to sign in",
     "titleJoin": "Create account & join",
     "title": "Create account",
-    "descJoin": "Verify your email, then accept the invitation to join your team.",
+    "descJoin": "Create your account and you'll join the team right away — you'll just need to verify your email.",
     "desc": "Get started with CRM Template for WhatsApp",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
@@ -2194,6 +2209,7 @@
     "signIn": "Sign in",
     "invitedTo": "You're invited to <account>{name}</account>",
     "joinAs": "You'll join as <badge>{role}</badge>. Link valid until {date}.",
+    "joinContext": "You'll be part of <account>{name}</account> as <badge>{role}</badge>.",
     "accepting": "Accepting…",
     "acceptInvitation": "Accept invitation",
     "acceptNote": "Accepting moves your login into {name}. Your empty personal account from signup will be cleaned up.",
@@ -3122,7 +3138,10 @@
       "invitationMode": "Booking invitation",
       "editHint": "You can edit the message before sending. It is delivered as a WhatsApp text message.",
       "cancel": "Cancel",
-      "accept": "Send"
+      "accept": "Send",
+      "templateHint": "Template “{name}” approved by Meta — you can tweak the values before sending.",
+      "variableLabel": "Variable {n}",
+      "freeTextNotice": "No template bound: sending as free text, which Meta only delivers if the contact messaged within the last 24 hours."
     },
     "reminderTemplate": "Hello *{name}*! We remind you of your appointment at {account}! *{service}* on {date}. It will be a pleasure to see you again!",
     "invitationTemplate": "Hello *{name}*! We miss you at {account}! Your last *{service}* appointment was on {date}. Shall we book a new appointment? Tell us the *date* and the *time* to treat you again.",

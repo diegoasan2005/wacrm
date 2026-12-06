@@ -1710,6 +1710,21 @@
         "Marketing": "Marketing",
         "Utility": "Utilidade",
         "Authentication": "Autenticação"
+      },
+      "agenda": {
+        "title": "Modelos da agenda",
+        "description": "Vincule seus modelos de WhatsApp aprovados às mensagens da agenda. A vinculação é da conta: se aplica a todos os membros.",
+        "cardTitle": "Modelos da agenda",
+        "cardDesc": "Escolha qual modelo aprovado é usado para cada tipo de mensagem do histórico. Sem vinculação, envia-se texto livre (só funciona dentro da janela de 24 horas).",
+        "reminderLabel": "Modelo de lembrete (próximo agendamento)",
+        "invitationLabel": "Modelo de convite (reativação)",
+        "invitationHint": "Recomendado sem data — consistente com a regra de mais de 90 dias.",
+        "noneOption": "— Sem modelo (texto livre) —",
+        "adminOnlyHint": "Apenas o proprietário ou um administrador pode alterar esses modelos.",
+        "save": "Salvar",
+        "saving": "Salvando...",
+        "saveFailed": "Falha ao salvar a vinculação de modelos",
+        "saveSuccess": "Modelos da agenda atualizados"
       }
     },
     "roles": {
@@ -2126,7 +2141,7 @@
     "backToSignIn": "Voltar ao login",
     "titleJoin": "Criar conta e entrar na equipe",
     "title": "Criar conta",
-    "descJoin": "Confirme seu e-mail e depois aceite o convite para entrar na sua equipe.",
+    "descJoin": "Crie sua conta e entrará direto na equipe — basta confirmar seu e-mail.",
     "desc": "Comece a usar o Modelo de CRM para WhatsApp",
     "fullNameLabel": "Nome completo",
     "fullNamePlaceholder": "João Silva",
@@ -2194,6 +2209,7 @@
     "signIn": "Entrar",
     "invitedTo": "Você foi convidado para <account>{name}</account>",
     "joinAs": "Você entrará como <badge>{role}</badge>. Link válido até {date}.",
+    "joinContext": "Você fará parte de <account>{name}</account> como <badge>{role}</badge>.",
     "accepting": "Aceitando…",
     "acceptInvitation": "Aceitar convite",
     "acceptNote": "Ao aceitar, seu login passa para {name}. Sua conta pessoal vazia criada no cadastro será removida.",
@@ -3122,7 +3138,10 @@
       "invitationMode": "Convite para agendar",
       "editHint": "Você pode editar a mensagem antes de enviar. Ela é entregue como mensagem de texto do WhatsApp.",
       "cancel": "Cancelar",
-      "accept": "Enviar"
+      "accept": "Enviar",
+      "templateHint": "Modelo «{name}» aprovado pela Meta — você pode ajustar os valores antes de enviar.",
+      "variableLabel": "Variável {n}",
+      "freeTextNotice": "Sem modelo vinculado: envia como texto livre, que a Meta só entrega se o contato escreveu nas últimas 24 horas."
     },
     "reminderTemplate": "Olá *{name}*! Lembramos o seu agendamento na {account}! Serviço de *{service}* para o dia {date}. Será um prazer atender você novamente!",
     "invitationTemplate": "Olá *{name}*! Sentimos sua falta na {account}! Seu último agendamento de *{service}* foi no dia {date}. Vamos marcar um novo? Diga a *data* e a *hora* para mimar você de novo.",
