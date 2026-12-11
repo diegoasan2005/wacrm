@@ -3,25 +3,35 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Section header — mirrors settings-panel-head. */
+/** Section header — mirrors settings-panel-head. `stacked` keeps the
+ *  title full-width with the actions wrapping below it: use it when
+ *  the header carries MANY buttons, otherwise the shrink-0 action row
+ *  crushes the title into a sliver on wide screens. */
 export function TxPanelHead({
   title,
   description,
   action,
+  stacked,
 }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
+  stacked?: boolean;
 }) {
   return (
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div
+      className={cn(
+        "mb-5 flex flex-col gap-3",
+        !stacked && "sm:flex-row sm:items-start sm:justify-between",
+      )}
+    >
       <div className="min-w-0">
         <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
         {description ? (
           <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
+      {action ? <div className={cn("flex flex-wrap gap-2", !stacked && "shrink-0")}>{action}</div> : null}
     </div>
   );
 }

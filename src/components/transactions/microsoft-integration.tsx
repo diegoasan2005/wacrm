@@ -220,6 +220,7 @@ export function MicrosoftIntegration({ onSeed }: { onSeed?: () => void }) {
       <TxPanelHead
         title={t("title")}
         description={t("description")}
+        stacked
         action={
           <>
             <Button variant="outline" onClick={loadSeed} disabled={!isOwner || busy === "seed"}>
