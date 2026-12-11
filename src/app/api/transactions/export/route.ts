@@ -11,7 +11,7 @@ import { writeAudit } from "@/lib/transactions/audit";
 
 const HEADERS = [
   "Fecha", "Hora", "Banco", "Cuenta bancaria", "Últimos dígitos", "Tipo de transacción",
-  "Ordenante", "Identificación", "Contacto", "Referencia", "Valor", "Moneda",
+  "Cliente", "Identificación del cliente", "Contacto", "Referencia", "Valor", "Moneda",
   "Estado de verificación", "Estado de conciliación", "Valor conciliado", "Valor pendiente",
 ];
 
