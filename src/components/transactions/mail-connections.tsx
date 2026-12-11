@@ -316,6 +316,10 @@ export function MailConnections() {
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs text-muted-foreground">{t("frequency")}</span>
                       <Select
+                        items={[
+                          { value: "inherit", label: t("inheritInterval") },
+                          ...["1", "5", "10", "15", "30", "60"].map((m) => ({ value: m, label: m + " min" })),
+                        ]}
                         value={conn.sync_interval_minutes ? String(conn.sync_interval_minutes) : "inherit"}
                         onValueChange={(v) => changeInterval(conn, v ?? "inherit")}
                       >

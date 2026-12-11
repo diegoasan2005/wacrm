@@ -325,7 +325,15 @@ export function TransactionsDashboard() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           <Input type="date" className="bg-muted" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} title={t("from")} />
           <Input type="date" className="bg-muted" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} title={t("to")} />
-          <Select value={filters.date_type} onValueChange={(v) => setFilter("date_type", v ?? "transaction")}>
+          <Select
+            items={[
+              { value: "transaction", label: t("dateType.transaction") },
+              { value: "received", label: t("dateType.received") },
+              { value: "processed", label: t("dateType.processed") },
+            ]}
+            value={filters.date_type}
+            onValueChange={(v) => setFilter("date_type", v ?? "transaction")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue>{t(`dateType.${filters.date_type}`)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="transaction">{t("dateType.transaction")}</SelectItem>
@@ -333,14 +341,22 @@ export function TransactionsDashboard() {
               <SelectItem value="processed">{t("dateType.processed")}</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={filters.bank_id || "all"} onValueChange={(v) => { setFilter("bank_id", v === "all" ? "" : v ?? ""); setFilter("bank_account_id", ""); }}>
+          <Select
+            items={[{ value: "all", label: t("all") }, ...banks.map((b) => ({ value: b.id, label: b.name }))]}
+            value={filters.bank_id || "all"}
+            onValueChange={(v) => { setFilter("bank_id", v === "all" ? "" : v ?? ""); setFilter("bank_account_id", ""); }}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={tCommon("bank")}>{filters.bank_id ? banks.find((b) => b.id === filters.bank_id)?.name : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{tCommon("bank")} — {t("all")}</SelectItem>
               {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={filters.bank_account_id || "all"} onValueChange={(v) => setFilter("bank_account_id", v === "all" ? "" : v ?? "")}>
+          <Select
+            items={[{ value: "all", label: t("all") }, ...accounts.filter((a) => !filters.bank_id || a.bank_id === filters.bank_id).map((a) => ({ value: a.id, label: a.name }))]}
+            value={filters.bank_account_id || "all"}
+            onValueChange={(v) => setFilter("bank_account_id", v === "all" ? "" : v ?? "")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("account")}>{filters.bank_account_id ? accounts.find((a) => a.id === filters.bank_account_id)?.name : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("account")} — {t("all")}</SelectItem>
@@ -349,7 +365,14 @@ export function TransactionsDashboard() {
                 .map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={filters.movement_type || "all"} onValueChange={(v) => setFilter("movement_type", v === "all" ? "" : v ?? "")}>
+          <Select
+            items={[
+              { value: "all", label: t("all") },
+              ...["TRANSFERENCIA_RECIBIDA", "CONSIGNACION_RECIBIDA", "TRANSFERENCIA_INTERBANCARIA_RECIBIDA", "ABONO_RECIBIDO", "OTRO_INGRESO", "REVERSO", "NO_IDENTIFICADO"].map((v) => ({ value: v, label: tMov(v) })),
+            ]}
+            value={filters.movement_type || "all"}
+            onValueChange={(v) => setFilter("movement_type", v === "all" ? "" : v ?? "")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("movementType")}>{filters.movement_type ? tMov(filters.movement_type) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("movementType")} — {t("all")}</SelectItem>
@@ -358,7 +381,14 @@ export function TransactionsDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={filters.verification_status || "all"} onValueChange={(v) => setFilter("verification_status", v === "all" ? "" : v ?? "")}>
+          <Select
+            items={[
+              { value: "all", label: t("all") },
+              ...["DETECTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVERSED"].map((v) => ({ value: v, label: t(`verification.${v}`) })),
+            ]}
+            value={filters.verification_status || "all"}
+            onValueChange={(v) => setFilter("verification_status", v === "all" ? "" : v ?? "")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verification")}>{filters.verification_status ? t(`verification.${filters.verification_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("verification")} — {t("all")}</SelectItem>
@@ -367,7 +397,14 @@ export function TransactionsDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={filters.reconciliation_status || "all"} onValueChange={(v) => setFilter("reconciliation_status", v === "all" ? "" : v ?? "")}>
+          <Select
+            items={[
+              { value: "all", label: t("all") },
+              ...["UNRECONCILED", "SUGGESTED", "PARTIALLY_RECONCILED", "RECONCILED", "CANCELLED"].map((v) => ({ value: v, label: t(`reconciliation.${v}`) })),
+            ]}
+            value={filters.reconciliation_status || "all"}
+            onValueChange={(v) => setFilter("reconciliation_status", v === "all" ? "" : v ?? "")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliation")}>{filters.reconciliation_status ? t(`reconciliation.${filters.reconciliation_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("reconciliation")} — {t("all")}</SelectItem>
@@ -376,7 +413,14 @@ export function TransactionsDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={filters.processing_status || "all"} onValueChange={(v) => setFilter("processing_status", v === "all" ? "" : v ?? "")}>
+          <Select
+            items={[
+              { value: "all", label: t("all") },
+              ...["PROCESSED", "REVIEW_REQUIRED", "PENDING", "DUPLICATE", "IGNORED", "EXCLUDED", "ERROR"].map((v) => ({ value: v, label: tProcessing(v) })),
+            ]}
+            value={filters.processing_status || "all"}
+            onValueChange={(v) => setFilter("processing_status", v === "all" ? "" : v ?? "")}
+          >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("processing")}>{filters.processing_status ? tProcessing(filters.processing_status) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("processing")} — {t("all")}</SelectItem>

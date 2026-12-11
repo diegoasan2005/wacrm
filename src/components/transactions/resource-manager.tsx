@@ -351,6 +351,20 @@ export function ResourceManager<T extends { id: string }>({
                           : f.type === "template"
                             ? refs.templates.find((t) => t.id === value)?.name
                             : undefined;
+                // Root-level items: base-ui resolves the trigger label
+                // from these when SelectValue children come out undefined.
+                const selectItems =
+                  f.type === "select"
+                    ? (f.options ?? [])
+                    : f.type === "bank"
+                      ? refs.banks.map((b) => ({ value: b.id, label: b.name }))
+                      : f.type === "account"
+                        ? refs.bankAccounts.map((a) => ({ value: a.id, label: a.name }))
+                        : f.type === "connection"
+                          ? refs.connections.map((c) => ({ value: c.id, label: c.email }))
+                          : f.type === "template"
+                            ? refs.templates.map((t) => ({ value: t.id, label: t.name }))
+                            : [];
                 return (
                   <FormField
                     key={f.key}
@@ -372,6 +386,7 @@ export function ResourceManager<T extends { id: string }>({
                       />
                     ) : f.type === "select" || f.type === "bank" || f.type === "account" || f.type === "connection" || f.type === "template" ? (
                       <Select
+                        items={selectItems}
                         value={String(value ?? "")}
                         onValueChange={(v) => setDraft({ ...draft, [f.key]: v ?? "" })}
                       >

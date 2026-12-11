@@ -277,7 +277,7 @@ function SelectRow({
 }) {
   return (
     <FormField label={label}>
-      <Select value={value} onValueChange={(v) => onChange(v ?? "")}>
+      <Select items={options} value={value} onValueChange={(v) => onChange(v ?? "")}>
         <SelectTrigger className="w-full bg-muted" disabled={disabled}>
           {/* The resolved label — without children the trigger renders
               the raw value ("REVIEW"), not the localized option. */}

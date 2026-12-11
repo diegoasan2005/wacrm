@@ -181,7 +181,11 @@ export function BankAccountsSection() {
             {canManage && connections.length > 0 ? (
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <Select value={relChoice} onValueChange={(v) => setRelChoice(v ?? "")}>
+                  <Select
+                    items={connections.map((c) => ({ value: c.id, label: c.email }))}
+                    value={relChoice}
+                    onValueChange={(v) => setRelChoice(v ?? "")}
+                  >
                     <SelectTrigger className="w-full bg-muted">
                       <SelectValue placeholder={t("pickConnection")}>
                         {relChoice ? connections.find((c) => c.id === relChoice)?.email : null}
