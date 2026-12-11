@@ -212,7 +212,7 @@ export function TemplatesManager() {
           ) : !versions || versions.length === 0 ? (
             <EmptyState text={t("noVersions")} />
           ) : (
-            <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
+            <ul className="max-h-[min(55vh,calc(100dvh-14rem))] space-y-2 overflow-y-auto">
               {versions.map((v) => (
                 <li key={v.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2.5">
                   <div className="min-w-0">

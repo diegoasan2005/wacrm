@@ -334,7 +334,7 @@ export function ResourceManager<T extends { id: string }>({
             <DialogTitle>{draft?.id ? labels.editItem : labels.newItem}</DialogTitle>
           </DialogHeader>
           {draft ? (
-            <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
+            <div className="grid max-h-[min(65vh,calc(100dvh-15rem))] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
               {fields.map((f) => {
                 const value = draft[f.key];
                 // Resolved label for the trigger — base-ui renders the
