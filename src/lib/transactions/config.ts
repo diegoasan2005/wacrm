@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TransactionIntegration, TransactionSettings } from "@/types/transactions";
 import { getSiteUrl } from "@/lib/site-url";
 import { decryptSecret, isCryptoConfigured } from "./crypto";
+import { supabaseAdmin } from "./admin-client";
 
 // ------------------------------------------------------------
 // Server-controlled constants (spec §20–§21) — never editable
@@ -194,7 +195,9 @@ export async function getEffectiveConfig(
       .limit(1);
     integration = (integ?.[0] as TransactionIntegration) ?? null;
 
-    const { count, error: credErr } = await supabase
+    // Server-only table (RLS: zero client policies) — the caller's
+    // user-scoped client would always get RLS-denied here.
+    const { count, error: credErr } = await supabaseAdmin()
       .from("transaction_microsoft_credentials")
       .select("id", { count: "exact", head: true })
       .eq("account_id", accountId);
@@ -238,11 +241,13 @@ export async function getEffectiveConfig(
  * surface an integration ERROR instead of a silent fallback.
  */
 export async function fetchCredentialSecret(
-  supabase: SupabaseClient,
+  _supabase: SupabaseClient,
   accountId: string,
   integrationId: string,
 ): Promise<string | null> {
-  const { data } = await supabase
+  // Server-only table (RLS: zero client policies) — always read via
+  // the service client, never the caller's user-scoped client.
+  const { data } = await supabaseAdmin()
     .from("transaction_microsoft_credentials")
     .select("secret_encrypted")
     .eq("account_id", accountId)

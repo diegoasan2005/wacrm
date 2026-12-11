@@ -31,6 +31,7 @@ import {
   ensureSettings,
 } from "@/lib/transactions/config";
 import { encryptSecret, isCryptoConfigured } from "@/lib/transactions/crypto";
+import { supabaseAdmin } from "@/lib/transactions/admin-client";
 
 export async function GET() {
   try {
@@ -169,7 +170,9 @@ export async function POST(request: Request) {
           secret_expires_at: F.dateOrNull,
         });
 
-        const { error: credErr } = await ctx.supabase
+        // Server-only table (RLS: zero client policies) — the write
+        // MUST go through the service client.
+        const { error: credErr } = await supabaseAdmin()
           .from("transaction_microsoft_credentials")
           .upsert(
             {
