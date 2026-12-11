@@ -127,6 +127,7 @@ export function TransactionsDashboard() {
   const t = useTranslations("TxDashboard");
   const tCommon = useTranslations("Tx.common");
   const tMov = useTranslations("Tx.movementTypes");
+  const tProcessing = useTranslations("Tx.processingStatus");
   const canView = useCan("view-transactions");
   const canOperate = useCan("operate-transactions");
 
@@ -325,7 +326,7 @@ export function TransactionsDashboard() {
           <Input type="date" className="bg-muted" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} title={t("from")} />
           <Input type="date" className="bg-muted" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} title={t("to")} />
           <Select value={filters.date_type} onValueChange={(v) => setFilter("date_type", v ?? "transaction")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue>{t(`dateType.${filters.date_type}`)}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="transaction">{t("dateType.transaction")}</SelectItem>
               <SelectItem value="received">{t("dateType.received")}</SelectItem>
@@ -333,14 +334,14 @@ export function TransactionsDashboard() {
             </SelectContent>
           </Select>
           <Select value={filters.bank_id || "all"} onValueChange={(v) => { setFilter("bank_id", v === "all" ? "" : v ?? ""); setFilter("bank_account_id", ""); }}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={tCommon("bank")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={tCommon("bank")}>{filters.bank_id ? banks.find((b) => b.id === filters.bank_id)?.name : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{tCommon("bank")} — {t("all")}</SelectItem>
               {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filters.bank_account_id || "all"} onValueChange={(v) => setFilter("bank_account_id", v === "all" ? "" : v ?? "")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("account")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("account")}>{filters.bank_account_id ? accounts.find((a) => a.id === filters.bank_account_id)?.name : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("account")} — {t("all")}</SelectItem>
               {accounts
@@ -349,7 +350,7 @@ export function TransactionsDashboard() {
             </SelectContent>
           </Select>
           <Select value={filters.movement_type || "all"} onValueChange={(v) => setFilter("movement_type", v === "all" ? "" : v ?? "")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("movementType")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("movementType")}>{filters.movement_type ? tMov(filters.movement_type) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("movementType")} — {t("all")}</SelectItem>
               {["TRANSFERENCIA_RECIBIDA", "CONSIGNACION_RECIBIDA", "TRANSFERENCIA_INTERBANCARIA_RECIBIDA", "ABONO_RECIBIDO", "OTRO_INGRESO", "REVERSO", "NO_IDENTIFICADO"].map((v) => (
@@ -358,7 +359,7 @@ export function TransactionsDashboard() {
             </SelectContent>
           </Select>
           <Select value={filters.verification_status || "all"} onValueChange={(v) => setFilter("verification_status", v === "all" ? "" : v ?? "")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verification")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verification")}>{filters.verification_status ? t(`verification.${filters.verification_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("verification")} — {t("all")}</SelectItem>
               {["DETECTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVERSED"].map((v) => (
@@ -367,7 +368,7 @@ export function TransactionsDashboard() {
             </SelectContent>
           </Select>
           <Select value={filters.reconciliation_status || "all"} onValueChange={(v) => setFilter("reconciliation_status", v === "all" ? "" : v ?? "")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliation")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliation")}>{filters.reconciliation_status ? t(`reconciliation.${filters.reconciliation_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("reconciliation")} — {t("all")}</SelectItem>
               {["UNRECONCILED", "SUGGESTED", "PARTIALLY_RECONCILED", "RECONCILED", "CANCELLED"].map((v) => (
@@ -376,11 +377,11 @@ export function TransactionsDashboard() {
             </SelectContent>
           </Select>
           <Select value={filters.processing_status || "all"} onValueChange={(v) => setFilter("processing_status", v === "all" ? "" : v ?? "")}>
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("processing")} /></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("processing")}>{filters.processing_status ? tProcessing(filters.processing_status) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("processing")} — {t("all")}</SelectItem>
               {["PROCESSED", "REVIEW_REQUIRED", "PENDING", "DUPLICATE", "IGNORED", "EXCLUDED", "ERROR"].map((v) => (
-                <SelectItem key={v} value={v}>{v}</SelectItem>
+                <SelectItem key={v} value={v}>{tProcessing(v)}</SelectItem>
               ))}
             </SelectContent>
           </Select>

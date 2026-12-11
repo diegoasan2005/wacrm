@@ -279,7 +279,9 @@ function SelectRow({
     <FormField label={label}>
       <Select value={value} onValueChange={(v) => onChange(v ?? "")}>
         <SelectTrigger className="w-full bg-muted" disabled={disabled}>
-          <SelectValue />
+          {/* The resolved label — without children the trigger renders
+              the raw value ("REVIEW"), not the localized option. */}
+          <SelectValue>{options.find((o) => o.value === value)?.label ?? value}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (

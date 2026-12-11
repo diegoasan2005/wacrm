@@ -320,7 +320,9 @@ export function MailConnections() {
                         onValueChange={(v) => changeInterval(conn, v ?? "inherit")}
                       >
                         <SelectTrigger size="sm" className="w-36 bg-muted">
-                          <SelectValue />
+                          <SelectValue>
+                            {conn.sync_interval_minutes ? `${conn.sync_interval_minutes} min` : t("inheritInterval")}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="inherit">{t("inheritInterval")}</SelectItem>

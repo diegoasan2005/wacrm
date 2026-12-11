@@ -183,7 +183,9 @@ export function BankAccountsSection() {
                 <div className="flex-1">
                   <Select value={relChoice} onValueChange={(v) => setRelChoice(v ?? "")}>
                     <SelectTrigger className="w-full bg-muted">
-                      <SelectValue placeholder={t("pickConnection")} />
+                      <SelectValue placeholder={t("pickConnection")}>
+                        {relChoice ? connections.find((c) => c.id === relChoice)?.email : null}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {connections.map((c) => (

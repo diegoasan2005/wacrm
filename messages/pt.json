@@ -3197,6 +3197,15 @@
       "REVERSO": "Reversão",
       "NO_IDENTIFICADO": "Não identificado"
     },
+    "processingStatus": {
+      "PENDING": "Pendente",
+      "PROCESSED": "Processado",
+      "IGNORED": "Ignorado",
+      "EXCLUDED": "Excluído",
+      "DUPLICATE": "Duplicado",
+      "REVIEW_REQUIRED": "Requer revisão",
+      "ERROR": "Erro"
+    },
     "accountTypes": {
       "AHORROS": "Conta poupança",
       "CORRIENTE": "Conta corrente",
@@ -3265,6 +3274,8 @@
       "credentials": "Credenciais do aplicativo",
       "secretState": "Estado da credencial",
       "secretConfigured": "Credencial configurada",
+        "secretSet": "Credencial configurada",
+        "secretMissing": "Client Secret ausente",
       "secretNone": "Sem credencial",
       "secretExpires": "Vencimento do segredo",
       "daysLeft": "{days} dias restantes",
@@ -3337,6 +3348,7 @@
       "incompletePolicy": "Informação incompleta",
       "policyReview": "Enviar para revisão",
       "policySkip": "Ignorar",
+        "policyIgnore": "Ignorar",
       "storeCandidateContent": "Salvar conteúdo dos e-mails processados",
       "storeCandidateHint": "Por padrão apenas metadados são salvos",
       "excludedNeverStored": "O conteúdo de e-mails excluídos nunca é armazenado."
@@ -3387,6 +3399,7 @@
       "lastSync": "Última sincronização",
       "neverSynced": "nunca sincronizada",
       "syncDone": "Sincronização concluída",
+        "syncNow": "Sincronizar agora",
       "disconnectConfirm": "Desconectar {email}? A autorização local é removida; os movimentos históricos são preservados. Para revogar totalmente, faça também em account.live.com/consent/Manage.",
       "disconnected": "{email} desconectada",
       "deleteConfirm": "Excluir {email}? Os movimentos históricos são preservados.",
@@ -3554,6 +3567,7 @@
       "versionsTitle": "Versões de «{name}»",
       "noVersions": "Sem versões publicadas.",
       "restoreConfirm": "Restaurar esta versão? O modelo volta a rascunho e precisará ser publicado novamente.",
+        "restore": "Restaurar",
       "restored": "Versão restaurada como rascunho"
     },
     "sync": {

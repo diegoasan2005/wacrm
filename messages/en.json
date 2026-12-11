@@ -3197,6 +3197,15 @@
       "REVERSO": "Reversal",
       "NO_IDENTIFICADO": "Unidentified"
     },
+    "processingStatus": {
+      "PENDING": "Pending",
+      "PROCESSED": "Processed",
+      "IGNORED": "Ignored",
+      "EXCLUDED": "Excluded",
+      "DUPLICATE": "Duplicate",
+      "REVIEW_REQUIRED": "Needs review",
+      "ERROR": "Error"
+    },
     "accountTypes": {
       "AHORROS": "Savings account",
       "CORRIENTE": "Checking account",
@@ -3265,6 +3274,8 @@
       "credentials": "App credentials",
       "secretState": "Credential state",
       "secretConfigured": "Credential configured",
+        "secretSet": "Credential configured",
+        "secretMissing": "Client Secret missing",
       "secretNone": "No credential",
       "secretExpires": "Secret expiry",
       "daysLeft": "{days} days left",
@@ -3337,6 +3348,7 @@
       "incompletePolicy": "Incomplete information",
       "policyReview": "Send to review",
       "policySkip": "Ignore",
+        "policyIgnore": "Ignore",
       "storeCandidateContent": "Store processed email content",
       "storeCandidateHint": "Only metadata is stored by default",
       "excludedNeverStored": "Excluded email content is never stored."
@@ -3387,6 +3399,7 @@
       "lastSync": "Last sync",
       "neverSynced": "never synced",
       "syncDone": "Sync completed",
+        "syncNow": "Sync now",
       "disconnectConfirm": "Disconnect {email}? The local authorization is removed; historical movements are kept. To fully revoke access, also do it at account.live.com/consent/Manage.",
       "disconnected": "{email} disconnected",
       "deleteConfirm": "Delete {email}? Historical movements are preserved.",
@@ -3554,6 +3567,7 @@
       "versionsTitle": "Versions of “{name}”",
       "noVersions": "No published versions.",
       "restoreConfirm": "Restore this version? The template goes back to draft and must be published again.",
+        "restore": "Restore",
       "restored": "Version restored as draft"
     },
     "sync": {

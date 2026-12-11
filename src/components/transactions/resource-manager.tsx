@@ -337,6 +337,20 @@ export function ResourceManager<T extends { id: string }>({
             <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
               {fields.map((f) => {
                 const value = draft[f.key];
+                // Resolved label for the trigger — base-ui renders the
+                // raw value when SelectValue has neither items nor children.
+                const optionLabel =
+                  f.type === "select"
+                    ? f.options?.find((o) => o.value === String(value ?? ""))?.label
+                    : f.type === "bank"
+                      ? refs.banks.find((b) => b.id === value)?.name
+                      : f.type === "account"
+                        ? refs.bankAccounts.find((a) => a.id === value)?.name
+                        : f.type === "connection"
+                          ? refs.connections.find((c) => c.id === value)?.email
+                          : f.type === "template"
+                            ? refs.templates.find((t) => t.id === value)?.name
+                            : undefined;
                 return (
                   <FormField
                     key={f.key}
@@ -362,7 +376,9 @@ export function ResourceManager<T extends { id: string }>({
                         onValueChange={(v) => setDraft({ ...draft, [f.key]: v ?? "" })}
                       >
                         <SelectTrigger className="w-full bg-muted">
-                          <SelectValue placeholder={f.placeholder ?? "Selecciona…"} />
+                          <SelectValue placeholder={f.placeholder ?? "Selecciona…"}>
+                            {value ? optionLabel : null}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {f.type === "bank"
