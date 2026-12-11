@@ -9,12 +9,19 @@ import {
   canTransferOwnership,
   canViewOnly,
 } from "@/lib/auth/roles";
+import {
+  canManageIntegration,
+  canManageTransactionConfig,
+  canOperateTransactions,
+  canViewTransactions,
+} from "@/lib/transactions/permissions";
 
 /**
  * Typed action keys for `useCan`. Adding a capability = one new
  * entry here + one new case in the switch below + (usually) one
- * new predicate in `@/lib/auth/roles`. Keeping the list closed
- * lets the compiler catch typos at every call site.
+ * new predicate in `@/lib/auth/roles` or a module permission
+ * module (e.g. `@/lib/transactions/permissions`). Keeping the list
+ * closed lets the compiler catch typos at every call site.
  */
 export type CanAction =
   | "manage-members"
@@ -22,7 +29,11 @@ export type CanAction =
   | "send-messages"
   | "view-only"
   | "delete-account"
-  | "transfer-ownership";
+  | "transfer-ownership"
+  | "view-transactions"
+  | "operate-transactions"
+  | "manage-transactions"
+  | "manage-integration";
 
 /**
  * Inline alternative to `<RequireRole>` for places that need a
@@ -54,6 +65,14 @@ export function useCan(action: CanAction): boolean {
       return canDeleteAccount(accountRole);
     case "transfer-ownership":
       return canTransferOwnership(accountRole);
+    case "view-transactions":
+      return canViewTransactions(accountRole);
+    case "operate-transactions":
+      return canOperateTransactions(accountRole);
+    case "manage-transactions":
+      return canManageTransactionConfig(accountRole);
+    case "manage-integration":
+      return canManageIntegration(accountRole);
     default: {
       // Exhaustiveness check — adding a new `CanAction` without a
       // case here fails the typecheck because TS narrows `action`

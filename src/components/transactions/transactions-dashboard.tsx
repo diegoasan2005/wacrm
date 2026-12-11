@@ -1,0 +1,843 @@
+"use client";
+
+// ============================================================
+// Dashboard de transacciones (spec §58–§67): header + filtros +
+// cards + gráficos + tabla server-side + modal de detalle +
+// exportación CSV. Aggregations cover the WHOLE filtered set; the
+// table is server-paginated. Realtime keeps the view fresh while
+// preserving the active filters.
+// ============================================================
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDownUp,
+  BadgeCheck,
+  CircleDollarSign,
+  Clock3,
+  Download,
+  Eye,
+  Link2,
+  Loader2,
+  RefreshCcw,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+
+import { createClient } from "@/lib/supabase/client";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { BarChart } from "@/components/tremor/bar-chart";
+import { useCan } from "@/hooks/use-can";
+import { EmptyState, Loading, StatusBadge, TxPanelHead } from "./ui-bits";
+import type {
+  TransactionBank,
+  TransactionBankAccount,
+  TransactionMovement,
+} from "@/types/transactions";
+
+// ------------------------------------------------------------
+// Types + filter state
+// ------------------------------------------------------------
+
+interface DashboardData {
+  header: {
+    last_success_sync_at: string | null;
+    banks_active: number;
+    bank_accounts_active: number;
+    mailboxes_connected: number;
+    integration_status: string;
+    integration_active: boolean;
+  };
+  cards: {
+    count: number;
+    review_count: number;
+    detected: Record<string, number>;
+    verified: Record<string, number>;
+    pending_verification: Record<string, number>;
+    conciliated: Record<string, number>;
+    pending_reconciliation: Record<string, number>;
+    by_type: Record<string, Record<string, number>>;
+  };
+  charts: {
+    by_day: Array<{ date: string; amount: number }>;
+    by_bank: Array<{ id: string; name: string; amounts: Record<string, number> }>;
+    by_account: Array<{ id: string; name: string; amounts: Record<string, number> }>;
+    by_verification: Record<string, number>;
+    by_reconciliation: Record<string, number>;
+    missing_effective_date: number;
+  };
+}
+
+const emptyFilters = {
+  from: "",
+  to: "",
+  date_type: "transaction",
+  bank_id: "",
+  bank_account_id: "",
+  connection_id: "",
+  movement_type: "",
+  processing_status: "",
+  verification_status: "",
+  reconciliation_status: "",
+  payer: "",
+  payer_document: "",
+  contact_id: "",
+  reference: "",
+  min_amount: "",
+  max_amount: "",
+  currency: "",
+  q: "",
+};
+
+function monthRange(): { from: string; to: string } {
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth(), 1);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { from: iso(from), to: iso(now) };
+}
+
+function formatMoney(value: number, currency: string): string {
+  return new Intl.NumberFormat("es-CO", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
+}
+
+function firstAmount(record: Record<string, number>): string {
+  const entries = Object.entries(record);
+  if (entries.length === 0) return formatMoney(0, "COP");
+  return entries.map(([cur, v]) => formatMoney(v, cur)).join(" + ");
+}
+
+export function TransactionsDashboard() {
+  const t = useTranslations("TxDashboard");
+  const tCommon = useTranslations("Tx.common");
+  const tMov = useTranslations("Tx.movementTypes");
+  const canView = useCan("view-transactions");
+  const canOperate = useCan("operate-transactions");
+
+  const [filters, setFilters] = useState(() => ({ ...emptyFilters, ...monthRange() }));
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [movements, setMovements] = useState<TransactionMovement[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [banks, setBanks] = useState<TransactionBank[]>([]);
+  const [accounts, setAccounts] = useState<TransactionBankAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<TransactionMovement | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const realtimeRef = useRef<RealtimeChannel | null>(null);
+
+  const queryString = useMemo(() => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(filters)) {
+      if (v !== "" && v !== null && v !== undefined) params.set(k, String(v));
+    }
+    return params.toString();
+  }, [filters]);
+
+  // ------------------------------------------------------------
+  // Data loading (dashboard aggregates + table page)
+  // ------------------------------------------------------------
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [dashRes, movRes] = await Promise.all([
+        fetch(`/api/transactions/dashboard?${queryString}`, { cache: "no-store" }),
+        fetch(`/api/transactions/movements?${queryString}&page=${page}&page_size=50`, { cache: "no-store" }),
+      ]);
+      const dash = await dashRes.json().catch(() => ({}));
+      const movs = await movRes.json().catch(() => ({}));
+      if (dashRes.ok) setDashboard(dash as DashboardData);
+      if (movRes.ok) {
+        setMovements((movs.movements as TransactionMovement[]) ?? []);
+        setTotal((movs.total as number) ?? 0);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [queryString, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    void (async () => {
+      const [b, a] = await Promise.all([
+        fetch("/api/transactions/banks", { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
+        fetch("/api/transactions/bank-accounts", { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
+      ]);
+      setBanks((b.banks as TransactionBank[]) ?? []);
+      setAccounts((a.bankAccounts as TransactionBankAccount[]) ?? []);
+    })();
+  }, []);
+
+  // Realtime — new movements refresh cards/charts/table silently.
+  useEffect(() => {
+    if (!canView) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel("tx-dashboard")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_movements" }, () => {
+        void load();
+      })
+      .subscribe();
+    realtimeRef.current = channel;
+    return () => {
+      void supabase.removeChannel(channel);
+      realtimeRef.current = null;
+    };
+  }, [canView, load]);
+
+  // ------------------------------------------------------------
+  // Actions
+  // ------------------------------------------------------------
+  const syncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/transactions/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(t("syncDone"));
+      setRefreshKey((k) => k + 1);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const quickRange = (days: number | "month" | "prevMonth" | "year") => {
+    const now = new Date();
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    if (days === "month") return setFilters({ ...filters, ...monthRange() });
+    if (days === "year") {
+      return setFilters({ ...filters, from: `${now.getFullYear()}-01-01`, to: iso(now) });
+    }
+    if (days === "prevMonth") {
+      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const end = new Date(now.getFullYear(), now.getMonth(), 0);
+      return setFilters({ ...filters, from: iso(start), to: iso(end) });
+    }
+    const from = new Date(now.getTime() - (days - 1) * 86_400_000);
+    setFilters({ ...filters, from: iso(from), to: iso(now) });
+  };
+
+  const exportCsv = () => {
+    // File download — router.push would try to render the CSV.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = `/api/transactions/export?${queryString}`;
+  };
+
+  const setFilter = (key: keyof typeof emptyFilters, value: string) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    setPage(1);
+  };
+
+  if (!canView) {
+    return <EmptyState text={t("noAccess")} />;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / 50));
+
+  return (
+    <div>
+      <TxPanelHead
+        title={t("title")}
+        description={t("description")}
+        action={
+          <>
+            <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
+              <RefreshCcw className={loading ? "mr-1 h-4 w-4 animate-spin" : "mr-1 h-4 w-4"} />
+              {t("refreshInfo")}
+            </Button>
+            {canOperate ? (
+              <>
+                <Button variant="outline" onClick={syncNow} disabled={syncing}>
+                  {syncing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ArrowDownUp className="mr-1 h-4 w-4" />}
+                  {t("syncNow")}
+                </Button>
+                <Button variant="outline" onClick={exportCsv}>
+                  <Download className="mr-1 h-4 w-4" />
+                  {t("export")}
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
+
+      {/* Header status strip (spec §59) */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-card px-3 py-2.5 text-xs text-muted-foreground">
+        <StatusBadge tone={dashboard?.header.integration_active ? "green" : "amber"}>
+          {t(`integration.${dashboard?.header.integration_status ?? "NOT_CONFIGURED"}`)}
+        </StatusBadge>
+        <span>
+          {t("lastSync")}: {dashboard?.header.last_success_sync_at ? new Date(dashboard.header.last_success_sync_at).toLocaleString() : t("never")}
+        </span>
+        <span>{t("banksActive", { count: dashboard?.header.banks_active ?? 0 })}</span>
+        <span>{t("accountsActive", { count: dashboard?.header.bank_accounts_active ?? 0 })}</span>
+        <span>{t("mailboxesActive", { count: dashboard?.header.mailboxes_connected ?? 0 })}</span>
+      </div>
+
+      {/* Filters (spec §60) */}
+      <div className="mt-4 space-y-2 rounded-lg border border-border bg-card p-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => quickRange(1)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.today")}</button>
+          <button type="button" onClick={() => quickRange(2)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.yesterday")}</button>
+          <button type="button" onClick={() => quickRange(7)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.d7")}</button>
+          <button type="button" onClick={() => quickRange(15)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.d15")}</button>
+          <button type="button" onClick={() => quickRange(30)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.d30")}</button>
+          <button type="button" onClick={() => quickRange("month")} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.month")}</button>
+          <button type="button" onClick={() => quickRange("prevMonth")} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.prevMonth")}</button>
+          <button type="button" onClick={() => quickRange("year")} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.year")}</button>
+          <button
+            type="button"
+            onClick={() => { setFilters({ ...emptyFilters }); setPage(1); }}
+            className="rounded-md border border-border px-2 py-1 text-xs text-red-400 hover:bg-red-500/10"
+          >
+            <X className="mr-0.5 inline h-3 w-3" />
+            {t("clear")}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <Input type="date" className="bg-muted" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} title={t("from")} />
+          <Input type="date" className="bg-muted" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} title={t("to")} />
+          <Select value={filters.date_type} onValueChange={(v) => setFilter("date_type", v ?? "transaction")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="transaction">{t("dateType.transaction")}</SelectItem>
+              <SelectItem value="received">{t("dateType.received")}</SelectItem>
+              <SelectItem value="processed">{t("dateType.processed")}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filters.bank_id || "all"} onValueChange={(v) => { setFilter("bank_id", v === "all" ? "" : v ?? ""); setFilter("bank_account_id", ""); }}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={tCommon("bank")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tCommon("bank")} — {t("all")}</SelectItem>
+              {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filters.bank_account_id || "all"} onValueChange={(v) => setFilter("bank_account_id", v === "all" ? "" : v ?? "")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("account")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("account")} — {t("all")}</SelectItem>
+              {accounts
+                .filter((a) => !filters.bank_id || a.bank_id === filters.bank_id)
+                .map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filters.movement_type || "all"} onValueChange={(v) => setFilter("movement_type", v === "all" ? "" : v ?? "")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("movementType")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("movementType")} — {t("all")}</SelectItem>
+              {["TRANSFERENCIA_RECIBIDA", "CONSIGNACION_RECIBIDA", "TRANSFERENCIA_INTERBANCARIA_RECIBIDA", "ABONO_RECIBIDO", "OTRO_INGRESO", "REVERSO", "NO_IDENTIFICADO"].map((v) => (
+                <SelectItem key={v} value={v}>{tMov(v)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.verification_status || "all"} onValueChange={(v) => setFilter("verification_status", v === "all" ? "" : v ?? "")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verification")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("verification")} — {t("all")}</SelectItem>
+              {["DETECTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVERSED"].map((v) => (
+                <SelectItem key={v} value={v}>{t(`verification.${v}`)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.reconciliation_status || "all"} onValueChange={(v) => setFilter("reconciliation_status", v === "all" ? "" : v ?? "")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliation")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("reconciliation")} — {t("all")}</SelectItem>
+              {["UNRECONCILED", "SUGGESTED", "PARTIALLY_RECONCILED", "RECONCILED", "CANCELLED"].map((v) => (
+                <SelectItem key={v} value={v}>{t(`reconciliation.${v}`)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.processing_status || "all"} onValueChange={(v) => setFilter("processing_status", v === "all" ? "" : v ?? "")}>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("processing")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("processing")} — {t("all")}</SelectItem>
+              {["PROCESSED", "REVIEW_REQUIRED", "PENDING", "DUPLICATE", "IGNORED", "EXCLUDED", "ERROR"].map((v) => (
+                <SelectItem key={v} value={v}>{v}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input className="bg-muted" placeholder={t("payer")} value={filters.payer} onChange={(e) => setFilter("payer", e.target.value)} />
+          <Input className="bg-muted" placeholder={t("reference")} value={filters.reference} onChange={(e) => setFilter("reference", e.target.value)} />
+          <Input className="bg-muted" type="number" placeholder={t("minAmount")} value={filters.min_amount} onChange={(e) => setFilter("min_amount", e.target.value)} />
+          <Input className="bg-muted" type="number" placeholder={t("maxAmount")} value={filters.max_amount} onChange={(e) => setFilter("max_amount", e.target.value)} />
+          <Input className="bg-muted sm:col-span-2 lg:col-span-4" placeholder={t("search")} value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("showing", { page, total })}
+          {dashboard && dashboard.charts.missing_effective_date > 0
+            ? ` · ${t("missingDates", { count: dashboard.charts.missing_effective_date })}`
+            : ""}
+        </p>
+      </div>
+
+      {/* Cards (spec §61) */}
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <Card label={t("cards.detected")} value={firstAmount(dashboard?.cards.detected ?? {})} icon={<CircleDollarSign className="h-4 w-4" />} />
+        <Card label={t("cards.verified")} value={firstAmount(dashboard?.cards.verified ?? {})} icon={<BadgeCheck className="h-4 w-4" />} />
+        <Card label={t("cards.pendingVerification")} value={firstAmount(dashboard?.cards.pending_verification ?? {})} icon={<Clock3 className="h-4 w-4" />} />
+        <Card label={t("cards.conciliated")} value={firstAmount(dashboard?.cards.conciliated ?? {})} icon={<ShieldCheck className="h-4 w-4" />} />
+        <Card label={t("cards.pendingReconciliation")} value={firstAmount(dashboard?.cards.pending_reconciliation ?? {})} icon={<Link2 className="h-4 w-4" />} />
+        <Card label={t("cards.count")} value={String(dashboard?.cards.count ?? 0)} icon={<CircleDollarSign className="h-4 w-4" />} />
+        <Card label={t("cards.review")} value={String(dashboard?.cards.review_count ?? 0)} icon={<Clock3 className="h-4 w-4" />} tone={dashboard?.cards.review_count ? "amber" : undefined} />
+        {Object.entries(dashboard?.cards.by_type ?? {}).filter(([, m]) => Object.keys(m).length > 0).slice(0, 3).map(([type, m]) => (
+          <Card key={type} label={tMov(type)} value={firstAmount(m)} icon={<CircleDollarSign className="h-4 w-4" />} />
+        ))}
+      </div>
+
+      {/* Charts (spec §62) */}
+      {(dashboard?.charts.by_day.length ?? 0) > 0 || (dashboard?.charts.by_bank.length ?? 0) > 0 ? (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {dashboard && dashboard.charts.by_day.length > 0 ? (
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="mb-2 text-sm font-medium">{t("charts.byDay")}</p>
+              <BarChart
+                data={dashboard.charts.by_day.map((d) => ({ date: d.date.slice(5), Ingresos: d.amount }))}
+                index="date"
+                categories={["Ingresos"]}
+                valueFormatter={(v) => formatMoney(v, Object.keys(dashboard.cards.detected)[0] ?? "COP")}
+                showLegend={false}
+              />
+            </div>
+          ) : null}
+          {dashboard && dashboard.charts.by_bank.length > 0 ? (
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="mb-2 text-sm font-medium">{t("charts.byBank")}</p>
+              <BarChart
+                data={dashboard.charts.by_bank.map((b) => ({ bank: b.name.slice(0, 14), Total: Object.values(b.amounts)[0] ?? 0 }))}
+                index="bank"
+                categories={["Total"]}
+                valueFormatter={(v) => formatMoney(v, Object.keys(dashboard.cards.detected)[0] ?? "COP")}
+                showLegend={false}
+                layout="vertical"
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Table (spec §63) */}
+      <div className="mt-4">
+        {loading ? (
+          <Loading />
+        ) : movements.length === 0 ? (
+          <EmptyState text={t("table.empty")} />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
+                  <th className="px-3 py-2 font-medium">{t("table.date")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.bankAccount")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.type")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.payer")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.reference")}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t("table.amount")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.status")}</th>
+                  <th className="px-3 py-2 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {movements.map((m) => (
+                  <tr key={m.id} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className="whitespace-nowrap px-3 py-2">
+                      {m.txn_date ?? "—"}
+                      {m.txn_time ? <span className="text-xs text-muted-foreground"> {m.txn_time.slice(0, 5)}</span> : null}
+                    </td>
+                    <td className="px-3 py-2">
+                      <p className="font-medium text-foreground">{m.bank_account_name ?? "—"}</p>
+                      <p className="text-xs text-muted-foreground">{m.bank_name ?? ""}</p>
+                    </td>
+                    <td className="px-3 py-2 text-xs">{tMov(m.movement_type)}</td>
+                    <td className="max-w-40 truncate px-3 py-2">{m.payer_name ?? "—"}</td>
+                    <td className="px-3 py-2 font-mono text-xs">{m.reference ?? "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono font-medium tabular-nums">
+                      {formatMoney(m.amount, m.currency)}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        <StatusBadge tone={
+                          m.verification_status === "VERIFIED" ? "green"
+                            : m.verification_status === "REJECTED" || m.verification_status === "REVERSED" ? "red"
+                              : "amber"
+                        }>
+                          {t(`verification.${m.verification_status}`)}
+                        </StatusBadge>
+                        {m.reconciliation_status !== "UNRECONCILED" ? (
+                          <StatusBadge tone={m.reconciliation_status === "RECONCILED" ? "blue" : "violet"}>
+                            {t(`reconciliation.${m.reconciliation_status}`)}
+                          </StatusBadge>
+                        ) : null}
+                        {m.processing_status === "REVIEW_REQUIRED" ? (
+                          <StatusBadge tone="amber">{t("needsReview")}</StatusBadge>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <Button variant="ghost" size="icon-sm" onClick={() => setDetail(m)} title={t("table.detail")}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {totalPages > 1 ? (
+          <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
+            <span>{t("showing", { page, total })}</span>
+            <div className="flex gap-1.5">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                {t("table.prev")}
+              </Button>
+              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                {t("table.next")}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {detail ? (
+        <MovementDetailDialog
+          movement={detail}
+          onClose={() => setDetail(null)}
+          onChanged={() => {
+            setDetail(null);
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function Card({
+  label,
+  value,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  tone?: "amber";
+}) {
+  return (
+    <div className={`rounded-lg border border-border bg-card p-3 ${tone === "amber" ? "border-amber-500/40" : ""}`}>
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {icon}
+        <span className="truncate">{label}</span>
+      </div>
+      <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">{value}</p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------
+// Detail dialog (spec §65) + verification/reconciliation actions
+// ------------------------------------------------------------
+
+function MovementDetailDialog({
+  movement,
+  onClose,
+  onChanged,
+}: {
+  movement: TransactionMovement;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const t = useTranslations("TxDashboard.detail");
+  const tMov = useTranslations("Tx.movementTypes");
+  const tCommon = useTranslations("Tx.common");
+  const canOperate = useCan("operate-transactions");
+  const [busy, setBusy] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [reconcileAmount, setReconcileAmount] = useState("");
+  const [contactSearch, setContactSearch] = useState("");
+  const [contacts, setContacts] = useState<Array<{ id: string; name: string; last_name: string | null; phone: string }>>([]);
+  const [reconciliations, setReconciliations] = useState<Array<{ id: string; amount: number; status: string; created_at: string; notes: string | null }>>([]);
+
+  useEffect(() => {
+    void (async () => {
+      const rec = await fetch(`/api/transactions/reconciliations?movement_id=${movement.id}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .catch(() => ({}));
+      setReconciliations((rec.reconciliations as Array<{ id: string; amount: number; status: string; created_at: string; notes: string | null }>) ?? []);
+    })();
+  }, [movement.id]);
+
+  const searchContacts = async (q: string) => {
+    setContactSearch(q);
+    if (q.trim().length < 2) {
+      setContacts([]);
+      return;
+    }
+    // Direct RLS-scoped query — the same pattern the contacts page uses.
+    const supabase = createClient();
+    const needle = `%${q.replace(/[%_]/g, "")}%`;
+    const { data } = await supabase
+      .from("contacts")
+      .select("id, name, last_name, phone")
+      .or(`name.ilike.${needle},identification.ilike.${needle},phone.ilike.${needle}`)
+      .limit(8);
+    setContacts((data as Array<{ id: string; name: string; last_name: string | null; phone: string }>) ?? []);
+  };
+
+  const cancelReconciliation = async (id: string) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/transactions/reconciliations?id=${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(tCommon("done"));
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const act = async (path: string, body: Record<string, unknown>) => {
+    setBusy(true);
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(tCommon("done"));
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const available = movement.amount - movement.reconciled_amount;
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section>
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("transaction")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("type")} value={tMov(movement.movement_type)} />
+              <Row label={t("amount")} value={`${formatMoney(movement.amount, movement.currency)} ${movement.currency}`} mono />
+              <Row label={t("date")} value={movement.txn_date ?? t("notAvailable")} />
+              <Row label={t("time")} value={movement.txn_time ?? t("notAvailable")} />
+              <Row label={t("reference")} value={movement.reference ?? "—"} mono />
+              <Row label={t("auth")} value={movement.auth_number ?? "—"} mono />
+              <Row label={t("description")} value={movement.description ?? "—"} />
+            </dl>
+          </section>
+
+          <section>
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
+              <Row label={t("account")} value={movement.bank_account_name ?? "—"} />
+              <Row label={t("originBank")} value={movement.origin_bank ?? "—"} />
+              <Row label={t("originAccount")} value={movement.origin_account_masked ?? "—"} mono />
+            </dl>
+            <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
+              <Row label={t("payerDoc")} value={movement.payer_document ?? "—"} mono />
+              <Row label={t("contact")} value={movement.contact ? `${movement.contact.name} ${movement.contact.last_name ?? ""}` : "—"} />
+            </dl>
+          </section>
+
+          <section>
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("email")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("mailbox")} value={(movement.connection as { email?: string } | null)?.email ?? "—"} />
+              <Row label={t("received")} value={movement.received_at ? new Date(movement.received_at).toLocaleString() : "—"} />
+              <Row label={t("template")} value={(movement.template as { name?: string } | null)?.name ?? "—"} />
+              <Row label={t("processed")} value={new Date(movement.processed_at).toLocaleString()} />
+            </dl>
+          </section>
+
+          <section>
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("verificationSection")}</h4>
+            <div className="space-y-1 text-sm">
+              <StatusBadge tone={
+                movement.verification_status === "VERIFIED" ? "green"
+                  : movement.verification_status === "REJECTED" || movement.verification_status === "REVERSED" ? "red" : "amber"
+              }>
+                {t(`verification.${movement.verification_status}`)}
+              </StatusBadge>
+              {movement.verified_at ? (
+                <Row label={t("verifiedAt")} value={`${new Date(movement.verified_at).toLocaleString()}${movement.verification_notes ? ` · ${movement.verification_notes}` : ""}`} />
+              ) : null}
+              <Row label={t("reconciledAmount")} value={`${formatMoney(movement.reconciled_amount, movement.currency)} / ${formatMoney(available, movement.currency)}`} mono />
+            </div>
+
+            {reconciliations.length > 0 ? (
+              <ul className="mt-2 space-y-1">
+                {reconciliations.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between rounded border border-border px-2 py-1 text-xs">
+                    <span className="font-mono">{formatMoney(r.amount, movement.currency)}</span>
+                    <span className={r.status === "ACTIVE" ? "text-emerald-500" : "text-muted-foreground line-through"}>{r.status}</span>
+                    {canOperate && r.status === "ACTIVE" ? (
+                      <button
+                        type="button"
+                        className="text-red-400 hover:underline"
+                        onClick={() => cancelReconciliation(r.id)}
+                        disabled={busy}
+                      >
+                        {t("cancel")}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        </div>
+
+        {canOperate ? (
+          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input className="bg-background" placeholder={t("notesPlaceholder")} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Input className="bg-background" placeholder={t("evidencePlaceholder")} value={evidence} onChange={(e) => setEvidence(e.target.value)} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {movement.verification_status !== "VERIFIED" ? (
+                <Button size="sm" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "VERIFIED", notes, evidence })} disabled={busy}>
+                  <BadgeCheck className="mr-1 h-4 w-4" /> {t("verify")}
+                </Button>
+              ) : null}
+              {movement.verification_status !== "REJECTED" ? (
+                <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "REJECTED", notes })} disabled={busy}>
+                  <X className="mr-1 h-4 w-4" /> {t("reject")}
+                </Button>
+              ) : null}
+              {movement.verification_status === "VERIFIED" && available > 0 ? (
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    className="w-36 bg-background"
+                    placeholder={t("reconcileAmount")}
+                    value={reconcileAmount}
+                    onChange={(e) => setReconcileAmount(e.target.value)}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || !Number(reconcileAmount)}
+                    onClick={() =>
+                      act(`/api/transactions/movements/${movement.id}/reconcile`, {
+                        amount: Number(reconcileAmount),
+                        contact_id: movement.contact?.id ?? null,
+                      })
+                    }
+                  >
+                    <ShieldCheck className="mr-1 h-4 w-4" /> {t("reconcile")}
+                  </Button>
+                </div>
+              ) : null}
+              {movement.processing_status === "REVIEW_REQUIRED" ? (
+                <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/reprocess`, {})} disabled={busy}>
+                  <RefreshCcw className="mr-1 h-4 w-4" /> {t("reprocess")}
+                </Button>
+              ) : null}
+            </div>
+
+            {/* Associate contact (spec §80) */}
+            <div>
+              <Input
+                className="bg-background"
+                placeholder={t("searchContact")}
+                value={contactSearch}
+                onChange={(e) => searchContacts(e.target.value)}
+              />
+              {contacts.length > 0 ? (
+                <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto">
+                  {contacts.map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className="w-full rounded border border-border px-2 py-1 text-left text-sm hover:bg-muted"
+                        onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: c.id })}
+                        disabled={busy}
+                      >
+                        {c.name} {c.last_name ?? ""} · {c.phone}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {movement.contact && canOperate ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-1"
+                  onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: null })}
+                  disabled={busy}
+                >
+                  <X className="mr-1 h-3.5 w-3.5" /> {t("unlinkContact")}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tCommon("close")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={`text-right text-foreground ${mono ? "font-mono text-xs" : ""}`}>{value}</dd>
+    </div>
+  );
+}

@@ -39,6 +39,8 @@ const CONFIGURABLE_ROLES: ConfigurableRole[] = ["admin", "agent", "viewer"];
 function navLabelKey(key: string): string {
   if (key === "agents") return "aiAgents";
   if (key === "agenda-historial") return "agendaHistorial";
+  if (key === "transacciones") return "transacciones";
+  if (key === "configuracion-transacciones") return "configuracionTransacciones";
   return key;
 }
 

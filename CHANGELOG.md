@@ -11,6 +11,49 @@ and polish.
 
 ## [Unreleased]
 
+Adds a full bank-transactions module fed by Microsoft Graph
+(Bancolombia notifications arriving at personal Hotmail/Outlook
+mailboxes).
+
+### Added
+
+- **Bank transactions module (Dashboard + Configuración de
+  transacciones).** Two independent top-level options (per-role
+  hideable as always) connect personal Microsoft mailboxes via
+  delegated OAuth 2.0 (Authorization Code + PKCE, `consumers`
+  tenant, read-only `Mail.Read` — no password is ever requested).
+  A fully configurable engine (authorized senders, AND/OR rule
+  groups, absolute-priority exclusions, ReDoS-guarded extraction
+  regexes, closed transformation catalog, versioned processing
+  templates with PREVIEW/SIMULAR/APLICAR) turns bank
+  notifications into movements — never auto-verified, never
+  auto-reconciled, ambiguous data goes to review. Incremental
+  Delta Query sync every 5 minutes runs without any user signed
+  in (atomic per-connection locks, exponential backoff, cursor
+  advanced only after durable persistence), driven by
+  `GET /api/transactions/cron` with a dedicated secret. The
+  dashboard offers 17 filters, exact-decimal indicator cards,
+  per-day/per-bank charts, a server-paginated table, a detail
+  dialog with verify/reject/reconcile/contact-association, and
+  CSV export (formula-injection guarded) over the full filtered
+  set — live-updating via Realtime. Client Secret and OAuth
+  tokens are AES-256-GCM encrypted with the dedicated
+  `TRANSACTIONS_ENCRYPTION_KEY`; secrets never reach the client,
+  logs, exports or audits. The simulator runs the real engine
+  with a full trace and zero side effects. Everything is
+  auditable (per-execution sync history, processed-message
+  metadata, module audit log, internal notifications incl.
+  secret-expiry alerts at 90/60/30/15/7/1 days). Excluded email
+  content is never stored; one bad email never stops a batch.
+  **Migration required:** apply `supabase/migrations/065_transaction_core.sql`,
+  `066_transaction_rules.sql` and `067_transaction_operations.sql`
+  (in that order). **Env required for credentials/cron:**
+  `TRANSACTIONS_ENCRYPTION_KEY` (64-hex) and
+  `TRANSACTIONS_CRON_SECRET` — see `.env.local.example`. Manual
+  Microsoft Entra ID steps: register `https://<dominio>/api/microsoft/callback`
+  as a Web redirect URI and create a NEW Client Secret (see
+  docs/modulo-transacciones.md).
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 
