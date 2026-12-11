@@ -166,11 +166,23 @@ export function MicrosoftIntegration({ onSeed }: { onSeed?: () => void }) {
     }
   };
 
-  const seed = () => void action("seed");
   const loadSeed = async () => {
-    // Cargar datos iniciales: integration reference + Bancolombia bank.
-    await seed();
-    await fetch("/api/transactions/seed", { method: "POST" });
+    // "Cargar datos iniciales" — single endpoint: integration reference
+    // values + Bancolombia bank (idempotent, per account).
+    setBusy("seed");
+    try {
+      const res = await fetch("/api/transactions/seed", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(tCommon("done"));
+      await load();
+      onSeed?.();
+    } finally {
+      setBusy(null);
+    }
   };
 
   if (loading) return <Loading />;
