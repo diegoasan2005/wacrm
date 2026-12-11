@@ -3261,6 +3261,8 @@
       "title": "Microsoft Graph 통합",
       "description": "Microsoft Entra ID에 등록된 앱 정보. 리디렉션 URI는 그곳에 웹 유형으로 등록해야 합니다.",
       "loadInitial": "초기 데이터 불러오기",
+      "loadConfig": "Bancolombia 구성 불러오기",
+      "loadConfigDone": "Bancolombia 구성이 생성되었습니다 — 발신인, 규칙, 정규식, 템플릿에서 확인하세요",
       "test": "구성 테스트",
       "activate": "통합 활성화",
       "deactivate": "통합 비활성화",

@@ -3261,6 +3261,8 @@
       "title": "Integração Microsoft Graph",
       "description": "Dados do aplicativo registrado no Microsoft Entra ID. A URI de redirecionamento deve ser registrada lá como tipo Web.",
       "loadInitial": "Carregar dados iniciais",
+      "loadConfig": "Carregar configuração do Bancolombia",
+      "loadConfigDone": "Configuração do Bancolombia criada — revise em Remetentes, Regras, Expressões e Modelos",
       "test": "Testar configuração",
       "activate": "Ativar integração",
       "deactivate": "Desativar integração",

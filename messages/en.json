@@ -3261,6 +3261,8 @@
       "title": "Microsoft Graph integration",
       "description": "Your Microsoft Entra ID app registration. The redirect URI must be registered there as type Web.",
       "loadInitial": "Load initial data",
+      "loadConfig": "Load Bancolombia configuration",
+      "loadConfigDone": "Bancolombia configuration created — review it under Senders, Rules, Regex and Templates",
       "test": "Test configuration",
       "activate": "Activate integration",
       "deactivate": "Deactivate integration",

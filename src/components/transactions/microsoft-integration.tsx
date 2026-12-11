@@ -16,6 +16,7 @@ import {
   Power,
   PowerOff,
   RefreshCcw,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -185,6 +186,30 @@ export function MicrosoftIntegration({ onSeed }: { onSeed?: () => void }) {
     }
   };
 
+  const loadRecommendedConfig = async () => {
+    // "Cargar configuración de Bancolombia" (owner-approved): also
+    // creates the authorized sender + base DRAFT template + extraction
+    // rules. Validate in the Simulator before publishing.
+    setBusy("seed-config");
+    try {
+      const res = await fetch("/api/transactions/seed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recommended: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(t("loadConfigDone"));
+      await load();
+      onSeed?.();
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (loading) return <Loading />;
 
   const integration = data?.integration ?? null;
@@ -200,6 +225,10 @@ export function MicrosoftIntegration({ onSeed }: { onSeed?: () => void }) {
             <Button variant="outline" onClick={loadSeed} disabled={!isOwner || busy === "seed"}>
               {busy === "seed" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-1 h-4 w-4" />}
               {t("loadInitial")}
+            </Button>
+            <Button variant="outline" onClick={() => void loadRecommendedConfig()} disabled={!isOwner || busy === "seed-config"}>
+              {busy === "seed-config" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
+              {t("loadConfig")}
             </Button>
             <Button variant="outline" onClick={() => void action("test")} disabled={busy === "test"}>
               {busy === "test" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-1 h-4 w-4" />}
