@@ -20,7 +20,7 @@ import {
   canViewTransactions,
 } from "./permissions";
 
-const t = getT("Api.transactions");
+const t = getT("ApiTransactions");
 
 // ------------------------------------------------------------
 // Permission guard

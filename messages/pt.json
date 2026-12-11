@@ -3727,7 +3727,7 @@
       "unlinkContact": "Remover contato"
     }
   },
-  "Api.transactions": {
+  "ApiTransactions": {
     "forbidden": "Você não tem permissão para esta ação do módulo de transações",
     "loadFailed": "Não foi possível carregar os dados",
     "saveFailed": "Não foi possível salvar",
