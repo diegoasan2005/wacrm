@@ -572,6 +572,8 @@ export function TransactionsDashboard() {
                 categories={["Ingresos"]}
                 valueFormatter={(v) => formatMoney(v, Object.keys(dashboard.cards.detected)[0] ?? "COP")}
                 showLegend={false}
+                yAxisWidth={96}
+                barCategoryGap="35%"
               />
             </div>
           ) : null}
@@ -579,12 +581,14 @@ export function TransactionsDashboard() {
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="mb-2 text-sm font-medium">{t("charts.byBank")}</p>
               <BarChart
-                data={dashboard.charts.by_bank.map((b) => ({ bank: b.name.slice(0, 14), Total: Object.values(b.amounts)[0] ?? 0 }))}
+                data={dashboard.charts.by_bank.map((b) => ({ bank: b.name, Total: Object.values(b.amounts)[0] ?? 0 }))}
                 index="bank"
                 categories={["Total"]}
                 valueFormatter={(v) => formatMoney(v, Object.keys(dashboard.cards.detected)[0] ?? "COP")}
                 showLegend={false}
                 layout="vertical"
+                yAxisWidth={130}
+                barCategoryGap="30%"
               />
             </div>
           ) : null}
