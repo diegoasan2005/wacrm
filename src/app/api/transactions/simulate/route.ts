@@ -47,6 +47,16 @@ export async function POST(request: Request) {
       templates: snapshot.templates.map((t) => ({ ...t, status: "ACTIVE" as const })),
     };
 
+    // Without a real connection there are no mailbox→bank relations, so
+    // bank-scoped templates would never be candidates and last-digit
+    // account matching would always fail. In simulation, relate ALL
+    // active accounts to the simulated connection.
+    if (connectionId === "simulated-connection") {
+      simulationSnapshot.bankAccountEmails = simulationSnapshot.bankAccounts
+        .filter((a) => a.is_active)
+        .map((a) => ({ bank_account_id: a.id, email_connection_id: connectionId }));
+    }
+
     const result = processMessage(
       simulationSnapshot,
       {
