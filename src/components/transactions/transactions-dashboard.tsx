@@ -754,9 +754,9 @@ function MovementDetailDialog({
             </dl>
             <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
             <dl className="space-y-1 text-sm">
-              <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
-              <Row label={t("payerDoc")} value={movement.payer_document ?? "—"} mono />
-              <Row label={t("contact")} value={movement.contact ? `${movement.contact.name} ${movement.contact.last_name ?? ""}` : "—"} />
+              <Row label={t("payerName")} value={movement.contact ? `${movement.contact.name} ${movement.contact.last_name ?? ""}` : movement.payer_name ?? "—"} />
+              <Row label={t("payerDoc")} value={movement.contact?.identification ?? movement.payer_document ?? "—"} mono />
+              <Row label={t("contact")} value={movement.contact ? `${movement.contact.name} ${movement.contact.last_name ?? ""} · ${movement.contact.phone}` : "—"} />
             </dl>
           </section>
 
