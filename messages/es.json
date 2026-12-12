@@ -3334,6 +3334,8 @@
       "autoSync": "Sincronización automática",
       "strictMode": "Modo estricto",
       "strictModeHint": "Una plantilla sin condiciones nunca coincide; se exige regla explícita",
+      "trustFolder": "Confiar en la carpeta",
+      "trustFolderHint": "Procesa todo lo que llegue a la carpeta sin validar el remitente — úsala si tu regla de Hotmail ya deja allí solo los correos bancarios",
       "notifications": "Notificaciones internas",
       "locale": "Localización",
       "timezone": "Zona horaria",

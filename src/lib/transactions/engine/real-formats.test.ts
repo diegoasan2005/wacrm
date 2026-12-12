@@ -33,7 +33,7 @@ function settings(): TransactionSettings {
     timezone: "America/Bogota", currency: "COP", import_from_date: null,
     max_messages_per_run: 200, max_retries: 3, max_run_minutes: 10,
     store_excluded_content: false, store_candidate_content: false,
-    strict_mode: true, duplicate_policy: "REVIEW", unidentified_policy: "REVIEW",
+    strict_mode: true, trust_folder_content: false, duplicate_policy: "REVIEW", unidentified_policy: "REVIEW",
     incomplete_policy: "REVIEW", notifications_enabled: true, auto_verify: false,
     auto_reconcile: false, retention_days: null, created_at: "", updated_at: "",
   };
@@ -158,5 +158,21 @@ describe("engine — REAL Bancolombia formats (owner-validated)", () => {
   it("incoming payments in a 4-digit-year date still parse (10/12/2026)", () => {
     const result = processMessage(snapshot(), message("Transferencia recibida"), { content: BODY_2, contentType: "text" });
     expect(result.movement?.txn_date).toBe("2026-12-10");
+  });
+
+  it("trust_folder_content processes WITHOUT any authorized sender (dedicated-folder workflow)", () => {
+    const snap = snapshot();
+    snap.settings = { ...snap.settings, trust_folder_content: true };
+    const result = processMessage(snap, message("Transferencia recibida"), { content: BODY_1, contentType: "text" });
+    expect(result.outcome).toBe("PROCESSED");
+    expect(result.movement?.amount).toBe("385000.00");
+  });
+
+  it("default posture unchanged: an unknown sender is still rejected without trust mode", () => {
+    const snap = snapshot();
+    snap.senders = []; // no authorized senders at all
+    const result = processMessage(snap, message("Transferencia recibida"), { content: BODY_1, contentType: "text" });
+    expect(result.outcome).toBe("NOT_CANDIDATE");
+    expect(result.reason).toBe("UNAUTHORIZED_SENDER");
   });
 });

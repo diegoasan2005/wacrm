@@ -76,6 +76,7 @@ registerSchema("transaction_settings", {
   store_excluded_content: F.bool,
   store_candidate_content: F.bool,
   strict_mode: F.bool,
+  trust_folder_content: F.bool,
   duplicate_policy: F.enumv(["REVIEW", "SKIP"]),
   unidentified_policy: F.enumv(["REVIEW", "IGNORE"]),
   incomplete_policy: F.enumv(["REVIEW", "IGNORE"]),

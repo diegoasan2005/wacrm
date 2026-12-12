@@ -3334,6 +3334,8 @@
       "autoSync": "Sincronização automática",
       "strictMode": "Modo estrito",
       "strictModeHint": "Um modelo sem condições nunca coincide; exige regra explícita",
+      "trustFolder": "Confiar na pasta",
+      "trustFolderHint": "Processa tudo que chegar na pasta sem validar o remetente — use se sua regra do Hotmail já deixa lá só os e-mails bancários",
       "notifications": "Notificações internas",
       "locale": "Localização",
       "timezone": "Fuso horário",

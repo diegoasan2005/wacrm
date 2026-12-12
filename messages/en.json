@@ -3334,6 +3334,8 @@
       "autoSync": "Automatic sync",
       "strictMode": "Strict mode",
       "strictModeHint": "A template with no conditions never matches; an explicit rule is required",
+      "trustFolder": "Trust the folder",
+      "trustFolderHint": "Process everything arriving in the folder without sender validation — use when your Hotmail rule already files only bank emails there",
       "notifications": "Internal notifications",
       "locale": "Localization",
       "timezone": "Time zone",

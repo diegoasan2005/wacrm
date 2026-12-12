@@ -54,6 +54,23 @@ mailboxes).
   as a Web redirect URI and create a NEW Client Secret (see
   docs/modulo-transacciones.md).
 
+- **Bank-transactions: "Confiar en la carpeta" and validated
+  Bancolombia starter rules.** New account switch
+  (`transaction_settings.trust_folder_content`, off by default) that
+  skips the authorized-sender gate: for owners whose Hotmail rule
+  already files ONLY bank notifications into the dedicated folder,
+  the mailbox rule is the filter and every candidate in the folder is
+  processed (default posture unchanged for everyone else). The
+  "Cargar configuración de Bancolombia" action now seeds rules
+  validated against real notification bodies — COP_EN amounts
+  ($385,000.00), dd/mm/yy AND dd/mm/yyyy dates (2-digit-year parsing
+  added), the payer's TWO real positions (…de NOMBRE por $X /
+  …por $X de NOMBRE en tu cuenta), and the "llave" as dedupe
+  reference — and re-running it replaces its own previous rules
+  while enabling the trust switch. Unit-tested against the real
+  body structures.
+  **Migration required:** also apply `supabase/migrations/068_transaction_trust_folder.sql`.
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 

@@ -34,6 +34,7 @@ function settings(overrides: Partial<TransactionSettings> = {}): TransactionSett
     store_excluded_content: false,
     store_candidate_content: false,
     strict_mode: true,
+    trust_folder_content: false,
     duplicate_policy: "REVIEW",
     unidentified_policy: "REVIEW",
     incomplete_policy: "REVIEW",

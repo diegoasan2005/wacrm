@@ -471,13 +471,21 @@ export function processMessage(
     return { ...base, outcome: "EXCLUDED", reason, reasonDetail: detail };
   }
 
-  // 2. Authorized sender — a bank name in the address is never enough.
-  const sender = fromEmail ? findAuthorizedSender(snapshot.senders, fromEmail) : null;
-  if (!sender) {
-    trace.push({ step: "remitente", ok: false, detail: "sin remitente autorizado que coincida" });
-    return { ...base, outcome: "NOT_CANDIDATE", reason: REASONS.UNAUTHORIZED_SENDER };
+  // 2. Authorized sender gate — SKIPPED when the account trusts its
+  // folder (trust_folder_content): the mailbox rule that files mail
+  // into the dedicated folder is the filter (owner's explicit choice).
+  // Default OFF: a bank name in the address is never enough.
+  let sender: TransactionSender | null = null;
+  if (snapshot.settings.trust_folder_content) {
+    trace.push({ step: "remitente", ok: true, detail: "confianza de carpeta activa — remitente no requerido" });
+  } else {
+    sender = fromEmail ? findAuthorizedSender(snapshot.senders, fromEmail) : null;
+    if (!sender) {
+      trace.push({ step: "remitente", ok: false, detail: "sin remitente autorizado que coincida" });
+      return { ...base, outcome: "NOT_CANDIDATE", reason: REASONS.UNAUTHORIZED_SENDER };
+    }
+    trace.push({ step: "remitente", ok: true, detail: `autorizado: ${sender.name}` });
   }
-  trace.push({ step: "remitente", ok: true, detail: `autorizado: ${sender.name}` });
 
   // 3. Body required for everything below.
   if (!body) {
@@ -532,7 +540,8 @@ export function processMessage(
 
   const ctxWithTemplate: ScopeCtx = {
     ...metaScope,
-    bankId: winning.bank_id ?? sender.bank_id ?? null,
+    // sender is null in trust-folder mode — the template's bank wins.
+    bankId: winning.bank_id ?? sender?.bank_id ?? null,
     templateId: winning.id,
   };
 

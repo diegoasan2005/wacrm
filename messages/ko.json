@@ -3334,6 +3334,8 @@
       "autoSync": "자동 동기화",
       "strictMode": "엄격 모드",
       "strictModeHint": "조건이 없는 템플릿은 절대 일치하지 않음",
+      "trustFolder": "폴더 신뢰",
+      "trustFolderHint": "선택한 폴더에 도착하는 모든 메일을 발신인 검증 없이 처리합니다 — Hotmail 규칙이 이미 은행 메일만 그 폴더에 모아둘 때 사용하세요",
       "notifications": "내부 알림",
       "locale": "지역화",
       "timezone": "시간대",

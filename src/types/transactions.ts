@@ -110,6 +110,9 @@ export interface TransactionSettings {
   store_excluded_content: boolean;
   store_candidate_content: boolean;
   strict_mode: boolean;
+  /** TRUE = process every candidate in the selected folder without
+   *  the authorized-sender gate (the mailbox rule IS the filter). */
+  trust_folder_content: boolean;
   duplicate_policy: "REVIEW" | "SKIP";
   unidentified_policy: "REVIEW" | "IGNORE";
   incomplete_policy: "REVIEW" | "IGNORE";

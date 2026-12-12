@@ -260,6 +260,28 @@ export async function POST(request: Request) {
         created.template = true;
       }
 
+      // The approved dedicated-folder workflow: the Hotmail rule that
+      // files bank mail into the folder IS the filter → trust the
+      // folder (skips the authorized-sender gate; toggleable in
+      // Configuración general).
+      const { data: settingsRow } = await ctx.supabase
+        .from("transaction_settings")
+        .select("account_id")
+        .eq("account_id", ctx.accountId)
+        .maybeSingle();
+      if (!settingsRow) {
+        const { error } = await ctx.supabase
+          .from("transaction_settings")
+          .insert({ account_id: ctx.accountId, trust_folder_content: true });
+        if (error) throw error;
+      } else {
+        const { error } = await ctx.supabase
+          .from("transaction_settings")
+          .update({ trust_folder_content: true })
+          .eq("account_id", ctx.accountId);
+        if (error) throw error;
+      }
+
       const { count: ruleCount } = await ctx.supabase
         .from("transaction_filter_rules")
         .select("id", { count: "exact", head: true })
