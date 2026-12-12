@@ -783,7 +783,13 @@ function MovementDetailDialog({
                       <button
                         type="button"
                         className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
-                        onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: c.id })}
+                        onClick={async () => {
+                          await act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: c.id });
+                          // Clear the search so the filter closes after
+                          // assigning — the dialog stays open.
+                          setContactSearch("");
+                          setContacts([]);
+                        }}
                         disabled={busy}
                       >
                         <span className="text-sm font-medium text-foreground">
@@ -886,7 +892,7 @@ function MovementDetailDialog({
                   del contacto va en la fila Contacto. */}
               <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
               <Row label={t("payerDoc")} value={movement.contact?.identification ?? movement.payer_document ?? "—"} mono />
-              <Row label={t("contact")} value={movement.contact?.phone ?? "—"} mono />
+              <Row label={t("contact")} value={movement.contact ? `${movement.contact.name} ${movement.contact.last_name ?? ""} · ${movement.contact.phone}` : "—"} mono />
             </dl>
             <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
             <dl className="space-y-1 text-sm">
