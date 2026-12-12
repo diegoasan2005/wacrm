@@ -3674,7 +3674,7 @@
   },
   "TxDashboard": {
     "title": "Dashboard de transacciones",
-    "description": "Ingresos detectados en tus cuentas bancarias a partir de las notificaciones de correo.",
+    "description": "Ingresos detectados por notificaciones bancarias.",
     "noAccess": "No tienes acceso al Dashboard de transacciones.",
     "refreshInfo": "Actualizar",
     "syncNow": "Sincronizar ahora",

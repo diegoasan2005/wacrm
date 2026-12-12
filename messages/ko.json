@@ -3674,7 +3674,7 @@
   },
   "TxDashboard": {
     "title": "거래 대시보드",
-    "description": "이메일 알림을 통해 은행 계좌에 감지된 수입.",
+    "description": "은행 알림으로 감지된 수입.",
     "noAccess": "거래 대시보드에 대한 접근 권한이 없습니다.",
     "refreshInfo": "새로 고침",
     "syncNow": "지금 동기화",

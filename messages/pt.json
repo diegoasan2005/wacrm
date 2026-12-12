@@ -3674,7 +3674,7 @@
   },
   "TxDashboard": {
     "title": "Dashboard de transações",
-    "description": "Receitas detectadas nas suas contas bancárias a partir das notificações de e-mail.",
+    "description": "Receitas detectadas por notificações bancárias.",
     "noAccess": "Você não tem acesso ao dashboard de transações.",
     "refreshInfo": "Atualizar",
     "syncNow": "Sincronizar agora",

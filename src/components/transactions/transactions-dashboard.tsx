@@ -46,7 +46,7 @@ import {
 import { BarChart } from "@/components/tremor/bar-chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCan } from "@/hooks/use-can";
-import { EmptyState, Loading, StatusBadge, TxPanelHead } from "./ui-bits";
+import { EmptyState, Loading, StatusBadge } from "./ui-bits";
 import type {
   TransactionBank,
   TransactionBankAccount,
@@ -275,30 +275,32 @@ export function TransactionsDashboard() {
 
   return (
     <div>
-      <TxPanelHead
-        title={t("title")}
-        description={t("description")}
-        action={
-          <>
-            <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
-              <RefreshCcw className={loading ? "mr-1 h-4 w-4 animate-spin" : "mr-1 h-4 w-4"} />
-              {t("refreshInfo")}
-            </Button>
-            {canOperate ? (
-              <>
-                <Button variant="outline" onClick={syncNow} disabled={syncing}>
-                  {syncing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ArrowDownUp className="mr-1 h-4 w-4" />}
-                  {t("syncNow")}
-                </Button>
-                <Button variant="outline" onClick={exportCsv}>
-                  <Download className="mr-1 h-4 w-4" />
-                  {t("export")}
-                </Button>
-              </>
-            ) : null}
-          </>
-        }
-      />
+      {/* Compact header: title + short description + actions in ONE row
+          (the two-line block wasted vertical space). */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
+            <RefreshCcw className={loading ? "mr-1 h-4 w-4 animate-spin" : "mr-1 h-4 w-4"} />
+            {t("refreshInfo")}
+          </Button>
+          {canOperate ? (
+            <>
+              <Button variant="outline" onClick={syncNow} disabled={syncing}>
+                {syncing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ArrowDownUp className="mr-1 h-4 w-4" />}
+                {t("syncNow")}
+              </Button>
+              <Button variant="outline" onClick={exportCsv}>
+                <Download className="mr-1 h-4 w-4" />
+                {t("export")}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </div>
 
       {/* Header status strip (spec §59) */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-card px-3 py-2.5 text-xs text-muted-foreground">
@@ -314,7 +316,7 @@ export function TransactionsDashboard() {
       </div>
 
       {/* TABS: Resumen (cards + tabla, actualización en vivo) / Análisis (filtros + gráficos) */}
-      <Tabs defaultValue="resumen" className="mt-4">
+      <Tabs defaultValue="resumen" className="mt-2">
         <TabsList>
           <TabsTrigger value="resumen">{t("tabs.resumen")}</TabsTrigger>
           <TabsTrigger value="analisis">{t("tabs.analisis")}</TabsTrigger>

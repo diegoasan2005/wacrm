@@ -3674,7 +3674,7 @@
   },
   "TxDashboard": {
     "title": "Transactions dashboard",
-    "description": "Income detected in your bank accounts from email notifications.",
+    "description": "Income detected from bank email notifications.",
     "noAccess": "You do not have access to the transactions dashboard.",
     "refreshInfo": "Refresh",
     "syncNow": "Sync now",
