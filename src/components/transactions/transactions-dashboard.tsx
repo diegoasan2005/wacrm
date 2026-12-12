@@ -206,32 +206,27 @@ export function TransactionsDashboard() {
   useEffect(() => {
     if (!canView) return;
     const supabase = createClient();
+    // Event-driven refresh (no polling): coalesce realtime bursts —
+    // a sync run fires INSERT + UPDATE on sync_runs plus an UPDATE on
+    // the connection — into a single reload ~1.5s later.
+    let pendingReload: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (pendingReload) clearTimeout(pendingReload);
+      pendingReload = setTimeout(() => void load(), 1500);
+    };
     const channel = supabase
       .channel("tx-dashboard")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_movements" }, () => {
-        void load();
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transaction_movements" }, () => {
-        void load();
-      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_movements" }, scheduleRefresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transaction_movements" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "transaction_sync_runs" }, scheduleRefresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transaction_email_connections" }, scheduleRefresh)
       .subscribe();
     realtimeRef.current = channel;
     return () => {
       void supabase.removeChannel(channel);
       realtimeRef.current = null;
+      if (pendingReload) clearTimeout(pendingReload);
     };
-  }, [canView, load]);
-
-  // Periodic refresh (60s): the last-sync time and header change on
-  // EVERY cron run even when no new movements insert (those already
-  // arrive instantly via Realtime). Poll while the tab is visible so
-  // the whole screen stays live without manual reloads.
-  useEffect(() => {
-    if (!canView) return;
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 60_000);
-    return () => clearInterval(id);
   }, [canView, load]);
 
   // ------------------------------------------------------------
