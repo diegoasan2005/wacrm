@@ -114,6 +114,11 @@ function monthRange(): { from: string; to: string } {
   return { from: iso(from), to: iso(now) };
 }
 
+function todayRange(): { from: string; to: string } {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { from: iso(new Date()), to: iso(new Date()) };
+}
+
 function formatMoney(value: number, currency: string): string {
   return new Intl.NumberFormat("es-CO", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 }
@@ -132,7 +137,9 @@ export function TransactionsDashboard() {
   const canView = useCan("view-transactions");
   const canOperate = useCan("operate-transactions");
 
-  const [filters, setFilters] = useState(() => ({ ...emptyFilters, ...monthRange() }));
+  // Default on entry: EXACTLY today (owner request) — other dates via
+  // the quick ranges / manual filters.
+  const [filters, setFilters] = useState(() => ({ ...emptyFilters, ...todayRange() }));
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [movements, setMovements] = useState<TransactionMovement[]>([]);
   const [total, setTotal] = useState(0);
