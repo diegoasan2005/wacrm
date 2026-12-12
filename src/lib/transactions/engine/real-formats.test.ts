@@ -75,8 +75,8 @@ const RULE_SUBJECT: TransactionFilterRule = {
 
 const base = {
   id: "x", account_id: "acc1", name: "x", description: null, bank_id: null, template_id: "tmpl1",
-  source_field: "BODY" as const, flags: "", capture_group: 1, is_required: false,
-  priority: 100, is_active: true, version: 1, created_at: "", updated_at: "",
+  source_field: "BODY" as const, flags: "", capture_group: 1, expected_format: "PLAIN" as const,
+  is_required: false, priority: 100, is_active: true, version: 1, created_at: "", updated_at: "",
 };
 
 const REAL_RULES: TransactionExtractionRule[] = [
