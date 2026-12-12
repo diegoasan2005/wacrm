@@ -70,6 +70,17 @@ const RECOMMENDED_FILTER_RULE = {
   ignore_accents: true,
 };
 
+// Validated against REAL Bancolombia notification bodies (2026-12-12,
+// owner-provided, structurally anonymized):
+//   "Bancolombia: CARLOS, recibiste una transferencia de MARIA FERNANDA
+//    LOPEZ por $385,000.00 en tu cuenta *8511 conectada a la llave
+//    1087985245 el 11/12/26 a las 19:11. ..."
+//   "Bancolombia: Recibiste una transferencia por $55,000 de ANA TORRES
+//    en tu cuenta **8511, el 10/12/2026 a las 11:08. ..."
+// Notes: amounts are COP_EN ($385,000.00 — comma thousands); dates come
+// as dd/mm/yy AND dd/mm/yyyy; the payer sits in TWO positions
+// (…de NOMBRE por $X / …por $X de NOMBRE en tu cuenta); the "llave"
+// is the dedupe reference. Year 26 → 2026 handled by parseDate.
 const RECOMMENDED_EXTRACTION_RULES: Array<{
   name: string;
   target_field: string;
@@ -81,25 +92,25 @@ const RECOMMENDED_EXTRACTION_RULES: Array<{
   priority: number;
 }> = [
   {
-    name: "Valor recibido",
+    name: "Valor (por $…)",
     target_field: "AMOUNT",
-    pattern: "(?:valor\\s+recibido|recibiste|abono\\s+por)\\s*:?\\s*\\$?\\s*([\\d.,]+)",
+    pattern: "por\\s+\\$?\\s*([\\d.,]+)",
     data_type: "AMOUNT",
-    expected_format: "COP_ES",
-    transformation: "CURRENCY_CO",
+    expected_format: "COP_EN",
+    transformation: "CURRENCY_INT",
     is_required: true,
     priority: 100,
   },
   {
-    name: "Fecha de la operación",
+    name: "Fecha (el dd/mm/aa)",
     target_field: "DATE",
-    pattern: "(?:fecha|realizada\\s+el)\\s*:?\\s*(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})",
+    pattern: "\\bel\\s+(\\d{1,2}/\\d{1,2}/\\d{2,4})",
     data_type: "DATE",
     transformation: "DATE_CONVERT",
     priority: 110,
   },
   {
-    name: "Hora de la operación",
+    name: "Hora (a las HH:mm)",
     target_field: "TIME",
     pattern: "(?:hora|a\\s+las)\\s*:?\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)",
     data_type: "TIME",
@@ -107,7 +118,7 @@ const RECOMMENDED_EXTRACTION_RULES: Array<{
     priority: 110,
   },
   {
-    name: "Últimos dígitos de la cuenta",
+    name: "Cuenta (*8511)",
     target_field: "LAST_DIGITS",
     pattern: "(?:cuenta|terminada\\s+en)\\s*:?\\s*[*Xx\\s]*(\\d{4})\\b",
     data_type: "TEXT",
@@ -115,21 +126,42 @@ const RECOMMENDED_EXTRACTION_RULES: Array<{
     priority: 120,
   },
   {
-    name: "Referencia o comprobante",
+    name: "Llave (referencia)",
     target_field: "REFERENCE",
-    pattern: "(?:referencia|comprobante|autorizaci[oó]n)\\s*:?\\s*([A-Z0-9-]+)",
+    pattern: "llave\\s*:?\\s*(\\d+)",
     data_type: "TEXT",
-    transformation: "NORMALIZE_REFERENCE",
+    transformation: "NONE",
     priority: 130,
   },
   {
-    name: "Nombre de quien paga",
+    name: "Cliente (transferencia de … por $)",
     target_field: "PAYER_NAME",
-    pattern: "(?:ordenante|enviado\\s+por|remitente)\\s*:\\s*([^\\r\\n]+)",
+    pattern: "transferencia\\s+de\\s+([^,\\r\\n]+?)\\s+por\\s+\\$",
     data_type: "TEXT",
     transformation: "TRIM",
     priority: 140,
   },
+  {
+    name: "Cliente (por $X de … en tu cuenta)",
+    target_field: "PAYER_NAME",
+    pattern: "\\$\\s?[\\d.,]+\\s+de\\s+([^,\\r\\n]+?)\\s+en\\s+tu\\s+cuenta",
+    data_type: "TEXT",
+    transformation: "TRIM",
+    priority: 141,
+  },
+];
+
+/** Names this seed owns — re-running replaces exactly these rows
+ *  (the template is DRAFT, so rewriting them is always safe), leaving
+ *  any user-created rules untouched. */
+const RECOMMENDED_RULE_NAMES = RECOMMENDED_EXTRACTION_RULES.map((r) => r.name);
+const LEGACY_RULE_NAMES = [
+  "Valor recibido",
+  "Fecha de la operación",
+  "Hora de la operación",
+  "Últimos dígitos de la cuenta",
+  "Referencia o comprobante",
+  "Nombre de quien paga",
 ];
 
 export async function POST(request: Request) {
@@ -249,30 +281,43 @@ export async function POST(request: Request) {
         created.filter_rule = true;
       }
 
-      const { count: extCount } = await ctx.supabase
+      // Extraction rules — the seed OWNS the recommended set: re-running
+      // replaces exactly those rows (current + legacy names) with the
+      // validated definitions, leaving user-created rules untouched.
+      // The template is DRAFT so this rewrite is always safe.
+      const { data: ownedRules } = await ctx.supabase
         .from("transaction_extraction_rules")
-        .select("id", { count: "exact", head: true })
+        .select("id")
         .eq("account_id", ctx.accountId)
-        .eq("template_id", templateId);
-      if ((extCount ?? 0) < RECOMMENDED_EXTRACTION_RULES.length) {
-        const { error } = await ctx.supabase.from("transaction_extraction_rules").insert(
-          RECOMMENDED_EXTRACTION_RULES.map((rule) => ({
-            ...rule,
-            expected_format: rule.expected_format ?? "COP_ES",
-            flags: "i",
-            capture_group: 1,
-            source_field: "BODY",
-            is_active: true,
-            template_id: templateId,
-            bank_id: bankId,
-            account_id: ctx.accountId,
-            created_by: ctx.userId,
-            updated_by: ctx.userId,
-          })),
-        );
+        .eq("template_id", templateId)
+        .in("name", [...RECOMMENDED_RULE_NAMES, ...LEGACY_RULE_NAMES]);
+      if (ownedRules && ownedRules.length > 0) {
+        const { error } = await ctx.supabase
+          .from("transaction_extraction_rules")
+          .delete()
+          .in(
+            "id",
+            ownedRules.map((r) => r.id),
+          );
         if (error) throw error;
-        created.rules = RECOMMENDED_EXTRACTION_RULES.length;
       }
+      const { error: insertErr } = await ctx.supabase.from("transaction_extraction_rules").insert(
+        RECOMMENDED_EXTRACTION_RULES.map((rule) => ({
+          ...rule,
+          expected_format: rule.expected_format ?? "COP_ES",
+          flags: "i",
+          capture_group: 1,
+          source_field: "BODY",
+          is_active: true,
+          template_id: templateId,
+          bank_id: bankId,
+          account_id: ctx.accountId,
+          created_by: ctx.userId,
+          updated_by: ctx.userId,
+        })),
+      );
+      if (insertErr) throw insertErr;
+      created.rules = RECOMMENDED_EXTRACTION_RULES.length;
     }
 
     invalidateTransactionsConfigCache(ctx.accountId);

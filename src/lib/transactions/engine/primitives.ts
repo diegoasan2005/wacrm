@@ -286,8 +286,14 @@ export function parseDate(raw: string): string | null {
   const text = raw.trim();
   let m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return iso(m[1], m[2], m[3]);
-  m = text.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})/);
-  if (m) return iso(m[3], m[2], m[1]); // day-first (Colombia)
+  m = text.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})/);
+  if (m) {
+    // Bancolombia writes BOTH "11/12/26" and "10/12/2026" — a 2-digit
+    // year is always this century (2000+).
+    let year = Number(m[3]);
+    if (year < 100) year += 2000;
+    return iso(String(year), m[2], m[1]); // day-first (Colombia)
+  }
   return null;
 }
 
