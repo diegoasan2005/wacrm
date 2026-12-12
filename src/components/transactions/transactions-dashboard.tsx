@@ -326,7 +326,7 @@ export function TransactionsDashboard() {
           <TabsTrigger value="resumen">{t("tabs.resumen")}</TabsTrigger>
           <TabsTrigger value="analisis">{t("tabs.analisis")}</TabsTrigger>
         </TabsList>
-        <TabsContent value="resumen" className="space-y-4 mt-4">
+        <TabsContent value="resumen" className="space-y-4">
       {/* Filters (spec §60) */}
       <div className="mt-4 space-y-2 rounded-lg border border-border bg-card p-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -456,7 +456,7 @@ export function TransactionsDashboard() {
         ) : null}
       </div>
         </TabsContent>
-        <TabsContent value="analisis" className="space-y-4 mt-4">
+        <TabsContent value="analisis" className="space-y-4">
       <div className="space-y-2 rounded-lg border border-border bg-card p-3">
         <p className="text-xs font-medium text-foreground">{t("filtersTitle")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
