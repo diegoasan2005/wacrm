@@ -28,6 +28,7 @@ const RESULT_TONES: Record<string, "green" | "amber" | "red" | "gray"> = {
 
 export function HistoryAudit() {
   const t = useTranslations("TxConfig.history");
+  const tFields = useTranslations("TxConfig.simulator.fields");
   const [runs, setRuns] = useState<TransactionSyncRun[]>([]);
   const [messages, setMessages] = useState<TransactionMessage[]>([]);
   const [audit, setAudit] = useState<TransactionAuditEntry[]>([]);
