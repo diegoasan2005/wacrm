@@ -3791,7 +3791,7 @@
       "payer": "Cliente",
       "payerName": "Nome",
       "payerDoc": "Identificação",
-      "contact": "Contato associado",
+      "contact": "Contato",
       "email": "E-mail de origem",
       "mailbox": "Caixa",
       "received": "Recebido",
