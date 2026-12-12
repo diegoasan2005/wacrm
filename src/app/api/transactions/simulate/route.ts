@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import { requireTx, toErrorResponse } from "@/lib/transactions/api";
 import { supabaseAdmin } from "@/lib/transactions/admin-client";
 import { loadSnapshot } from "@/lib/transactions/sync";
-import { processMessage, reasonLabel } from "@/lib/transactions/engine/engine";
+import { processMessage, reasonLabel, type EngineSnapshot } from "@/lib/transactions/engine/engine";
 
 export async function POST(request: Request) {
   try {
@@ -39,8 +39,16 @@ export async function POST(request: Request) {
         ? body.connection_id
         : "simulated-connection";
 
+    // SIMULAR evaluates the PROPOSED configuration (spec §56): draft
+    // templates participate here so they can be validated BEFORE
+    // publishing — in-memory only, the real sync still requires ACTIVE.
+    const simulationSnapshot: EngineSnapshot = {
+      ...snapshot,
+      templates: snapshot.templates.map((t) => ({ ...t, status: "ACTIVE" as const })),
+    };
+
     const result = processMessage(
-      snapshot,
+      simulationSnapshot,
       {
         connectionId,
         messageId: "simulated",
