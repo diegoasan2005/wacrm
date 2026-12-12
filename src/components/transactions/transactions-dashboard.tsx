@@ -804,15 +804,25 @@ function MovementDetailDialog({
                 </ul>
               ) : null}
               {movement.contact ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-1.5"
-                  onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: null })}
-                  disabled={busy}
-                >
-                  <X className="mr-1 h-3.5 w-3.5" /> {t("unlinkContact")}
-                </Button>
+                <div className="flex items-center gap-2">
+                  {/* Badge del contacto asignado: nombre + identificación
+                      + celular, con ✕ para quitarlo. */}
+                  <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground">
+                    {[movement.contact.name, movement.contact.last_name].filter(Boolean).join(" ")}
+                    <span className="text-muted-foreground">· {movement.contact.identification ?? "—"}</span>
+                    <span className="text-muted-foreground">· {movement.contact.phone}</span>
+                    <button
+                      type="button"
+                      onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: null })}
+                      disabled={busy}
+                      className="ml-1 rounded-full p-0.5 hover:bg-muted"
+                      title={t("unlinkContact")}
+                      aria-label={t("unlinkContact")}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                </div>
               ) : null}
             </div>
 
