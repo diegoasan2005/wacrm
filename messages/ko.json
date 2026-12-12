@@ -3615,7 +3615,24 @@
       "body": "이메일 본문",
       "bodyPlaceholder": "여기에 알림 내용을 붙여넣으세요…",
       "extracted": "추출된 값",
-      "trace": "엔진 추적"
+      "trace": "엔진 추적",
+    "fields": {
+      "AMOUNT": "금액",
+      "CURRENCY": "통화",
+      "DATE": "날짜",
+      "TIME": "시간",
+      "MOVEMENT_TYPE": "거래 유형",
+      "DEST_ACCOUNT": "대상 계좌",
+      "LAST_DIGITS": "끝 자리",
+      "PAYER_NAME": "보낸 사람 이름",
+      "PAYER_DOCUMENT": "보낸 사람 ID",
+      "ORIGIN_BANK": "원본 은행",
+      "ORIGIN_ACCOUNT": "원본 계좌",
+      "REFERENCE": "참조",
+      "RECEIPT_NUMBER": "거래 번호",
+      "AUTH_NUMBER": "승인 번호",
+      "DESCRIPTION": "설명"
+    }
     }
   },
   "TxDashboard": {

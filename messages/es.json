@@ -3615,7 +3615,24 @@
       "body": "Cuerpo del correo",
       "bodyPlaceholder": "Pega aquí el contenido de la notificación…",
       "extracted": "Valores extraídos",
-      "trace": "Traza del motor"
+      "trace": "Traza del motor",
+    "fields": {
+      "AMOUNT": "Valor",
+      "CURRENCY": "Moneda",
+      "DATE": "Fecha",
+      "TIME": "Hora",
+      "MOVEMENT_TYPE": "Tipo de movimiento",
+      "DEST_ACCOUNT": "Cuenta destino",
+      "LAST_DIGITS": "Últimos dígitos",
+      "PAYER_NAME": "Nombre de quien paga",
+      "PAYER_DOCUMENT": "Identificación",
+      "ORIGIN_BANK": "Banco origen",
+      "ORIGIN_ACCOUNT": "Cuenta origen",
+      "REFERENCE": "Referencia",
+      "RECEIPT_NUMBER": "Comprobante",
+      "AUTH_NUMBER": "Autorización",
+      "DESCRIPTION": "Descripción"
+    }
     }
   },
   "TxDashboard": {

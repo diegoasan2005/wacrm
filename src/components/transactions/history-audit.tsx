@@ -137,7 +137,7 @@ export function HistoryAudit() {
                     {m.extracted && Object.keys(m.extracted).length > 0 ? (
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {Object.entries(m.extracted)
-                          .map(([k, v]) => `${k}=${v}`)
+                          .map(([k, v]) => `${tFields.has(k) ? tFields(k) : k}=${v}`)
                           .join(" · ")}
                       </p>
                     ) : null}

@@ -46,6 +46,7 @@ const OUTCOME_TONES: Record<string, "green" | "amber" | "red" | "gray"> = {
 
 export function Simulator() {
   const t = useTranslations("TxConfig.simulator");
+  const tFields = useTranslations("TxConfig.simulator.fields");
   const tCommon = useTranslations("Tx.common");
   const canManage = useCan("manage-transactions");
   const [form, setForm] = useState({ from_email: "", to_email: "", subject: "", body_text: "" });
@@ -149,7 +150,7 @@ export function Simulator() {
               <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
                 {Object.entries(result.extracted).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-2 rounded px-1 py-0.5 odd:bg-muted/40">
-                    <dt className="text-muted-foreground">{k}</dt>
+                    <dt className="text-muted-foreground">{tFields.has(k) ? tFields(k) : k}</dt>
                     <dd className="truncate font-mono text-foreground">{v}</dd>
                   </div>
                 ))}

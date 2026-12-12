@@ -3615,7 +3615,24 @@
       "body": "Email body",
       "bodyPlaceholder": "Paste the notification content here…",
       "extracted": "Extracted values",
-      "trace": "Engine trace"
+      "trace": "Engine trace",
+    "fields": {
+      "AMOUNT": "Amount",
+      "CURRENCY": "Currency",
+      "DATE": "Date",
+      "TIME": "Time",
+      "MOVEMENT_TYPE": "Movement type",
+      "DEST_ACCOUNT": "Destination account",
+      "LAST_DIGITS": "Last digits",
+      "PAYER_NAME": "Payer name",
+      "PAYER_DOCUMENT": "Payer ID",
+      "ORIGIN_BANK": "Origin bank",
+      "ORIGIN_ACCOUNT": "Origin account",
+      "REFERENCE": "Reference",
+      "RECEIPT_NUMBER": "Receipt",
+      "AUTH_NUMBER": "Authorization",
+      "DESCRIPTION": "Description"
+    }
     }
   },
   "TxDashboard": {
