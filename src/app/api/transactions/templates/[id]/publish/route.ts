@@ -3,7 +3,7 @@
 // bumps the version, and marks the template ACTIVE. Only ACTIVE
 // templates participate in processing; unvalidated ones stay DRAFT.
 import { NextResponse } from "next/server";
-import { requireTx, toErrorResponse } from "@/lib/transactions/api";
+import { requireTx } from "@/lib/transactions/api";
 import { invalidateTransactionsConfigCache } from "@/lib/transactions/config";
 
 export async function POST(
@@ -67,6 +67,17 @@ export async function POST(
     invalidateTransactionsConfigCache(ctx.accountId);
     return NextResponse.json({ ok: true, version: newVersion });
   } catch (err) {
-    return toErrorResponse(err);
+    // Owner-only endpoint, no secrets — surface the exact DB error so
+    // a failed publish is actionable instead of a generic 500.
+    console.error("[POST templates/publish]", err);
+    const detail = err instanceof Error && err.message ? err.message : null;
+    return NextResponse.json(
+      {
+        error: detail
+          ? `No se pudo publicar la plantilla: ${detail}`
+          : "No se pudo publicar la plantilla",
+      },
+      { status: 500 },
+    );
   }
 }
