@@ -143,9 +143,16 @@ export function fieldErrorResponse(err: unknown): NextResponse {
  * the UI (owner/admin-only config endpoints, no secrets involved).
  */
 function dbDetail(error: unknown): string | null {
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const m = String((error as { message: unknown }).message);
-    return m.length > 0 ? m : null;
+  if (typeof error === "object" && error !== null) {
+    if ("message" in error) {
+      const m = String((error as { message: unknown }).message);
+      if (m.length > 0) return m;
+    }
+    // Empty-message error (network / gateway): serialize everything.
+    try {
+      const j = JSON.stringify(error);
+      if (j && j !== "{}") return j.slice(0, 300);
+    } catch { /* circular */ }
   }
   return null;
 }

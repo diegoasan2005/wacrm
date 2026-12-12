@@ -234,7 +234,7 @@ export function ResourceManager<T extends { id: string }>({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.error ?? "No se pudo guardar");
+        toast.error(data.error ?? ("No se pudo guardar (HTTP " + res.status + ")"));
         return;
       }
       toast.success(id ? "Cambios guardados" : "Creado correctamente");
@@ -252,7 +252,7 @@ export function ResourceManager<T extends { id: string }>({
     const res = await fetch(`${endpoint}/${id}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(data.error ?? "No se pudo eliminar");
+      toast.error(data.error ?? ("No se pudo eliminar (HTTP " + res.status + ")"));
       return;
     }
     await load();
