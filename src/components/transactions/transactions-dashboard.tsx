@@ -778,9 +778,8 @@ function MovementDetailDialog({
           <section className="rounded-lg border border-border bg-card p-3">
             <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("email")}</h4>
             <dl className="space-y-1 text-sm">
-              <Row label={t("mailbox")} value={(movement.connection as { email?: string } | null)?.email ?? "—"} />
+              <Row label={t("mailbox")} value={maskEmail((movement.connection as { email?: string } | null)?.email ?? "") || "—"} />
               <Row label={t("received")} value={movement.received_at ? new Date(movement.received_at).toLocaleString() : "—"} />
-              <Row label={t("template")} value={(movement.template as { name?: string } | null)?.name ?? "—"} />
               <Row label={t("processed")} value={new Date(movement.processed_at).toLocaleString()} />
             </dl>
           </section>
@@ -933,6 +932,14 @@ function MovementDetailDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Mask the mailbox for end-user display: di****@hotmail.com */
+function maskEmail(email: string): string {
+  if (!email) return "";
+  const at = email.indexOf("@");
+  if (at <= 0) return email;
+  return email.slice(0, Math.min(2, at)) + "****" + email.slice(at);
 }
 
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
