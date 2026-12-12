@@ -38,6 +38,19 @@ export async function PATCH(
       return NextResponse.json({ ok: true });
     }
 
+    // Reset the Delta cursor: the next sync re-enumerates the WHOLE
+    // folder (already-registered messages skip as duplicates). Used
+    // after moving "Procesar desde" backwards to import older mail.
+    if ((body as { action?: string }).action === "reset_cursor") {
+      const { error } = await ctx.supabase
+        .from("transaction_email_connections")
+        .update({ delta_link: null, updated_by: ctx.userId })
+        .eq("id", id)
+        .eq("account_id", ctx.accountId);
+      if (error) throw error;
+      return NextResponse.json({ ok: true });
+    }
+
     const { SCHEMA_REGISTRY } = await import("@/lib/transactions/api");
     const schema = SCHEMA_REGISTRY.get("transaction_email_connections")!;
     const parsed = pickFields(body, schema);

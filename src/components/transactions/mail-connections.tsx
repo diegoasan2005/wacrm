@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   FolderTree,
+  History,
   KeyRound,
   Link2,
   Loader2,
@@ -207,6 +208,35 @@ export function MailConnections() {
     }
   };
 
+  const rereadFolder = async (conn: TransactionEmailConnection) => {
+    // Reset the Delta cursor → the next sync re-enumerates the WHOLE
+    // folder; already-registered messages skip as duplicates.
+    if (!window.confirm(t("rereadConfirm", { email: conn.email }))) return;
+    setBusyRow(conn.id);
+    try {
+      const reset = await fetch(`/api/transactions/connections/${conn.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_cursor" }),
+      });
+      const resetData = await reset.json().catch(() => ({}));
+      if (!reset.ok) {
+        toast.error(resetData.error ?? tCommon("actionError"));
+        return;
+      }
+      const syncRes = await fetch(`/api/transactions/connections/${conn.id}/sync`, { method: "POST" });
+      const syncData = await syncRes.json().catch(() => ({}));
+      if (!syncRes.ok) {
+        toast.error(syncData.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(t("rereadDone", { email: conn.email }));
+      await load();
+    } finally {
+      setBusyRow(null);
+    }
+  };
+
   const removeConnection = async (conn: TransactionEmailConnection) => {
     if (!window.confirm(t("deleteConfirm", { email: conn.email }))) return;
     setBusyRow(conn.id);
@@ -312,6 +342,20 @@ export function MailConnections() {
                         <RefreshCcw className="mr-1 h-4 w-4" />
                       )}
                       {t("syncNow")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => rereadFolder(conn)}
+                      disabled={busyRow === conn.id || conn.auth_status !== "AUTHORIZED" || !conn.folder_id}
+                      title={t("rereadHint")}
+                    >
+                      {busyRow === conn.id ? (
+                        <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                      ) : (
+                        <History className="mr-1 h-4 w-4" />
+                      )}
+                      {t("rereadFolder")}
                     </Button>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs text-muted-foreground">{t("frequency")}</span>
