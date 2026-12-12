@@ -147,10 +147,15 @@ export function TransactionsDashboard() {
   const [banks, setBanks] = useState<TransactionBank[]>([]);
   const [accounts, setAccounts] = useState<TransactionBankAccount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [detail, setDetail] = useState<TransactionMovement | null>(null);
+  // The detail dialog stays open on in-place actions (assign/verify/
+  // reject); it closes only via onChanged (conciliation). The dialog
+  // derives its movement from the reloaded list, so in-place actions
+  // update its content live.
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const realtimeRef = useRef<RealtimeChannel | null>(null);
+  const detail = movements.find((m) => m.id === detailId) ?? null;
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -425,7 +430,7 @@ export function TransactionsDashboard() {
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      <Button variant="ghost" size="icon-sm" onClick={() => setDetail(m)} title={t("table.detail")}>
+                      <Button variant="ghost" size="icon-sm" onClick={() => setDetailId(m.id)} title={t("table.detail")}>
                         <Eye className="h-4 w-4" />
                       </Button>
                     </td>
@@ -611,11 +616,14 @@ export function TransactionsDashboard() {
       {detail ? (
         <MovementDetailDialog
           movement={detail}
-          onClose={() => setDetail(null)}
+          onClose={() => setDetailId(null)}
           onChanged={() => {
-            setDetail(null);
+            // Only the conciliation closes the dialog; other actions
+            // update in place via onRefresh (realtime + reload).
+            setDetailId(null);
             setRefreshKey((k) => k + 1);
           }}
+          onRefresh={() => setRefreshKey((k) => k + 1)}
         />
       ) : null}
     </div>
@@ -652,10 +660,15 @@ function MovementDetailDialog({
   movement,
   onClose,
   onChanged,
+  onRefresh,
 }: {
   movement: TransactionMovement;
   onClose: () => void;
+  /** Close + refresh — used by the conciliation (owner request: the
+   *  dialog only closes via conciliation or the close button). */
   onChanged: () => void;
+  /** Refresh in place — the dialog stays open with fresh data. */
+  onRefresh: () => void;
 }) {
   const t = useTranslations("TxDashboard.detail");
   // The status maps live at the TxDashboard level — the detail
@@ -708,7 +721,8 @@ function MovementDetailDialog({
         return;
       }
       toast.success(tCommon("done"));
-      onChanged();
+      // Stay open with fresh data — only conciliation closes.
+      onRefresh();
     } finally {
       setBusy(false);
     }
@@ -728,7 +742,9 @@ function MovementDetailDialog({
         return;
       }
       toast.success(tCommon("done"));
-      onChanged();
+      // Stay open with fresh data (assign/verify/reject/reprocess) —
+      // only the conciliation closes the dialog (owner request).
+      onRefresh();
     } finally {
       setBusy(false);
     }
@@ -742,85 +758,6 @@ function MovementDetailDialog({
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <section className="rounded-lg border border-border bg-card p-3">
-            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("transaction")}</h4>
-            <dl className="space-y-1 text-sm">
-              <Row label={t("type")} value={tMov(movement.movement_type)} />
-              <Row label={t("amount")} value={`${formatMoney(movement.amount, movement.currency)} ${movement.currency}`} mono />
-              <Row label={t("date")} value={movement.txn_date ?? t("notAvailable")} />
-              <Row label={t("time")} value={movement.txn_time ?? t("notAvailable")} />
-              <Row label={t("reference")} value={movement.reference ?? "—"} mono />
-              <Row label={t("auth")} value={movement.auth_number ?? "—"} mono />
-              <Row label={t("description")} value={movement.description ?? "—"} />
-            </dl>
-          </section>
-
-          <section className="rounded-lg border border-border bg-card p-3">
-            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
-            <dl className="space-y-1 text-sm">
-              {/* Nombre SIEMPRE = quien pagó (dato del correo); el nombre
-                  del contacto va en la fila Contacto. */}
-              <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
-              <Row label={t("payerDoc")} value={movement.contact?.identification ?? movement.payer_document ?? "—"} mono />
-              <Row label={t("contact")} value={movement.contact?.phone ?? "—"} mono />
-            </dl>
-            <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
-            <dl className="space-y-1 text-sm">
-              <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
-              <Row label={t("account")} value={movement.bank_account_name ?? "—"} />
-              <Row label={t("originBank")} value={movement.origin_bank ?? "—"} />
-              <Row label={t("originAccount")} value={movement.origin_account_masked ?? "—"} mono />
-            </dl>
-          </section>
-
-          <section className="rounded-lg border border-border bg-card p-3">
-            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("email")}</h4>
-            <dl className="space-y-1 text-sm">
-              <Row label={t("mailbox")} value={maskEmail((movement.connection as { email?: string } | null)?.email ?? "") || "—"} />
-              <Row label={t("received")} value={movement.received_at ? new Date(movement.received_at).toLocaleString() : "—"} />
-              <Row label={t("processed")} value={new Date(movement.processed_at).toLocaleString()} />
-            </dl>
-          </section>
-
-          <section className="rounded-lg border border-border bg-card p-3">
-            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("verificationSection")}</h4>
-            <div className="space-y-1 text-sm">
-              <StatusBadge tone={
-                movement.verification_status === "VERIFIED" ? "green"
-                  : movement.verification_status === "REJECTED" || movement.verification_status === "REVERSED" ? "red" : "amber"
-              }>
-                {tStatus(`verification.${movement.verification_status}`)}
-              </StatusBadge>
-              {movement.verified_at ? (
-                <Row label={t("verifiedAt")} value={`${new Date(movement.verified_at).toLocaleString()}${movement.verification_notes ? ` · ${movement.verification_notes}` : ""}`} />
-              ) : null}
-              <Row label={t("reconciledAmount")} value={`${formatMoney(movement.reconciled_amount, movement.currency)} / ${formatMoney(available, movement.currency)}`} mono />
-            </div>
-
-            {reconciliations.length > 0 ? (
-              <ul className="mt-2 space-y-1">
-                {reconciliations.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between rounded border border-border px-2 py-1 text-xs">
-                    <span className="font-mono">{formatMoney(r.amount, movement.currency)}</span>
-                    <span className={r.status === "ACTIVE" ? "text-emerald-500" : "text-muted-foreground line-through"}>{r.status}</span>
-                    {canOperate && r.status === "ACTIVE" ? (
-                      <button
-                        type="button"
-                        className="text-red-400 hover:underline"
-                        onClick={() => cancelReconciliation(r.id)}
-                        disabled={busy}
-                      >
-                        {t("cancel")}
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        </div>
 
         {canOperate ? (
           <div className="space-y-4 rounded-lg border border-border bg-muted/30 p-3">
@@ -911,12 +848,15 @@ function MovementDetailDialog({
                     size="sm"
                     variant="outline"
                     disabled={busy || !Number(reconcileAmount)}
-                    onClick={() =>
-                      act(`/api/transactions/movements/${movement.id}/reconcile`, {
+                    onClick={async () => {
+                      // The conciliation is the closing action (owner
+                      // request): refresh + close the dialog.
+                      await act(`/api/transactions/movements/${movement.id}/reconcile`, {
                         amount: Number(reconcileAmount),
                         contact_id: movement.contact?.id ?? null,
-                      })
-                    }
+                      });
+                      onChanged();
+                    }}
                   >
                     <ShieldCheck className="mr-1 h-4 w-4" /> {t("reconcile")}
                   </Button>
@@ -925,6 +865,84 @@ function MovementDetailDialog({
             </div>
           </div>
         ) : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("transaction")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("type")} value={tMov(movement.movement_type)} />
+              <Row label={t("amount")} value={`${formatMoney(movement.amount, movement.currency)} ${movement.currency}`} mono />
+              <Row label={t("date")} value={movement.txn_date ?? t("notAvailable")} />
+              <Row label={t("time")} value={movement.txn_time ?? t("notAvailable")} />
+              <Row label={t("reference")} value={movement.reference ?? "—"} mono />
+              <Row label={t("auth")} value={movement.auth_number ?? "—"} mono />
+              <Row label={t("description")} value={movement.description ?? "—"} />
+            </dl>
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
+            <dl className="space-y-1 text-sm">
+              {/* Nombre SIEMPRE = quien pagó (dato del correo); el nombre
+                  del contacto va en la fila Contacto. */}
+              <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
+              <Row label={t("payerDoc")} value={movement.contact?.identification ?? movement.payer_document ?? "—"} mono />
+              <Row label={t("contact")} value={movement.contact?.phone ?? "—"} mono />
+            </dl>
+            <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
+              <Row label={t("account")} value={movement.bank_account_name ?? "—"} />
+              <Row label={t("originBank")} value={movement.origin_bank ?? "—"} />
+              <Row label={t("originAccount")} value={movement.origin_account_masked ?? "—"} mono />
+            </dl>
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("email")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("mailbox")} value={maskEmail((movement.connection as { email?: string } | null)?.email ?? "") || "—"} />
+              <Row label={t("received")} value={movement.received_at ? new Date(movement.received_at).toLocaleString() : "—"} />
+              <Row label={t("processed")} value={new Date(movement.processed_at).toLocaleString()} />
+            </dl>
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("verificationSection")}</h4>
+            <div className="space-y-1 text-sm">
+              <StatusBadge tone={
+                movement.verification_status === "VERIFIED" ? "green"
+                  : movement.verification_status === "REJECTED" || movement.verification_status === "REVERSED" ? "red" : "amber"
+              }>
+                {tStatus(`verification.${movement.verification_status}`)}
+              </StatusBadge>
+              {movement.verified_at ? (
+                <Row label={t("verifiedAt")} value={`${new Date(movement.verified_at).toLocaleString()}${movement.verification_notes ? ` · ${movement.verification_notes}` : ""}`} />
+              ) : null}
+              <Row label={t("reconciledAmount")} value={`${formatMoney(movement.reconciled_amount, movement.currency)} / ${formatMoney(available, movement.currency)}`} mono />
+            </div>
+
+            {reconciliations.length > 0 ? (
+              <ul className="mt-2 space-y-1">
+                {reconciliations.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between rounded border border-border px-2 py-1 text-xs">
+                    <span className="font-mono">{formatMoney(r.amount, movement.currency)}</span>
+                    <span className={r.status === "ACTIVE" ? "text-emerald-500" : "text-muted-foreground line-through"}>{r.status}</span>
+                    {canOperate && r.status === "ACTIVE" ? (
+                      <button
+                        type="button"
+                        className="text-red-400 hover:underline"
+                        onClick={() => cancelReconciliation(r.id)}
+                        disabled={busy}
+                      >
+                        {t("cancel")}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{tCommon("close")}</Button>

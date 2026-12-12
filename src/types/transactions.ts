@@ -393,7 +393,7 @@ export interface TransactionMovement {
   created_at: string;
   updated_at: string;
   /** Joined for table/detail rendering. */
-  contact?: { id: string; name: string; last_name: string | null; phone: string } | null;
+  contact?: { id: string; name: string; last_name: string | null; identification: string | null; phone: string } | null;
   connection?: { id: string; email: string } | null;
   template?: { id: string; name: string } | null;
 }
