@@ -155,6 +155,11 @@ export function TransactionsDashboard() {
   const [syncing, setSyncing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const realtimeRef = useRef<RealtimeChannel | null>(null);
+  const pendingRefreshRef = useRef(false);
+  const detailIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    detailIdRef.current = detailId;
+  }, [detailId]);
   const detail = movements.find((m) => m.id === detailId) ?? null;
 
   const queryString = useMemo(() => {
@@ -209,10 +214,18 @@ export function TransactionsDashboard() {
     // Event-driven refresh (no polling): coalesce realtime bursts —
     // a sync run fires INSERT + UPDATE on sync_runs plus an UPDATE on
     // the connection — into a single reload ~1.5s later.
-    let pendingReload: ReturnType<typeof setTimeout> | null = null;
+    // SAFE while working: if the user is typing or has the detail
+    // dialog open, the reload is QUEUED and applied when they finish
+    // (see the deferred-flush effects below) — never mid-edit.
     const scheduleRefresh = () => {
-      if (pendingReload) clearTimeout(pendingReload);
-      pendingReload = setTimeout(() => void load(), 1500);
+      const el = document.activeElement;
+      const typing =
+        el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+      if (typing || detailIdRef.current !== null) {
+        pendingRefreshRef.current = true;
+        return;
+      }
+      void load();
     };
     const channel = supabase
       .channel("tx-dashboard")
@@ -227,7 +240,37 @@ export function TransactionsDashboard() {
       realtimeRef.current = null;
       if (pendingReload) clearTimeout(pendingReload);
     };
-  }, [canView, load]);
+  }, [canView, load, scheduleRefresh]);
+
+  // Apply a QUEUED refresh once interaction ends: the detail dialog
+  // closed, or focus left the input/textarea the user was typing in.
+  useEffect(() => {
+    if (detailId !== null || !pendingRefreshRef.current) return;
+    pendingRefreshRef.current = false;
+    void load();
+  }, [detailId, load]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const check = () => {
+      if (!pendingRefreshRef.current) return;
+      const el = document.activeElement;
+      const typing =
+        el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+      if (typing || detailIdRef.current !== null) return;
+      pendingRefreshRef.current = false;
+      void load();
+    };
+    const onFocusOut = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(check, 400);
+    };
+    window.addEventListener("focusout", onFocusOut);
+    return () => {
+      window.removeEventListener("focusout", onFocusOut);
+      if (timer) clearTimeout(timer);
+    };
+  }, [load]);
 
   // ------------------------------------------------------------
   // Actions
