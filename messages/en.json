@@ -3663,6 +3663,16 @@
     "showing": "Page {page} · Showing {total} transactions",
     "missingDates": "{count} without effective date",
     "needsReview": "Needs review",
+    "integration": {
+    "NOT_CONFIGURED": "Integration not configured",
+    "PENDING_VALIDATION": "Pending validation",
+    "ACTIVE": "Integration active",
+    "INVALID_CONFIGURATION": "Invalid configuration",
+    "SECRET_EXPIRING": "Secret expiring soon",
+    "SECRET_EXPIRED": "Secret expired",
+    "DISABLED": "Integration disabled",
+    "ERROR": "Integration error"
+  },
     "cards": {
       "detected": "Detected income",
       "verified": "Verified income",

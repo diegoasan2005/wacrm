@@ -3663,6 +3663,16 @@
     "showing": "{page}페이지 · 총 {total}건",
     "missingDates": "{count}건 유효일 없음",
     "needsReview": "검토 필요",
+    "integration": {
+    "NOT_CONFIGURED": "통합 미설정",
+    "PENDING_VALIDATION": "검증 대기",
+    "ACTIVE": "통합 활성",
+    "INVALID_CONFIGURATION": "잘못된 구성",
+    "SECRET_EXPIRING": "시크릿 만료 임박",
+    "SECRET_EXPIRED": "시크릿 만료",
+    "DISABLED": "통합 비활성",
+    "ERROR": "통합 오류"
+  },
     "cards": {
       "detected": "감지된 수입",
       "verified": "검증된 수입",

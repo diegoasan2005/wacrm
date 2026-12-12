@@ -3663,6 +3663,16 @@
     "showing": "Página {page} · Mostrando {total} transacciones",
     "missingDates": "{count} sin fecha efectiva",
     "needsReview": "Requiere revisión",
+    "integration": {
+    "NOT_CONFIGURED": "Integración no configurada",
+    "PENDING_VALIDATION": "Pendiente de validación",
+    "ACTIVE": "Integración activa",
+    "INVALID_CONFIGURATION": "Configuración inválida",
+    "SECRET_EXPIRING": "Secreto próximo a vencer",
+    "SECRET_EXPIRED": "Secreto vencido",
+    "DISABLED": "Integración deshabilitada",
+    "ERROR": "Error de integración"
+  },
     "cards": {
       "detected": "Ingresos detectados",
       "verified": "Ingresos verificados",
