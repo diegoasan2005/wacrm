@@ -352,6 +352,8 @@ function buildMovementRow(
   draft: MovementDraftRow,
   templateId: string | null,
   templateVersion: number | null,
+  bankName: string | null,
+  bankAccountName: string | null,
 ) {
   // Identity of a payment (validated against real Bancolombia emails
   // 2026-12-12): account + type + date + TIME + amount. The "llave"
@@ -368,6 +370,10 @@ function buildMovementRow(
     message_id: messageId,
     bank_id: draft.bank_id,
     bank_account_id: draft.bank_account_id,
+    // Historical snapshots for display (a later rename must not
+    // rewrite what the movement actually was).
+    bank_name: bankName,
+    bank_account_name: bankAccountName,
     movement_type: draft.movement_type,
     amount: draft.amount,
     currency: draft.currency,
@@ -542,8 +548,13 @@ async function processDeltaPage(
         continue;
       }
 
+      const relAccount = snapshot.bankAccounts.find((a) => a.id === draft.bank_account_id);
+      const relBankName = relAccount
+        ? snapshot.banks.find((b) => b.id === relAccount.bank_id)?.name ?? null
+        : null;
       const row = buildMovementRow(
         accountId, conn.id, messageId, meta, draft, result.templateId, result.templateVersion,
+        relBankName, relAccount?.name ?? null,
       );
       const dup = await classifyDuplicate(admin, accountId, row);
       if (dup === "confirmed") {

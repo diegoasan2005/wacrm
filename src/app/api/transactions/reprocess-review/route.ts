@@ -148,6 +148,11 @@ export async function POST(request: Request) {
         }
 
         const d = result.movement;
+        // Display snapshots resolved from the current master data.
+        const relAccount = snapshot.bankAccounts.find((a) => a.id === d.bank_account_id);
+        const bankName = relAccount
+          ? snapshot.banks.find((b) => b.id === relAccount.bank_id)?.name ?? null
+          : null;
         // Identity = account + type + date + time + amount (the llave
         // in these emails is the destination key — constant per
         // account — never a per-transfer reference).
@@ -163,6 +168,10 @@ export async function POST(request: Request) {
             message_id: message.id,
             bank_id: d.bank_id,
             bank_account_id: d.bank_account_id,
+            bank_name: relAccount
+              ? snapshot.banks.find((b) => b.id === relAccount.bank_id)?.name ?? null
+              : null,
+            bank_account_name: relAccount?.name ?? null,
             movement_type: d.movement_type,
             amount: d.amount,
             currency: d.currency,
