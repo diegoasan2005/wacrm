@@ -16,7 +16,6 @@ import {
   canManageTransactionConfig,
   canOperateTransactions,
   canViewAudit,
-  canViewTransactionConfig,
   canViewTransactions,
 } from "./permissions";
 
@@ -138,6 +137,27 @@ export function fieldErrorResponse(err: unknown): NextResponse {
   return toErrorResponse(err);
 }
 
+/**
+ * supabase-js errors are PLAIN OBJECTS (not Error instances) —
+ * extract .message from anything so DB failures are actionable in
+ * the UI (owner/admin-only config endpoints, no secrets involved).
+ */
+function dbDetail(error: unknown): string | null {
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const m = String((error as { message: unknown }).message);
+    return m.length > 0 ? m : null;
+  }
+  return null;
+}
+
+function dbErrorResponse(error: unknown, fallback: string): NextResponse {
+  const detail = dbDetail(error);
+  return NextResponse.json(
+    { error: detail ? fallback + ": " + detail : fallback },
+    { status: 500 },
+  );
+}
+
 // ------------------------------------------------------------
 // Generic handlers
 // ------------------------------------------------------------
@@ -203,7 +223,7 @@ export function collectionHandlers(cfg: CrudConfig) {
           if (error.code === "23505") {
             return NextResponse.json({ error: t("duplicate") }, { status: 409 });
           }
-          return NextResponse.json({ error: t("saveFailed") }, { status: 500 });
+          return dbErrorResponse(error, t("saveFailed"));
         }
         return NextResponse.json({ [cfg.rowKey ?? cfg.wrapKey.replace(/s$/, "")]: data }, { status: 201 });
       } catch (err) {
@@ -242,7 +262,7 @@ export function itemHandlers(cfg: CrudConfig) {
           if (error.code === "23505") {
             return NextResponse.json({ error: t("duplicate") }, { status: 409 });
           }
-          return NextResponse.json({ error: t("saveFailed") }, { status: 500 });
+          return dbErrorResponse(error, t("saveFailed"));
         }
         if (!data) return NextResponse.json({ error: t("notFound") }, { status: 404 });
         return NextResponse.json({ [cfg.rowKey ?? cfg.wrapKey.replace(/s$/, "")]: data });
@@ -267,7 +287,7 @@ export function itemHandlers(cfg: CrudConfig) {
             return NextResponse.json({ error: t("relatedRecords") }, { status: 409 });
           }
           console.error(`[DELETE /api/transactions/${cfg.table}]`, error);
-          return NextResponse.json({ error: t("deleteFailed") }, { status: 500 });
+          return dbErrorResponse(error, t("deleteFailed"));
         }
         return NextResponse.json({ ok: true });
       } catch (err) {
