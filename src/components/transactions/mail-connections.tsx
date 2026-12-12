@@ -401,7 +401,14 @@ export function MailConnections() {
             <p className="text-sm text-muted-foreground">{t("folderDialog.none")}</p>
           ) : (
             <FormField label={t("folderDialog.label")} hint={t("folderDialog.hint")}>
-              <Select value={folderChoice} onValueChange={(v) => setFolderChoice(v ?? "")}>
+              <Select
+                items={folders.map((f) => ({
+                  value: f.id,
+                  label: f.parentPath ? `${f.parentPath} / ${f.displayName}` : f.displayName,
+                }))}
+                value={folderChoice}
+                onValueChange={(v) => setFolderChoice(v ?? "")}
+              >
                 <SelectTrigger className="w-full bg-muted">
                   <SelectValue placeholder={t("folderDialog.placeholder")} />
                 </SelectTrigger>
