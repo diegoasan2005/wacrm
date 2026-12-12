@@ -42,6 +42,16 @@ const digits4 = (v: unknown): unknown => {
   return s;
 };
 
+// For DB columns declared NOT NULL DEFAULT '': an empty form field
+// must send '' — an explicit NULL bypasses the column DEFAULT and
+// violates the constraint.
+const strOrEmpty = (max = 500): ((v: unknown) => unknown) => (v) => {
+  if (v === null || v === undefined) return "";
+  if (typeof v !== "string") throw new Error("expected-string");
+  const out = v.trim();
+  return out.length > max ? out.slice(0, max) : out;
+};
+
 const emailOrNull = (v: unknown): unknown => {
   if (v === null || v === undefined || v === "") return null;
   if (typeof v !== "string") throw new Error("expected-string");
@@ -99,8 +109,8 @@ registerSchema("transaction_microsoft_integrations", {
     }
     return s;
   },
-  secret_id: F.strOrNull(100),
-  secret_description: F.strOrNull(200),
+  secret_id: strOrEmpty(100),
+  secret_description: strOrEmpty(200),
   secret_expires_at: F.dateOrNull,
   default_folder: F.str(160),
   sync_interval_minutes: F.int(1, 1440),
@@ -108,7 +118,7 @@ registerSchema("transaction_microsoft_integrations", {
 });
 
 registerSchema("transaction_banks", {
-  code: F.strOrNull(40),
+  code: strOrEmpty(40),
   name: F.str(120),
   short_name: F.strOrNull(60),
   country: F.strOrNull(2),
@@ -126,7 +136,7 @@ registerSchema("transaction_banks", {
 
 registerSchema("transaction_bank_accounts", {
   bank_id: F.uuid,
-  internal_code: F.strOrNull(60),
+  internal_code: strOrEmpty(60),
   name: F.str(160),
   type: F.enumv(ACCOUNT_TYPES),
   holder_name: F.strOrNull(160),
