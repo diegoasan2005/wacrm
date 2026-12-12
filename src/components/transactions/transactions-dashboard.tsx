@@ -391,7 +391,7 @@ export function TransactionsDashboard() {
           >
             <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verificationLabel")}>{filters.verification_status ? t(`verification.${filters.verification_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("verification")} — {t("all")}</SelectItem>
+              <SelectItem value="all">{t("verificationLabel")} — {t("all")}</SelectItem>
               {["DETECTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVERSED"].map((v) => (
                 <SelectItem key={v} value={v}>{t(`verification.${v}`)}</SelectItem>
               ))}
