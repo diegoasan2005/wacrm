@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BarChart } from "@/components/tremor/bar-chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCan } from "@/hooks/use-can";
 import { EmptyState, Loading, StatusBadge, TxPanelHead } from "./ui-bits";
 import type {
@@ -198,6 +199,9 @@ export function TransactionsDashboard() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_movements" }, () => {
         void load();
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transaction_movements" }, () => {
+        void load();
+      })
       .subscribe();
     realtimeRef.current = channel;
     return () => {
@@ -302,6 +306,13 @@ export function TransactionsDashboard() {
         <span>{t("mailboxesActive", { count: dashboard?.header.mailboxes_connected ?? 0 })}</span>
       </div>
 
+      {/* TABS: Resumen (cards + tabla, actualización en vivo) / Análisis (filtros + gráficos) */}
+      <Tabs defaultValue="resumen" className="mt-4">
+        <TabsList>
+          <TabsTrigger value="resumen">{t("tabs.resumen")}</TabsTrigger>
+          <TabsTrigger value="analisis">{t("tabs.analisis")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="resumen" className="space-y-4 mt-4">
       {/* Filters (spec §60) */}
       <div className="mt-4 space-y-2 rounded-lg border border-border bg-card p-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -322,6 +333,118 @@ export function TransactionsDashboard() {
             {t("clear")}
           </button>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          {t("showing", { page, total })}
+          {dashboard && dashboard.charts.missing_effective_date > 0
+            ? ` · ${t("missingDates", { count: dashboard.charts.missing_effective_date })}`
+            : ""}
+        </p>
+      </div>
+
+
+      {/* Cards (spec §61) */}
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <Card label={t("cards.detected")} value={firstAmount(dashboard?.cards.detected ?? {})} icon={<CircleDollarSign className="h-4 w-4" />} />
+        <Card label={t("cards.verified")} value={firstAmount(dashboard?.cards.verified ?? {})} icon={<BadgeCheck className="h-4 w-4" />} />
+        <Card label={t("cards.pendingVerification")} value={firstAmount(dashboard?.cards.pending_verification ?? {})} icon={<Clock3 className="h-4 w-4" />} />
+        <Card label={t("cards.conciliated")} value={firstAmount(dashboard?.cards.conciliated ?? {})} icon={<ShieldCheck className="h-4 w-4" />} />
+        <Card label={t("cards.pendingReconciliation")} value={firstAmount(dashboard?.cards.pending_reconciliation ?? {})} icon={<Link2 className="h-4 w-4" />} />
+        <Card label={t("cards.count")} value={String(dashboard?.cards.count ?? 0)} icon={<CircleDollarSign className="h-4 w-4" />} />
+        <Card label={t("cards.review")} value={String(dashboard?.cards.review_count ?? 0)} icon={<Clock3 className="h-4 w-4" />} tone={dashboard?.cards.review_count ? "amber" : undefined} />
+        {Object.entries(dashboard?.cards.by_type ?? {}).filter(([, m]) => Object.keys(m).length > 0).slice(0, 3).map(([type, m]) => (
+          <Card key={type} label={tMov(type)} value={firstAmount(m)} icon={<CircleDollarSign className="h-4 w-4" />} />
+        ))}
+      </div>
+
+
+      {/* Table (spec §63) */}
+      <div className="mt-4">
+        {loading ? (
+          <Loading />
+        ) : movements.length === 0 ? (
+          <EmptyState text={t("table.empty")} />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
+                  <th className="px-3 py-2 font-medium">{t("table.date")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.bankAccount")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.type")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.payer")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.reference")}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t("table.amount")}</th>
+                  <th className="px-3 py-2 font-medium">{t("table.status")}</th>
+                  <th className="px-3 py-2 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {movements.map((m) => (
+                  <tr key={m.id} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className="whitespace-nowrap px-3 py-2">
+                      {m.txn_date ?? "—"}
+                      {m.txn_time ? <span className="text-xs text-muted-foreground"> {m.txn_time.slice(0, 5)}</span> : null}
+                    </td>
+                    <td className="px-3 py-2">
+                      <p className="font-medium text-foreground">{m.bank_account_name ?? "—"}</p>
+                      <p className="text-xs text-muted-foreground">{m.bank_name ?? ""}</p>
+                    </td>
+                    <td className="px-3 py-2 text-xs">{tMov(m.movement_type)}</td>
+                    <td className="max-w-40 truncate px-3 py-2">{m.payer_name ?? "—"}</td>
+                    <td className="px-3 py-2 font-mono text-xs">{m.reference ?? "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono font-medium tabular-nums">
+                      {formatMoney(m.amount, m.currency)}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        <StatusBadge tone={
+                          m.verification_status === "VERIFIED" ? "green"
+                            : m.verification_status === "REJECTED" || m.verification_status === "REVERSED" ? "red"
+                              : "amber"
+                        }>
+                          {t(`verification.${m.verification_status}`)}
+                        </StatusBadge>
+                        {m.reconciliation_status !== "UNRECONCILED" ? (
+                          <StatusBadge tone={m.reconciliation_status === "RECONCILED" ? "blue" : "violet"}>
+                            {t(`reconciliation.${m.reconciliation_status}`)}
+                          </StatusBadge>
+                        ) : null}
+                        {m.processing_status === "REVIEW_REQUIRED" ? (
+                          <StatusBadge tone="amber">{t("needsReview")}</StatusBadge>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <Button variant="ghost" size="icon-sm" onClick={() => setDetail(m)} title={t("table.detail")}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {totalPages > 1 ? (
+          <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
+            <span>{t("showing", { page, total })}</span>
+            <div className="flex gap-1.5">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                {t("table.prev")}
+              </Button>
+              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                {t("table.next")}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+        </TabsContent>
+        <TabsContent value="analisis" className="space-y-4 mt-4">
+      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+        <p className="text-xs font-medium text-foreground">{t("filtersTitle")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           <Input type="date" className="bg-muted" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} title={t("from")} />
           <Input type="date" className="bg-muted" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} title={t("to")} />
@@ -435,26 +558,6 @@ export function TransactionsDashboard() {
           <Input className="bg-muted" type="number" placeholder={t("maxAmount")} value={filters.max_amount} onChange={(e) => setFilter("max_amount", e.target.value)} />
           <Input className="bg-muted sm:col-span-2 lg:col-span-4" placeholder={t("search")} value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t("showing", { page, total })}
-          {dashboard && dashboard.charts.missing_effective_date > 0
-            ? ` · ${t("missingDates", { count: dashboard.charts.missing_effective_date })}`
-            : ""}
-        </p>
-      </div>
-
-      {/* Cards (spec §61) */}
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
-        <Card label={t("cards.detected")} value={firstAmount(dashboard?.cards.detected ?? {})} icon={<CircleDollarSign className="h-4 w-4" />} />
-        <Card label={t("cards.verified")} value={firstAmount(dashboard?.cards.verified ?? {})} icon={<BadgeCheck className="h-4 w-4" />} />
-        <Card label={t("cards.pendingVerification")} value={firstAmount(dashboard?.cards.pending_verification ?? {})} icon={<Clock3 className="h-4 w-4" />} />
-        <Card label={t("cards.conciliated")} value={firstAmount(dashboard?.cards.conciliated ?? {})} icon={<ShieldCheck className="h-4 w-4" />} />
-        <Card label={t("cards.pendingReconciliation")} value={firstAmount(dashboard?.cards.pending_reconciliation ?? {})} icon={<Link2 className="h-4 w-4" />} />
-        <Card label={t("cards.count")} value={String(dashboard?.cards.count ?? 0)} icon={<CircleDollarSign className="h-4 w-4" />} />
-        <Card label={t("cards.review")} value={String(dashboard?.cards.review_count ?? 0)} icon={<Clock3 className="h-4 w-4" />} tone={dashboard?.cards.review_count ? "amber" : undefined} />
-        {Object.entries(dashboard?.cards.by_type ?? {}).filter(([, m]) => Object.keys(m).length > 0).slice(0, 3).map(([type, m]) => (
-          <Card key={type} label={tMov(type)} value={firstAmount(m)} icon={<CircleDollarSign className="h-4 w-4" />} />
-        ))}
       </div>
 
       {/* Charts (spec §62) */}
@@ -488,89 +591,9 @@ export function TransactionsDashboard() {
         </div>
       ) : null}
 
-      {/* Table (spec §63) */}
-      <div className="mt-4">
-        {loading ? (
-          <Loading />
-        ) : movements.length === 0 ? (
-          <EmptyState text={t("table.empty")} />
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">{t("table.date")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.bankAccount")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.type")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.payer")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.reference")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{t("table.amount")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.status")}</th>
-                  <th className="px-3 py-2 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {movements.map((m) => (
-                  <tr key={m.id} className="border-b last:border-0 hover:bg-muted/40">
-                    <td className="whitespace-nowrap px-3 py-2">
-                      {m.txn_date ?? "—"}
-                      {m.txn_time ? <span className="text-xs text-muted-foreground"> {m.txn_time.slice(0, 5)}</span> : null}
-                    </td>
-                    <td className="px-3 py-2">
-                      <p className="font-medium text-foreground">{m.bank_account_name ?? "—"}</p>
-                      <p className="text-xs text-muted-foreground">{m.bank_name ?? ""}</p>
-                    </td>
-                    <td className="px-3 py-2 text-xs">{tMov(m.movement_type)}</td>
-                    <td className="max-w-40 truncate px-3 py-2">{m.payer_name ?? "—"}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{m.reference ?? "—"}</td>
-                    <td className="px-3 py-2 text-right font-mono font-medium tabular-nums">
-                      {formatMoney(m.amount, m.currency)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
-                        <StatusBadge tone={
-                          m.verification_status === "VERIFIED" ? "green"
-                            : m.verification_status === "REJECTED" || m.verification_status === "REVERSED" ? "red"
-                              : "amber"
-                        }>
-                          {t(`verification.${m.verification_status}`)}
-                        </StatusBadge>
-                        {m.reconciliation_status !== "UNRECONCILED" ? (
-                          <StatusBadge tone={m.reconciliation_status === "RECONCILED" ? "blue" : "violet"}>
-                            {t(`reconciliation.${m.reconciliation_status}`)}
-                          </StatusBadge>
-                        ) : null}
-                        {m.processing_status === "REVIEW_REQUIRED" ? (
-                          <StatusBadge tone="amber">{t("needsReview")}</StatusBadge>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <Button variant="ghost" size="icon-sm" onClick={() => setDetail(m)} title={t("table.detail")}>
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        </TabsContent>
+      </Tabs>
 
-        {totalPages > 1 ? (
-          <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
-            <span>{t("showing", { page, total })}</span>
-            <div className="flex gap-1.5">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                {t("table.prev")}
-              </Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                {t("table.next")}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </div>
 
       {detail ? (
         <MovementDetailDialog

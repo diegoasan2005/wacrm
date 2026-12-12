@@ -3722,6 +3722,11 @@
     },
     "processing": "Processing",
     "payer": "Client",
+    "tabs": {
+      "resumen": "Summary",
+      "analisis": "Analysis"
+    },
+    "filtersTitle": "Advanced filters",
     "reference": "Reference",
     "minAmount": "Min amount",
     "maxAmount": "Max amount",

@@ -3722,6 +3722,11 @@
     },
     "processing": "처리",
     "payer": "고객",
+    "tabs": {
+      "resumen": "요약",
+      "analisis": "분석"
+    },
+    "filtersTitle": "고급 필터",
     "reference": "참조",
     "minAmount": "최소 금액",
     "maxAmount": "최대 금액",
