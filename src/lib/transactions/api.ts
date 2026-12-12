@@ -148,11 +148,14 @@ function dbDetail(error: unknown): string | null {
       const m = String((error as { message: unknown }).message);
       if (m.length > 0) return m;
     }
-    // Empty-message error (network / gateway): serialize everything.
+    // Empty-message / empty-object error (network or gateway failure
+    // toward Supabase): a visible hint beats a silent null — the UI
+    // appends its own HTTP status anyway.
     try {
       const j = JSON.stringify(error);
       if (j && j !== "{}") return j.slice(0, 300);
     } catch { /* circular */ }
+    return "fallo de red o del servidor de base de datos (sin detalle)";
   }
   return null;
 }

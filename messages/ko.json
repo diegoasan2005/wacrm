@@ -3665,6 +3665,8 @@
     "showing": "{page}페이지 · 총 {total}건",
     "missingDates": "{count}건 유효일 없음",
     "needsReview": "검토 필요",
+    "verificationLabel": "검증",
+    "reconciliationLabel": "정산",
     "integration": {
     "NOT_CONFIGURED": "통합 미설정",
     "PENDING_VALIDATION": "검증 대기",

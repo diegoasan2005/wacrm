@@ -3665,6 +3665,8 @@
     "showing": "Page {page} · Showing {total} transactions",
     "missingDates": "{count} without effective date",
     "needsReview": "Needs review",
+    "verificationLabel": "Verification",
+    "reconciliationLabel": "Reconciliation",
     "integration": {
     "NOT_CONFIGURED": "Integration not configured",
     "PENDING_VALIDATION": "Pending validation",

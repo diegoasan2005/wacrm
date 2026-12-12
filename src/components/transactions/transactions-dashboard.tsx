@@ -389,7 +389,7 @@ export function TransactionsDashboard() {
             value={filters.verification_status || "all"}
             onValueChange={(v) => setFilter("verification_status", v === "all" ? "" : v ?? "")}
           >
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verification")}>{filters.verification_status ? t(`verification.${filters.verification_status}`) : null}</SelectValue></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("verificationLabel")}>{filters.verification_status ? t(`verification.${filters.verification_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("verification")} — {t("all")}</SelectItem>
               {["DETECTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVERSED"].map((v) => (
@@ -405,9 +405,9 @@ export function TransactionsDashboard() {
             value={filters.reconciliation_status || "all"}
             onValueChange={(v) => setFilter("reconciliation_status", v === "all" ? "" : v ?? "")}
           >
-            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliation")}>{filters.reconciliation_status ? t(`reconciliation.${filters.reconciliation_status}`) : null}</SelectValue></SelectTrigger>
+            <SelectTrigger className="w-full bg-muted" size="sm"><SelectValue placeholder={t("reconciliationLabel")}>{filters.reconciliation_status ? t(`reconciliation.${filters.reconciliation_status}`) : null}</SelectValue></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("reconciliation")} — {t("all")}</SelectItem>
+              <SelectItem value="all">{t("reconciliationLabel")} — {t("all")}</SelectItem>
               {["UNRECONCILED", "SUGGESTED", "PARTIALLY_RECONCILED", "RECONCILED", "CANCELLED"].map((v) => (
                 <SelectItem key={v} value={v}>{t(`reconciliation.${v}`)}</SelectItem>
               ))}
