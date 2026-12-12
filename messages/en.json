@@ -3603,6 +3603,39 @@
       "audit": "Audit",
       "runsEmpty": "No runs recorded.",
       "messagesEmpty": "No processed messages.",
+    "runStatus": {
+      "RUNNING": "Running",
+      "SUCCESS": "Success",
+      "PARTIAL": "With errors",
+      "ERROR": "Failed"
+    },
+    "results": {
+      "PROCESSED": "Processed",
+      "REVIEW_REQUIRED": "In review",
+      "IGNORED": "Ignored",
+      "EXCLUDED": "Excluded",
+      "DUPLICATE": "Already registered",
+      "ERROR": "Error",
+      "PENDING": "Pending"
+    },
+    "reasons": {
+      "NO_MATCHING_TEMPLATE": "No matching template",
+      "NO_MATCHING_RULE": "No matching rule",
+      "REQUIRED_FIELD_MISSING": "Required field missing",
+      "BANK_ACCOUNT_NOT_MATCHED": "Bank account not identified",
+      "INVALID_AMOUNT": "Invalid amount",
+      "AMBIGUOUS_EXTRACTION": "Ambiguous extraction",
+      "INVALID_REGEX": "Invalid regex",
+      "UNAUTHORIZED_SENDER": "Unauthorized sender",
+      "EXCLUDED_EMAIL": "Email excluded",
+      "EXCLUDED_DOMAIN": "Domain excluded",
+      "EXCLUDED_SUBJECT": "Subject excluded",
+      "EXCLUDED_CONTENT": "Content excluded",
+      "POSSIBLE_DUPLICATE": "Possible duplicate",
+      "DUPLICATE": "Already registered",
+      "PROCESSED": "Processed",
+      "AUTHENTICATION_REVIEW_REQUIRED": "Authenticity review required"
+    },
       "auditEmpty": "No audit entries.",
       "runStats": "Consulted {consulted} · candidates {candidates} · created {created} · duplicates {dupes} · review {review} · errors {errors}",
       "errorDetail": "See per-message errors"

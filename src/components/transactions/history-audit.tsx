@@ -29,6 +29,8 @@ const RESULT_TONES: Record<string, "green" | "amber" | "red" | "gray"> = {
 export function HistoryAudit() {
   const t = useTranslations("TxConfig.history");
   const tFields = useTranslations("TxConfig.simulator.fields");
+  const tResults = useTranslations("TxConfig.history.results");
+  const tReasons = useTranslations("TxConfig.history.reasons");
   const [runs, setRuns] = useState<TransactionSyncRun[]>([]);
   const [messages, setMessages] = useState<TransactionMessage[]>([]);
   const [audit, setAudit] = useState<TransactionAuditEntry[]>([]);
@@ -78,7 +80,7 @@ export function HistoryAudit() {
                 {runs.map((r) => (
                   <li key={r.id} className="rounded-lg border border-border bg-card p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <StatusBadge tone={RUN_TONES[r.status] ?? "gray"}>{r.status}</StatusBadge>
+                      <StatusBadge tone={RUN_TONES[r.status] ?? "gray"}>{tRunStatus.has(r.status) ? tRunStatus(r.status) : r.status}</StatusBadge>
                       <span className="font-medium">{(r.connection as { email?: string } | null)?.email ?? "—"}</span>
                       <span className="text-xs text-muted-foreground">
                         {r.run_type} · {new Date(r.started_at).toLocaleString()}
@@ -124,7 +126,7 @@ export function HistoryAudit() {
                 {messages.map((m) => (
                   <li key={m.id} className="rounded-lg border border-border bg-card p-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge tone={RESULT_TONES[m.result] ?? "gray"}>{m.result}</StatusBadge>
+                      <StatusBadge tone={RESULT_TONES[m.result] ?? "gray"}>{tResults.has(m.result) ? tResults(m.result) : m.result}</StatusBadge>
                       <span className="font-medium text-foreground">{m.subject ?? "(sin asunto)"}</span>
                       <span className="text-xs text-muted-foreground">{m.sender_email}</span>
                       <span className="ml-auto text-xs text-muted-foreground">
@@ -133,7 +135,7 @@ export function HistoryAudit() {
                       </span>
                     </div>
                     {m.reason ? (
-                      <p className="mt-1 text-xs text-muted-foreground">{m.reason}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{m.reason ? (tReasons.has(m.reason) ? tReasons(m.reason) : m.reason) : null}</p>
                     ) : null}
                     {m.extracted && Object.keys(m.extracted).length > 0 ? (
                       <p className="mt-1 font-mono text-xs text-muted-foreground">

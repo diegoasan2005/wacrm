@@ -3603,6 +3603,39 @@
       "audit": "Auditoría",
       "runsEmpty": "Sin ejecuciones registradas.",
       "messagesEmpty": "Sin mensajes procesados.",
+      "runStatus": {
+        "RUNNING": "En ejecución",
+        "SUCCESS": "Exitosa",
+        "PARTIAL": "Con errores",
+        "ERROR": "Fallida"
+      },
+    "results": {
+      "PROCESSED": "Procesado",
+      "REVIEW_REQUIRED": "En revisión",
+      "IGNORED": "Ignorado",
+      "EXCLUDED": "Excluido",
+      "DUPLICATE": "Ya registrado",
+      "ERROR": "Error",
+      "PENDING": "Pendiente"
+    },
+    "reasons": {
+      "NO_MATCHING_TEMPLATE": "Sin plantilla que coincida",
+      "NO_MATCHING_RULE": "Sin regla que coincida",
+      "REQUIRED_FIELD_MISSING": "Campo obligatorio faltante",
+      "BANK_ACCOUNT_NOT_MATCHED": "Cuenta bancaria no identificada",
+      "INVALID_AMOUNT": "Valor inválido",
+      "AMBIGUOUS_EXTRACTION": "Extracción ambigua",
+      "INVALID_REGEX": "Expresión inválida",
+      "UNAUTHORIZED_SENDER": "Remitente no autorizado",
+      "EXCLUDED_EMAIL": "Correo excluido",
+      "EXCLUDED_DOMAIN": "Dominio excluido",
+      "EXCLUDED_SUBJECT": "Asunto excluido",
+      "EXCLUDED_CONTENT": "Contenido excluido",
+      "POSSIBLE_DUPLICATE": "Posible duplicado",
+      "DUPLICATE": "Ya registrado",
+      "PROCESSED": "Procesado",
+      "AUTHENTICATION_REVIEW_REQUIRED": "Requiere revisión de autenticidad"
+    },
       "auditEmpty": "Sin auditoría.",
       "runStats": "Consultados {consulted} · candidatos {candidates} · registrados {created} · duplicados {dupes} · revisión {review} · errores {errors}",
       "errorDetail": "Ver errores por mensaje"

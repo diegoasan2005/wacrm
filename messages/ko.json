@@ -3603,6 +3603,39 @@
       "audit": "감사",
       "runsEmpty": "기록된 실행이 없습니다.",
       "messagesEmpty": "처리된 메시지가 없습니다.",
+    "runStatus": {
+      "RUNNING": "실행 중",
+      "SUCCESS": "성공",
+      "PARTIAL": "오류 있음",
+      "ERROR": "실패"
+    },
+    "results": {
+      "PROCESSED": "처리됨",
+      "REVIEW_REQUIRED": "검토 대기",
+      "IGNORED": "무시됨",
+      "EXCLUDED": "제외됨",
+      "DUPLICATE": "이미 등록됨",
+      "ERROR": "오류",
+      "PENDING": "대기"
+    },
+    "reasons": {
+      "NO_MATCHING_TEMPLATE": "일치하는 템플릿 없음",
+      "NO_MATCHING_RULE": "일치하는 규칙 없음",
+      "REQUIRED_FIELD_MISSING": "필수 필드 누락",
+      "BANK_ACCOUNT_NOT_MATCHED": "은행 계좌 미식별",
+      "INVALID_AMOUNT": "잘못된 금액",
+      "AMBIGUOUS_EXTRACTION": "모호한 추출",
+      "INVALID_REGEX": "잘못된 정규식",
+      "UNAUTHORIZED_SENDER": "허용되지 않은 발신인",
+      "EXCLUDED_EMAIL": "제외된 이메일",
+      "EXCLUDED_DOMAIN": "제외된 도메인",
+      "EXCLUDED_SUBJECT": "제외된 제목",
+      "EXCLUDED_CONTENT": "제외된 내용",
+      "POSSIBLE_DUPLICATE": "중복 가능성",
+      "DUPLICATE": "이미 등록됨",
+      "PROCESSED": "처리됨",
+      "AUTHENTICATION_REVIEW_REQUIRED": "진위 검토 필요"
+    },
       "auditEmpty": "감사 기록이 없습니다.",
       "runStats": "조회 {consulted} · 후보 {candidates} · 기록 {created} · 중복 {dupes} · 검토 {review} · 오류 {errors}",
       "errorDetail": "메시지별 오류 보기"
