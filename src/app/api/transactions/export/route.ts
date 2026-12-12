@@ -72,7 +72,7 @@ export async function GET(request: Request) {
       query = query.or(`payer_name.ilike.${needle},description.ilike.${needle},reference.ilike.${needle}`);
     }
 
-    query = query.order("txn_date", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+    query = query.order("txn_date", { ascending: false, nullsFirst: false }).order("txn_time", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
 
     const rows: Array<Record<string, unknown>> = [];
     const PAGE = 1000;

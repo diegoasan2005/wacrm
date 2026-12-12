@@ -95,11 +95,16 @@ export async function GET(request: Request) {
     const sortColumn = p.get("sort") ?? "txn_date";
     const allowedSorts = new Set(["txn_date", "received_at", "processed_at", "amount", "created_at"]);
     const ascending = p.get("order") === "asc";
-    query = query.order(allowedSorts.has(sortColumn) ? sortColumn : "txn_date", {
-      ascending,
-      nullsFirst: false,
-    });
-    // Stable secondary sort (spec §63).
+    if (allowedSorts.has(sortColumn) && sortColumn !== "txn_date") {
+      // Explicit sort column (received/processed/amount/created).
+      query = query.order(sortColumn, { ascending, nullsFirst: false });
+    } else {
+      // Default: newest first by effective date AND time — all
+      // same-day payments ordered by their hour (owner request).
+      query = query.order("txn_date", { ascending: false, nullsFirst: false });
+      query = query.order("txn_time", { ascending: false, nullsFirst: false });
+    }
+    // Stable tertiary sort (spec §63).
     query = query.order("id", { ascending: false });
 
     const page = Math.max(1, Number(p.get("page") ?? 1) || 1);
