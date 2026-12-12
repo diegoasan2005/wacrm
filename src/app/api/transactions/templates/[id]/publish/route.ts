@@ -69,13 +69,19 @@ export async function POST(
   } catch (err) {
     // Owner-only endpoint, no secrets — surface the exact DB error so
     // a failed publish is actionable instead of a generic 500.
+    // NOTE: supabase-js throws PLAIN OBJECTS (not Error instances).
     console.error("[POST templates/publish]", err);
-    const detail = err instanceof Error && err.message ? err.message : null;
+    const detail =
+      err instanceof Error && err.message
+        ? err.message
+        : typeof err === "object" && err !== null && "message" in err
+          ? String((err as { message: unknown }).message)
+          : null;
     return NextResponse.json(
       {
         error: detail
           ? `No se pudo publicar la plantilla: ${detail}`
-          : "No se pudo publicar la plantilla",
+          : "No se pudo publicar la plantilla (revisa los logs del servidor)",
       },
       { status: 500 },
     );
