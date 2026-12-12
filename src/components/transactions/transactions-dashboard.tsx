@@ -387,7 +387,6 @@ export function TransactionsDashboard() {
                   <th className="px-3 py-2 font-medium">{t("table.bankAccount")}</th>
                   <th className="px-3 py-2 font-medium">{t("table.type")}</th>
                   <th className="px-3 py-2 font-medium">{t("table.payer")}</th>
-                  <th className="px-3 py-2 font-medium">{t("table.reference")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("table.amount")}</th>
                   <th className="px-3 py-2 font-medium">{t("table.status")}</th>
                   <th className="px-3 py-2 font-medium"></th>
@@ -408,13 +407,11 @@ export function TransactionsDashboard() {
                     <td className="max-w-40 px-3 py-2">
                       <p className="truncate text-foreground">{m.payer_name ?? "—"}</p>
                       {m.contact ? (
-                        <div className="mt-0.5 text-xs text-muted-foreground">
-                          <p className="font-medium">{[m.contact.name, m.contact.last_name].filter(Boolean).join(" ")}</p>
-                          <p>{m.contact.identification ?? "—"} · {m.contact.phone}</p>
-                        </div>
+                        <span className="mt-1 inline-flex max-w-full items-center truncate rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+                          {[m.contact.name, m.contact.last_name].filter(Boolean).join(" ")} · {m.contact.identification ?? "—"} · {m.contact.phone}
+                        </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs">{m.reference ?? "—"}</td>
                     <td className="px-3 py-2 text-right font-mono font-medium tabular-nums">
                       {formatMoney(m.amount, m.currency)}
                     </td>
