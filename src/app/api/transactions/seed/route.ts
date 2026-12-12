@@ -155,6 +155,11 @@ const LEGACY_RULE_NAMES = [
   "Últimos dígitos de la cuenta",
   "Referencia o comprobante",
   "Nombre de quien paga",
+  // The "llave" is the DESTINATION account key — constant per account,
+  // NOT a per-transfer reference. Using it for REFERENCE made every
+  // same-day transfer share a fingerprint and got dropped as
+  // duplicates (fixed 2026-12-12 with migration 071).
+  "Llave (referencia)",
 ];
 
 export async function POST(request: Request) {

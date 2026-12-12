@@ -353,9 +353,14 @@ function buildMovementRow(
   templateId: string | null,
   templateVersion: number | null,
 ) {
+  // Identity of a payment (validated against real Bancolombia emails
+  // 2026-12-12): account + type + date + TIME + amount. The "llave"
+  // in these emails is the DESTINATION key — constant per account —
+  // and must NEVER be used as a per-transfer reference (using it made
+  // every same-day transfer share a fingerprint → false duplicates).
   const fingerprint =
-    draft.bank_account_id && draft.txn_date && draft.reference
-      ? `${accountId}|${draft.bank_account_id}|${draft.movement_type}|${draft.txn_date}|${draft.reference}`
+    draft.bank_account_id && draft.txn_date
+      ? `${accountId}|${draft.bank_account_id}|${draft.movement_type}|${draft.txn_date}|${draft.txn_time ?? ""}|${draft.amount}`
       : null;
   return {
     account_id: accountId,
@@ -386,35 +391,25 @@ function buildMovementRow(
   };
 }
 
-/** Duplicate gates BEFORE insert (spec §75): exact fingerprint →
- *  duplicate confirmed; same account+amount+date with a different
- *  reference → possible duplicate (registers for review). */
+/**
+ * Duplicate gate BEFORE insert (spec §75): TRUE duplicate = same
+ * account + type + date + time + amount (the unique identity index
+ * is the concurrency backstop). There is deliberately NO
+ * "possible duplicate" soft check: multiple clients paying the same
+ * amount on the same day is normal business (validated 2026-12-12).
+ */
 async function classifyDuplicate(
   admin: SupabaseClient,
   accountId: string,
   row: ReturnType<typeof buildMovementRow>,
-): Promise<"none" | "confirmed" | "possible"> {
-  if (row.bank_account_id && row.txn_date && row.reference) {
+): Promise<"none" | "confirmed"> {
+  if (row.fingerprint) {
     const { count } = await admin
       .from("transaction_movements")
       .select("id", { count: "exact", head: true })
       .eq("account_id", accountId)
-      .eq("bank_account_id", row.bank_account_id)
-      .eq("movement_type", row.movement_type)
-      .eq("txn_date", row.txn_date)
-      .eq("reference", row.reference);
+      .eq("fingerprint", row.fingerprint);
     if ((count ?? 0) > 0) return "confirmed";
-  }
-  if (row.bank_account_id && row.txn_date) {
-    const { count } = await admin
-      .from("transaction_movements")
-      .select("id", { count: "exact", head: true })
-      .eq("account_id", accountId)
-      .eq("bank_account_id", row.bank_account_id)
-      .eq("amount", row.amount ?? "")
-      .eq("txn_date", row.txn_date)
-      .neq("processing_status", "IGNORED");
-    if ((count ?? 0) > 0) return "possible";
   }
   return "none";
 }
@@ -559,12 +554,7 @@ async function processDeltaPage(
           .eq("id", messageId);
         continue;
       }
-      if (dup === "possible") {
-        row.processing_status = "REVIEW_REQUIRED";
-        row.review_reason = "POSSIBLE_DUPLICATE";
-        counters.possible_duplicates++;
-        counters.review_required++;
-      } else if (result.outcome === "REVIEW") {
+      if (result.outcome === "REVIEW") {
         counters.review_required++;
       }
 

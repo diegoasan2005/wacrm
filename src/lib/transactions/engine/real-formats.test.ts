@@ -76,7 +76,6 @@ const REAL_RULES: TransactionExtractionRule[] = [
   { ...base, id: "r2", name: "Fecha (el dd/mm/aa)", target_field: "DATE", pattern: "\\bel\\s+(\\d{1,2}/\\d{1,2}/\\d{2,4})", data_type: "DATE", transformation: "DATE_CONVERT", priority: 110 },
   { ...base, id: "r3", name: "Hora (a las HH:mm)", target_field: "TIME", pattern: "(?:hora|a\\s+las)\\s*:?\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)", data_type: "TIME", transformation: "TIME_CONVERT", priority: 110 },
   { ...base, id: "r4", name: "Cuenta (*8511)", target_field: "LAST_DIGITS", pattern: "(?:cuenta|terminada\\s+en)\\s*:?\\s*[*Xx\\s]*(\\d{4})\\b", data_type: "TEXT", transformation: "NONE", priority: 120 },
-  { ...base, id: "r5", name: "Llave (referencia)", target_field: "REFERENCE", pattern: "llave\\s*:?\\s*(\\d+)", data_type: "TEXT", transformation: "NONE", priority: 130 },
   { ...base, id: "r6", name: "Cliente (transferencia de … por $)", target_field: "PAYER_NAME", pattern: "transferencia\\s+de\\s+([^,\\r\\n]+?)\\s+por\\s+\\$", data_type: "TEXT", transformation: "TRIM", priority: 140 },
   { ...base, id: "r7", name: "Cliente (por $X de … en tu cuenta)", target_field: "PAYER_NAME", pattern: "\\$\\s?[\\d.,]+\\s+de\\s+([^,\\r\\n]+?)\\s+en\\s+tu\\s+cuenta", data_type: "TEXT", transformation: "TRIM", priority: 141 },
 ];
@@ -121,7 +120,6 @@ describe("engine — REAL Bancolombia formats (owner-validated)", () => {
     expect(result.movement?.payer_name).toBe("MARIA FERNANDA LOPEZ");
     expect(result.movement?.txn_date).toBe("2026-12-11");
     expect(result.movement?.txn_time).toBe("19:11:00");
-    expect(result.movement?.reference).toBe("1087985245");
     expect(result.movement?.bank_account_id).toBe("acct1");
     expect(result.extracted.LAST_DIGITS).toBe("8511");
   });

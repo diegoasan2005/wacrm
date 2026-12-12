@@ -34,12 +34,15 @@ export async function POST(request: Request) {
     const admin = supabaseAdmin();
     const snapshot = await loadSnapshot(admin, ctx.accountId);
 
-    // Messages stuck in review (optionally scoped to one connection).
+    // Messages to recover: stuck in review, plus rows wrongly marked
+    // DUPLICATE/IGNORED by earlier rule versions — each one is only
+    // registered if it has NO movement yet (message_id check below),
+    // so already-registered payments are never duplicated.
     let query = admin
       .from("transaction_email_messages")
       .select("*")
       .eq("account_id", ctx.accountId)
-      .eq("result", "REVIEW_REQUIRED")
+      .in("result", ["REVIEW_REQUIRED", "DUPLICATE", "IGNORED"])
       .not("connection_id", "is", null)
       .order("created_at", { ascending: true })
       .limit(200);
@@ -48,6 +51,28 @@ export async function POST(request: Request) {
     if (msgErr) throw msgErr;
     if (!messages || messages.length === 0) {
       return NextResponse.json({ ok: true, created: 0, still_review: 0, duplicates: 0, errors: 0, scanned: 0 });
+    }
+
+    // Filter out messages that ALREADY have a registered movement.
+    const messageIds = messages.map((m) => m.id as string);
+    const { data: withMovement } = await admin
+      .from("transaction_movements")
+      .select("message_id")
+      .eq("account_id", ctx.accountId)
+      .in("message_id", messageIds);
+    const alreadyRegistered = new Set((withMovement ?? []).map((r) => r.message_id as string));
+    const pending = messages.filter((m) => !alreadyRegistered.has(m.id as string));
+
+    if (pending.length === 0) {
+      return NextResponse.json({
+        ok: true,
+        scanned: messages.length,
+        created: 0,
+        still_review: 0,
+        duplicates: 0,
+        errors: 0,
+        note: "todos los mensajes ya tienen su movimiento registrado",
+      });
     }
 
     // One fresh access token per connection (refresh on demand).
@@ -89,7 +114,7 @@ export async function POST(request: Request) {
     let errors = 0;
     const failureDetails: Array<{ message: string; error: string }> = [];
 
-    for (const message of messages) {
+    for (const message of pending) {
       try {
         const accessToken = await getToken(message.connection_id as string);
         if (!accessToken) {
@@ -123,9 +148,12 @@ export async function POST(request: Request) {
         }
 
         const d = result.movement;
+        // Identity = account + type + date + time + amount (the llave
+        // in these emails is the destination key — constant per
+        // account — never a per-transfer reference).
         const fingerprint =
-          d.bank_account_id && d.txn_date && d.reference
-            ? `${ctx.accountId}|${d.bank_account_id}|${d.movement_type}|${d.txn_date}|${d.reference}`
+          d.bank_account_id && d.txn_date
+            ? `${ctx.accountId}|${d.bank_account_id}|${d.movement_type}|${d.txn_date}|${d.txn_time ?? ""}|${d.amount}`
             : null;
         const { data: inserted, error: insertErr } = await admin
           .from("transaction_movements")
@@ -198,13 +226,13 @@ export async function POST(request: Request) {
         ctx.accountId,
         "bank_movement_detected",
         "Reproceso: movimientos registrados",
-        `El reproceso masivo registró ${created} movimiento(s) (de ${messages.length} mensajes en revisión).`,
+        `El reproceso masivo registró ${created} movimiento(s) (de ${pending.length} mensajes pendientes).`,
       );
     }
 
     return NextResponse.json({
       ok: true,
-      scanned: messages.length,
+      scanned: pending.length,
       created,
       still_review: stillReview,
       duplicates,

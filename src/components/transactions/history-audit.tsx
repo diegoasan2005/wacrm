@@ -30,6 +30,7 @@ export function HistoryAudit() {
   const t = useTranslations("TxConfig.history");
   const tFields = useTranslations("TxConfig.simulator.fields");
   const tResults = useTranslations("TxConfig.history.results");
+  const tRunStatus = useTranslations("TxConfig.history.runStatus");
   const tReasons = useTranslations("TxConfig.history.reasons");
   const [runs, setRuns] = useState<TransactionSyncRun[]>([]);
   const [messages, setMessages] = useState<TransactionMessage[]>([]);
