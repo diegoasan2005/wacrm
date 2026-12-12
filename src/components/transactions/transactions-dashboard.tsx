@@ -340,7 +340,7 @@ export function TransactionsDashboard() {
           <button type="button" onClick={() => quickRange("year")} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.year")}</button>
           <button
             type="button"
-            onClick={() => { setFilters({ ...emptyFilters }); setPage(1); }}
+            onClick={() => { setFilters({ ...emptyFilters, ...todayRange() }); setPage(1); }}
             className="rounded-md border border-border px-2 py-1 text-xs text-red-400 hover:bg-red-500/10"
           >
             <X className="mr-0.5 inline h-3 w-3" />
