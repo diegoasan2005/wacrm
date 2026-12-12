@@ -3399,6 +3399,14 @@
       "empty": "Nenhuma conta de e-mail conectada.",
       "invalidEmail": "Informe um e-mail válido",
       "authOk": "Conta autorizada com sucesso",
+      "auth": {
+        "NOT_AUTHORIZED": "Não autorizada",
+        "PENDING": "Pendente",
+        "AUTHORIZED": "Autorizada",
+        "RECONNECT_REQUIRED": "Reconexão necessária",
+        "ERROR": "Erro",
+        "DISCONNECTED": "Desconectada"
+      },
       "noFolder": "sem pasta selecionada",
       "lastSync": "Última sincronização",
       "neverSynced": "nunca sincronizada",

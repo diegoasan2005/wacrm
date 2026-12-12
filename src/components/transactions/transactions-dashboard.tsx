@@ -622,6 +622,9 @@ function MovementDetailDialog({
   onChanged: () => void;
 }) {
   const t = useTranslations("TxDashboard.detail");
+  // The status maps live at the TxDashboard level — the detail
+  // namespace only carries dialog strings.
+  const tStatus = useTranslations("TxDashboard");
   const tMov = useTranslations("Tx.movementTypes");
   const tCommon = useTranslations("Tx.common");
   const canOperate = useCan("operate-transactions");
@@ -751,7 +754,7 @@ function MovementDetailDialog({
                 movement.verification_status === "VERIFIED" ? "green"
                   : movement.verification_status === "REJECTED" || movement.verification_status === "REVERSED" ? "red" : "amber"
               }>
-                {t(`verification.${movement.verification_status}`)}
+                {tStatus(`verification.${movement.verification_status}`)}
               </StatusBadge>
               {movement.verified_at ? (
                 <Row label={t("verifiedAt")} value={`${new Date(movement.verified_at).toLocaleString()}${movement.verification_notes ? ` · ${movement.verification_notes}` : ""}`} />

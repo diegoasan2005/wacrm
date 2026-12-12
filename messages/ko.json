@@ -3399,6 +3399,14 @@
       "empty": "연결된 메일 계정이 없습니다.",
       "invalidEmail": "유효한 이메일을 입력하세요",
       "authOk": "계정이 성공적으로 인증되었습니다",
+      "auth": {
+        "NOT_AUTHORIZED": "미인증",
+        "PENDING": "대기",
+        "AUTHORIZED": "인증됨",
+        "RECONNECT_REQUIRED": "재연결 필요",
+        "ERROR": "오류",
+        "DISCONNECTED": "연결 해제됨"
+      },
       "noFolder": "폴더 미선택",
       "lastSync": "마지막 동기화",
       "neverSynced": "동기화된 적 없음",

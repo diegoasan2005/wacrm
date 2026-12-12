@@ -3399,6 +3399,14 @@
       "empty": "No mailboxes connected.",
       "invalidEmail": "Enter a valid email",
       "authOk": "Account authorized successfully",
+      "auth": {
+        "NOT_AUTHORIZED": "Not authorized",
+        "PENDING": "Pending",
+        "AUTHORIZED": "Authorized",
+        "RECONNECT_REQUIRED": "Reconnect required",
+        "ERROR": "Error",
+        "DISCONNECTED": "Disconnected"
+      },
       "noFolder": "no folder selected",
       "lastSync": "Last sync",
       "neverSynced": "never synced",

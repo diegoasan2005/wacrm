@@ -3399,6 +3399,14 @@
       "empty": "Sin cuentas de correo conectadas.",
       "invalidEmail": "Ingresa un correo válido",
       "authOk": "Cuenta autorizada correctamente",
+      "auth": {
+        "NOT_AUTHORIZED": "Sin autorizar",
+        "PENDING": "Pendiente",
+        "AUTHORIZED": "Autorizada",
+        "RECONNECT_REQUIRED": "Reconexión necesaria",
+        "ERROR": "Error",
+        "DISCONNECTED": "Desconectada"
+      },
       "noFolder": "sin carpeta seleccionada",
       "lastSync": "Última sincronización",
       "neverSynced": "nunca sincronizada",
