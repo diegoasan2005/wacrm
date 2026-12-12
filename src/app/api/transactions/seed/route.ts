@@ -242,6 +242,7 @@ export async function POST(request: Request) {
       if ((ruleCount ?? 0) === 0) {
         const { error } = await ctx.supabase.from("transaction_filter_rules").insert({
           ...RECOMMENDED_FILTER_RULE,
+          case_sensitive: false,
           template_id: templateId,
           bank_id: bankId,
           account_id: ctx.accountId,
@@ -277,6 +278,9 @@ export async function POST(request: Request) {
       const { error: insertErr } = await ctx.supabase.from("transaction_extraction_rules").insert(
         RECOMMENDED_EXTRACTION_RULES.map((rule) => ({
           ...rule,
+          // Explicit values for EVERY NOT NULL column — undefined spread
+          // keys can reach PostgREST as null and bypass the DEFAULT.
+          is_required: rule.is_required ?? false,
           expected_format: rule.expected_format ?? "COP_ES",
           flags: "i",
           capture_group: 1,
