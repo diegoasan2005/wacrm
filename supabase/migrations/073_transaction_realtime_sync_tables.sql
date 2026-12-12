@@ -3,9 +3,9 @@
 --
 -- Adds transaction_sync_runs and transaction_email_connections to
 -- the supabase_realtime publication so the dashboard reacts to sync
-// completions and connection updates EVENT-DRIVEN (no polling):
-// every cron/manual run fires one INSERT + one UPDATE on sync_runs
-// and an UPDATE on the connection row → the dashboard refetches.
+-- completions and connection updates EVENT-DRIVEN (no polling):
+-- every cron/manual run fires one INSERT + one UPDATE on sync_runs
+-- and an UPDATE on the connection row → the dashboard refetches.
 --
 -- Idempotent — safe to run multiple times.
 -- ============================================================
