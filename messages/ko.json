@@ -3587,6 +3587,8 @@
       "description": "연결별 잠금이 있는 증분 동기화(Delta Query).",
       "syncAll": "지금 모두 동기화",
       "syncAllDone": "{ok}/{total}개 계정 동기화됨",
+      "reprocessReview": "검토 메시지 재처리",
+      "reprocessDone": "{scanned}개 메시지 재처리: {created}개 등록, {review}개 검토 대기",
       "autoNote": "자동 동기화는 외부 pinger가 이 엔드포인트를 호출합니다(자동화와 동일한 메커니즘):"
     },
     "history": {

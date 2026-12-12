@@ -3587,6 +3587,8 @@
       "description": "Incremental sync (Delta Query) with per-connection locks.",
       "syncAll": "Sync all now",
       "syncAllDone": "{ok}/{total} mailboxes synced",
+      "reprocessReview": "Reprocess review messages",
+      "reprocessDone": "Reprocessed {scanned} messages: {created} registered, {review} still in review",
       "autoNote": "Automatic sync is triggered by the external pinger against this endpoint (same mechanism as automations):"
     },
     "history": {

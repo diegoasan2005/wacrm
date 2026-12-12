@@ -3587,6 +3587,8 @@
       "description": "Sincronización incremental (Delta Query) con bloqueos por conexión.",
       "syncAll": "Sincronizar todo ahora",
       "syncAllDone": "{ok}/{total} cuentas sincronizadas",
+      "reprocessReview": "Reprocesar mensajes en revisión",
+      "reprocessDone": "Reprocesados {scanned} mensajes: {created} registrados, {review} siguen en revisión",
       "autoNote": "La sincronización automática la dispara el pinger externo contra este endpoint (mismo mecanismo que automatizaciones):"
     },
     "history": {

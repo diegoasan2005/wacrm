@@ -452,6 +452,7 @@ function SyncSection() {
   const t = useTranslations("TxConfig.sync");
   const tCommon = useTranslations("Tx.common");
   const [running, setRunning] = useState(false);
+  const [reprocessing, setReprocessing] = useState(false);
 
   const syncAll = async () => {
     setRunning(true);
@@ -473,16 +474,47 @@ function SyncSection() {
     }
   };
 
+  const reprocessReview = async () => {
+    setReprocessing(true);
+    try {
+      const res = await fetch("/api/transactions/reprocess-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tCommon("actionError"));
+        return;
+      }
+      toast.success(
+        t("reprocessDone", {
+          created: data.created ?? 0,
+          scanned: data.scanned ?? 0,
+          review: data.still_review ?? 0,
+        }),
+      );
+    } finally {
+      setReprocessing(false);
+    }
+  };
+
   return (
     <div>
       <TxPanelHead
         title={t("title")}
         description={t("description")}
         action={
-          <Button onClick={syncAll} disabled={running}>
-            {running ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Play className="mr-1 h-4 w-4" />}
-            {t("syncAll")}
-          </Button>
+          <>
+            <Button onClick={syncAll} disabled={running}>
+              {running ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Play className="mr-1 h-4 w-4" />}
+              {t("syncAll")}
+            </Button>
+            <Button variant="outline" onClick={reprocessReview} disabled={reprocessing}>
+              {reprocessing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+              {t("reprocessReview")}
+            </Button>
+          </>
         }
       />
       <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
