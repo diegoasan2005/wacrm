@@ -112,13 +112,6 @@ export function GeneralSettings() {
               disabled={!canManage}
             />
             <SwitchRow
-              label={t("trustFolder")}
-              hint={t("trustFolderHint")}
-              checked={settings.trust_folder_content}
-              onChange={(v) => patch({ trust_folder_content: v })}
-              disabled={!canManage}
-            />
-            <SwitchRow
               label={t("notifications")}
               checked={settings.notifications_enabled}
               onChange={(v) => patch({ notifications_enabled: v })}

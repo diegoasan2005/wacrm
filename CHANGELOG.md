@@ -71,6 +71,16 @@ mailboxes).
   body structures.
   **Migration required:** also apply `supabase/migrations/068_transaction_trust_folder.sql`.
 
+- **Bank-transactions: authorized senders + exclusions REMOVED from
+  the app and the database** (owner decision — the Hotmail rule that
+  files bank notifications into the dedicated folder IS the filter,
+  so the double filtering was unused complexity). The config tabs,
+  API routes, engine stages, seed data and the "trust the folder"
+  toggle (which only existed to skip the sender gate) are gone.
+  **Migration required:** apply `supabase/migrations/069_transaction_remove_senders_exclusions.sql`
+  (drops both tables and the toggle column — destructive by design;
+  the feature remains in git history if ever needed again).
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 

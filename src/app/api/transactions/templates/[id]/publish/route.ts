@@ -24,11 +24,10 @@ export async function POST(
     if (!template) return NextResponse.json({ error: "Plantilla no encontrada" }, { status: 404 });
 
     // Snapshot EVERYTHING the engine uses for this template.
-    const [rulesRes, groupsRes, extRes, exclRes] = await Promise.all([
+    const [rulesRes, groupsRes, extRes] = await Promise.all([
       ctx.supabase.from("transaction_filter_rules").select("*").eq("account_id", ctx.accountId),
       ctx.supabase.from("transaction_filter_groups").select("*").eq("account_id", ctx.accountId),
       ctx.supabase.from("transaction_extraction_rules").select("*").eq("account_id", ctx.accountId),
-      ctx.supabase.from("transaction_exclusions").select("*").eq("account_id", ctx.accountId),
     ]);
     const snapshot = {
       template,
@@ -38,9 +37,6 @@ export async function POST(
       filter_groups: (groupsRes.data ?? []).filter((g) => g.template_id === id),
       extraction_rules: (extRes.data ?? []).filter(
         (r) => r.template_id === id || (!r.template_id && !r.bank_id),
-      ),
-      exclusions: (exclRes.data ?? []).filter(
-        (x) => x.template_id === id || (x.scope === "GENERAL" && !x.template_id),
       ),
     };
 

@@ -3240,7 +3240,7 @@
   },
   "TxConfig": {
     "pageTitle": "거래 설정",
-    "pageDesc": "Microsoft Graph, 은행, 계좌, 메일, 규칙, 제외, 템플릿 및 동기화.",
+    "pageDesc": "Microsoft Graph, 은행, 계좌, 메일, 규칙, 정규식, 템플릿 및 동기화.",
     "noAccess": "이 섹션에 대한 접근 권한이 없습니다. 소유자에게 역할 설정을 요청하세요.",
     "tabs": {
       "general": "일반",

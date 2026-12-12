@@ -3240,7 +3240,7 @@
   },
   "TxConfig": {
     "pageTitle": "Transaction settings",
-    "pageDesc": "Microsoft Graph, banks, accounts, mailboxes, rules, exclusions, templates and sync.",
+    "pageDesc": "Microsoft Graph, banks, accounts, mailboxes, rules, regex, templates and sync.",
     "noAccess": "You do not have access to this section. Ask the owner to enable it for your role.",
     "tabs": {
       "general": "General",

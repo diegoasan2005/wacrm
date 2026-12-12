@@ -19,12 +19,10 @@
 import type {
   TransactionBank,
   TransactionBankAccount,
-  TransactionExclusion,
   TransactionExtractionRule,
   TransactionFilterGroup,
   TransactionFilterRule,
   TransactionMovement,
-  TransactionSender,
   TransactionSettings,
   TransactionTemplate,
 } from "@/types/transactions";
@@ -48,8 +46,6 @@ export interface EngineSnapshot {
   settings: TransactionSettings;
   banks: TransactionBank[];
   bankAccounts: TransactionBankAccount[];
-  senders: TransactionSender[];
-  exclusions: TransactionExclusion[];
   filterRules: TransactionFilterRule[];
   filterGroups: TransactionFilterGroup[];
   extractionRules: TransactionExtractionRule[];
@@ -192,7 +188,11 @@ function scopeApplies(
 }
 
 // ------------------------------------------------------------
-// Exclusions
+// Exclusions — REMOVED (owner decision 2026-12-12): the dedicated
+// Hotmail folder is the filter, so the authorized-sender gate and
+// the exclusions layer were dropped from the schema (migration 069)
+// and from this pipeline. FieldValues stays: rules can still match
+// on sender/subject/body.
 // ------------------------------------------------------------
 
 interface FieldValues {
@@ -202,101 +202,6 @@ interface FieldValues {
   SUBJECT: string;
   BODY: string;
   NORMALIZED_TEXT: string;
-}
-
-function evaluateExclusions(
-  exclusions: TransactionExclusion[],
-  values: FieldValues,
-  ctx: ScopeCtx,
-  budget: { remainingMs: number },
-  trace: TraceStep[] | null,
-): TransactionExclusion | null {
-  const ordered = [...exclusions].sort((a, b) => a.priority - b.priority);
-  for (const ex of ordered) {
-    if (!ex.is_active) continue;
-    if (!scopeApplies(ex, ctx)) continue;
-    // Metadata-level exclusions can run before the body exists.
-    if (!values.BODY && (ex.field === "BODY" || ex.field === "NORMALIZED_TEXT")) continue;
-    const haystack =
-      ex.field === "SENDER_DOMAIN" ? values.SENDER_DOMAIN : values[ex.field];
-    if (!haystack) continue;
-    const opts = {
-      // Exclusions match loosely (case/accent-insensitive): a missing
-      // an exclusion is far worse than a missed keyword case.
-      caseSensitive: false,
-      ignoreAccents: true,
-      regexBudget: budget,
-    };
-    const { matches, regexError, budgetExceeded } = matchOperator(
-      ex.operator,
-      haystack,
-      ex.value,
-      opts,
-    );
-    if (regexError) {
-      trace?.push({ step: `exclusión "${ex.name}"`, ok: true, detail: `regex inválida, se ignora (${regexError})` });
-      continue;
-    }
-    if (budgetExceeded) {
-      trace?.push({ step: `exclusión "${ex.name}"`, ok: true, detail: "presupuesto de regex agotado, se ignora" });
-      continue;
-    }
-    if (matches) {
-      trace?.push({ step: "exclusión", ok: false, detail: `coincide: "${ex.name}" (${ex.exclusion_type})` });
-      return ex;
-    }
-  }
-  return null;
-}
-
-function exclusionReason(ex: TransactionExclusion): { reason: string; detail: string } {
-  switch (ex.field) {
-    case "SENDER":
-      return { reason: REASONS.EXCLUDED_EMAIL, detail: `Excluido por remitente: ${ex.name}` };
-    case "SENDER_DOMAIN":
-      return { reason: REASONS.EXCLUDED_DOMAIN, detail: `Excluido por dominio: ${ex.name}` };
-    case "SUBJECT":
-      return { reason: REASONS.EXCLUDED_SUBJECT, detail: `Excluido por asunto: ${ex.name}` };
-    default:
-      return { reason: REASONS.EXCLUDED_CONTENT, detail: `Excluido por contenido: ${ex.name}` };
-  }
-}
-
-// ------------------------------------------------------------
-// Authorized senders (spec §39)
-// ------------------------------------------------------------
-
-function findAuthorizedSender(
-  senders: TransactionSender[],
-  fromEmail: string,
-): TransactionSender | null {
-  const domain = domainOf(fromEmail);
-  const ordered = [...senders]
-    .filter((s) => s.is_active)
-    .sort((a, b) => a.priority - b.priority);
-  for (const s of ordered) {
-    switch (s.match_type) {
-      case "EXACT_EMAIL":
-        if (s.email_address && normalizeEmail(s.email_address) === fromEmail) return s;
-        break;
-      case "DOMAIN":
-        if (s.domain && domain === s.domain.toLowerCase()) return s;
-        if (s.allow_subdomains && s.domain && domain.endsWith(`.${s.domain.toLowerCase()}`)) return s;
-        break;
-      case "SUBDOMAIN":
-        // Explicit subdomain authorization — the exact subdomain
-        // (or its own children) must match.
-        if (s.domain && (domain === s.domain.toLowerCase() || domain.endsWith(`.${s.domain.toLowerCase()}`))) return s;
-        break;
-      case "PATTERN": {
-        if (!s.pattern) break;
-        const run = safeRegex(s.pattern, fromEmail, { remainingMs: 50 });
-        if (!run.error && run.matched) return s;
-        break;
-      }
-    }
-  }
-  return null;
 }
 
 // ------------------------------------------------------------
@@ -456,38 +361,18 @@ export function processMessage(
   };
 
   const fromEmail = normalizeEmail(message.fromEmail);
-  const valuesNoBody = fieldValuesFor(message, { body: "", normalized: "" });
+  void fromEmail; // still used for SENDER field values (rules may match it)
 
-  // 1. Metadata exclusions — absolute priority, before any body fetch.
+  // Scope context for rule matching (no exclusions layer anymore).
   const metaScope: ScopeCtx = {
     connectionId: message.connectionId,
     bankId: null,
     templateId: null,
     bankAccountId: null,
   };
-  const metaEx = evaluateExclusions(snapshot.exclusions, valuesNoBody, metaScope, budget, trace);
-  if (metaEx) {
-    const { reason, detail } = exclusionReason(metaEx);
-    return { ...base, outcome: "EXCLUDED", reason, reasonDetail: detail };
-  }
 
-  // 2. Authorized sender gate — SKIPPED when the account trusts its
-  // folder (trust_folder_content): the mailbox rule that files mail
-  // into the dedicated folder is the filter (owner's explicit choice).
-  // Default OFF: a bank name in the address is never enough.
-  let sender: TransactionSender | null = null;
-  if (snapshot.settings.trust_folder_content) {
-    trace.push({ step: "remitente", ok: true, detail: "confianza de carpeta activa — remitente no requerido" });
-  } else {
-    sender = fromEmail ? findAuthorizedSender(snapshot.senders, fromEmail) : null;
-    if (!sender) {
-      trace.push({ step: "remitente", ok: false, detail: "sin remitente autorizado que coincida" });
-      return { ...base, outcome: "NOT_CANDIDATE", reason: REASONS.UNAUTHORIZED_SENDER };
-    }
-    trace.push({ step: "remitente", ok: true, detail: `autorizado: ${sender.name}` });
-  }
-
-  // 3. Body required for everything below.
+  // 1. Body required for everything below (the dedicated folder is
+  // the filter — no sender gate, no exclusions layer).
   if (!body) {
     return { ...base, outcome: "NOT_CANDIDATE", reason: null, needsBody: true };
   }
@@ -497,14 +382,7 @@ export function processMessage(
     normalized: normalizeText(bodyText),
   });
 
-  // 4. Content exclusions.
-  const contentEx = evaluateExclusions(snapshot.exclusions, values, metaScope, budget, trace);
-  if (contentEx) {
-    const { reason, detail } = exclusionReason(contentEx);
-    return { ...base, outcome: "EXCLUDED", reason, reasonDetail: detail };
-  }
-
-  // 5. Template identification (priority order).
+  // 2. Template identification (priority order).
   const relatedAccountIds = new Set(
     snapshot.bankAccountEmails
       .filter((r) => r.email_connection_id === message.connectionId)
@@ -540,19 +418,11 @@ export function processMessage(
 
   const ctxWithTemplate: ScopeCtx = {
     ...metaScope,
-    // sender is null in trust-folder mode — the template's bank wins.
-    bankId: winning.bank_id ?? sender?.bank_id ?? null,
+    bankId: winning.bank_id ?? null,
     templateId: winning.id,
   };
 
-  // 6. Scoped exclusions for bank/template — re-check with context.
-  const scopedEx = evaluateExclusions(snapshot.exclusions, values, ctxWithTemplate, budget, trace);
-  if (scopedEx) {
-    const { reason, detail } = exclusionReason(scopedEx);
-    return { ...base, outcome: "EXCLUDED", reason, reasonDetail: detail };
-  }
-
-  // 7. Regex extraction + transformations (priority order).
+  // 3. Regex extraction + transformations (priority order).
   const extracted: Record<string, string> = {};
   const targetSources: Record<string, TransactionExtractionRule> = {};
   const perTarget: Record<string, Set<string>> = {};

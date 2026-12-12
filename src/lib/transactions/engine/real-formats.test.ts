@@ -6,7 +6,6 @@ import type {
   TransactionBankAccount,
   TransactionExtractionRule,
   TransactionFilterRule,
-  TransactionSender,
   TransactionSettings,
   TransactionTemplate,
 } from "@/types/transactions";
@@ -33,7 +32,7 @@ function settings(): TransactionSettings {
     timezone: "America/Bogota", currency: "COP", import_from_date: null,
     max_messages_per_run: 200, max_retries: 3, max_run_minutes: 10,
     store_excluded_content: false, store_candidate_content: false,
-    strict_mode: true, trust_folder_content: false, duplicate_policy: "REVIEW", unidentified_policy: "REVIEW",
+    strict_mode: true, duplicate_policy: "REVIEW", unidentified_policy: "REVIEW",
     incomplete_policy: "REVIEW", notifications_enabled: true, auto_verify: false,
     auto_reconcile: false, retention_days: null, created_at: "", updated_at: "",
   };
@@ -50,13 +49,6 @@ const ACCOUNT: TransactionBankAccount = {
   type: "AHORROS", holder_name: "Titular", holder_document: null, last_digits: "8511",
   masked_number: "****8511", currency: "COP", process_from_date: null, notes: null,
   is_active: true, created_at: "", updated_at: "",
-};
-
-const SENDER: TransactionSender = {
-  id: "snd1", account_id: "acc1", name: "Bancolombia (dominio oficial)", description: null,
-  email_address: null, domain: "bancolombia.com.co", match_type: "DOMAIN",
-  pattern: null, allow_subdomains: true, bank_id: "bank1", email_connection_id: null,
-  priority: 100, is_active: true, created_at: "", updated_at: "",
 };
 
 const TEMPLATE: TransactionTemplate = {
@@ -94,8 +86,6 @@ function snapshot(): EngineSnapshot {
     settings: settings(),
     banks: [BANK],
     bankAccounts: [ACCOUNT],
-    senders: [SENDER],
-    exclusions: [],
     filterRules: [RULE_SUBJECT],
     filterGroups: [],
     extractionRules: REAL_RULES,
@@ -160,19 +150,5 @@ describe("engine — REAL Bancolombia formats (owner-validated)", () => {
     expect(result.movement?.txn_date).toBe("2026-12-10");
   });
 
-  it("trust_folder_content processes WITHOUT any authorized sender (dedicated-folder workflow)", () => {
-    const snap = snapshot();
-    snap.settings = { ...snap.settings, trust_folder_content: true };
-    const result = processMessage(snap, message("Transferencia recibida"), { content: BODY_1, contentType: "text" });
-    expect(result.outcome).toBe("PROCESSED");
-    expect(result.movement?.amount).toBe("385000.00");
-  });
 
-  it("default posture unchanged: an unknown sender is still rejected without trust mode", () => {
-    const snap = snapshot();
-    snap.senders = []; // no authorized senders at all
-    const result = processMessage(snap, message("Transferencia recibida"), { content: BODY_1, contentType: "text" });
-    expect(result.outcome).toBe("NOT_CANDIDATE");
-    expect(result.reason).toBe("UNAUTHORIZED_SENDER");
-  });
 });

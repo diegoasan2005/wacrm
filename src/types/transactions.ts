@@ -110,9 +110,6 @@ export interface TransactionSettings {
   store_excluded_content: boolean;
   store_candidate_content: boolean;
   strict_mode: boolean;
-  /** TRUE = process every candidate in the selected folder without
-   *  the authorized-sender gate (the mailbox rule IS the filter). */
-  trust_folder_content: boolean;
   duplicate_policy: "REVIEW" | "SKIP";
   unidentified_policy: "REVIEW" | "IGNORE";
   incomplete_policy: "REVIEW" | "IGNORE";
@@ -220,23 +217,6 @@ export interface TransactionEmailConnection {
   updated_at: string;
 }
 
-export interface TransactionSender {
-  id: string;
-  account_id: string;
-  name: string;
-  description: string | null;
-  email_address: string | null;
-  domain: string | null;
-  match_type: "EXACT_EMAIL" | "DOMAIN" | "SUBDOMAIN" | "PATTERN";
-  pattern: string | null;
-  allow_subdomains: boolean;
-  bank_id: string | null;
-  email_connection_id: string | null;
-  priority: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 export interface TransactionFilterGroup {
   id: string;
@@ -291,34 +271,6 @@ export interface TransactionFilterRule {
     | "BANK_ID"
     | "ACCOUNT_ID"
     | "TEMPLATE_ID";
-  priority: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TransactionExclusion {
-  id: string;
-  account_id: string;
-  name: string;
-  description: string | null;
-  exclusion_type:
-    | "EMAIL"
-    | "DOMAIN"
-    | "SUBDOMAIN"
-    | "SENDER_PATTERN"
-    | "RECIPIENT"
-    | "SUBJECT"
-    | "KEYWORD"
-    | "CONTENT_REGEX";
-  field: "SENDER" | "SENDER_DOMAIN" | "RECIPIENT" | "SUBJECT" | "BODY" | "NORMALIZED_TEXT";
-  operator: "EQUALS" | "CONTAINS" | "STARTS_WITH" | "ENDS_WITH" | "REGEX" | "DOMAIN_MATCH";
-  value: string;
-  scope: RuleScope;
-  bank_id: string | null;
-  bank_account_id: string | null;
-  email_connection_id: string | null;
-  template_id: string | null;
   priority: number;
   is_active: boolean;
   created_at: string;

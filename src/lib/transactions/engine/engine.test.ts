@@ -5,8 +5,6 @@ import type {
   TransactionSettings,
   TransactionBank,
   TransactionBankAccount,
-  TransactionSender,
-  TransactionExclusion,
   TransactionFilterRule,
   TransactionExtractionRule,
   TransactionTemplate,
@@ -34,7 +32,6 @@ function settings(overrides: Partial<TransactionSettings> = {}): TransactionSett
     store_excluded_content: false,
     store_candidate_content: false,
     strict_mode: true,
-    trust_folder_content: false,
     duplicate_policy: "REVIEW",
     unidentified_policy: "REVIEW",
     incomplete_policy: "REVIEW",
@@ -59,13 +56,6 @@ const ACCOUNT: TransactionBankAccount = {
   type: "AHORROS", holder_name: "Titular", holder_document: null, last_digits: "1234",
   masked_number: "****1234", currency: "COP", process_from_date: null, notes: null,
   is_active: true, created_at: "", updated_at: "",
-};
-
-const SENDER: TransactionSender = {
-  id: "snd1", account_id: "acc1", name: "Bancolombia notificaciones", description: null,
-  email_address: "notificaciones@bancolombia.com.co", domain: null, match_type: "EXACT_EMAIL",
-  pattern: null, allow_subdomains: false, bank_id: "bank1", email_connection_id: null,
-  priority: 100, is_active: true, created_at: "", updated_at: "",
 };
 
 const TEMPLATE: TransactionTemplate = {
@@ -118,8 +108,6 @@ function snapshot(overrides: Partial<EngineSnapshot> = {}): EngineSnapshot {
     settings: settings(),
     banks: [BANK],
     bankAccounts: [ACCOUNT],
-    senders: [SENDER],
-    exclusions: [],
     filterRules: [RULE_SUBJECT],
     filterGroups: [],
     extractionRules: [RULE_AMOUNT, RULE_DATE, RULE_DIGITS, RULE_REFERENCE],
@@ -159,58 +147,6 @@ describe("engine pipeline — synthetic samples", () => {
     const result = processMessage(snapshot(), message(), { content: BODY, contentType: "text" });
     expect(result.movement?.verification_status).not.toBe("VERIFIED");
     expect(result.movement?.processing_status).not.toBe("REVERSED");
-  });
-
-  it("metadata exclusion wins ABSOLUTELY even with bank keywords (§41)", () => {
-    const exclusions: TransactionExclusion[] = [{
-      id: "ex1", account_id: "acc1", name: "Trabajo", description: null, exclusion_type: "DOMAIN",
-      field: "SENDER_DOMAIN", operator: "EQUALS", value: "empresa.example", scope: "GENERAL",
-      bank_id: null, bank_account_id: null, email_connection_id: null, template_id: null,
-      priority: 0, is_active: true, created_at: "", updated_at: "",
-    }];
-    const result = processMessage(
-      snapshot({ exclusions }),
-      message({ fromEmail: "jefe@empresa.example", subject: "Transferencia recibida — pago proveedor" }),
-      { content: "Transferencia recibida por $100", contentType: "text" },
-    );
-    expect(result.outcome).toBe("EXCLUDED");
-    expect(result.reason).toBe("EXCLUDED_DOMAIN");
-    expect(result.movement).toBeNull();
-  });
-
-  it("content exclusion matches before any movement is drafted", () => {
-    const exclusions: TransactionExclusion[] = [{
-      id: "ex2", account_id: "acc1", name: "Boletín", description: null, exclusion_type: "KEYWORD",
-      field: "SUBJECT", operator: "CONTAINS", value: "boletín", scope: "GENERAL",
-      bank_id: null, bank_account_id: null, email_connection_id: null, template_id: null,
-      priority: 0, is_active: true, created_at: "", updated_at: "",
-    }];
-    const result = processMessage(
-      snapshot({ exclusions }),
-      message({ subject: "Boletín: Transferencia recibida promocional" }),
-      { content: BODY, contentType: "text" },
-    );
-    expect(result.outcome).toBe("EXCLUDED");
-    expect(result.reason).toBe("EXCLUDED_SUBJECT");
-  });
-
-  it("unauthorized sender never becomes a candidate (§39)", () => {
-    const result = processMessage(
-      snapshot(),
-      message({ fromEmail: "phishing@bancolombia-seguro.example" }),
-      { content: BODY, contentType: "text" },
-    );
-    // Body not needed: metadata gates reject first.
-    expect(result.outcome).toBe("NOT_CANDIDATE");
-    expect(result.reason).toBe("UNAUTHORIZED_SENDER");
-    expect(result.needsBody).toBe(false);
-  });
-
-  it("needsBody only for authorized candidates (§49 — metadata first)", () => {
-    const result = processMessage(snapshot(), message(), null);
-    expect(result.needsBody).toBe(true);
-    const unauthorized = processMessage(snapshot(), message({ fromEmail: "x@x.example" }), null);
-    expect(unauthorized.needsBody).toBe(false);
   });
 
   it("missing template → REVIEW (strict mode, review policy)", () => {

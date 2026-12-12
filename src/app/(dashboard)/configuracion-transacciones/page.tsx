@@ -39,12 +39,9 @@ import { Loading, StatusBadge, TxPanelHead } from "@/components/transactions/ui-
 import type {
   TransactionBank,
   TransactionBankAccount,
-  TransactionEmailConnection,
-  TransactionExclusion,
   TransactionExtractionRule,
   TransactionFilterGroup,
   TransactionFilterRule,
-  TransactionSender,
 } from "@/types/transactions";
 import { looksCatastrophic } from "@/lib/transactions/engine/primitives";
 
@@ -54,10 +51,8 @@ const SECTION_IDS = [
   "bancos",
   "cuentas",
   "correos",
-  "remitentes",
   "reglas",
   "regex",
-  "exclusiones",
   "plantillas",
   "sincronizacion",
   "simulador",
@@ -108,10 +103,8 @@ function TransactionsConfigPageInner() {
     bancos: t("tabs.bancos"),
     cuentas: t("tabs.cuentas"),
     correos: t("tabs.correos"),
-    remitentes: t("tabs.remitentes"),
     reglas: t("tabs.reglas"),
     regex: t("tabs.regex"),
-    exclusiones: t("tabs.exclusiones"),
     plantillas: t("tabs.plantillas"),
     sincronizacion: t("tabs.sincronizacion"),
     simulador: t("tabs.simulador"),
@@ -124,10 +117,8 @@ function TransactionsConfigPageInner() {
     bancos: <BanksSection />,
     cuentas: <BankAccountsSection />,
     correos: <MailConnections />,
-    remitentes: <SendersSection />,
     reglas: <RulesSection />,
     regex: <RegexSection />,
-    exclusiones: <ExclusionsSection />,
     plantillas: <TemplatesManager />,
     sincronizacion: <SyncSection />,
     simulador: <Simulator />,
@@ -202,59 +193,6 @@ function BanksSection() {
         ) },
         { key: "code", label: t("code"), render: (r) => <span className="font-mono text-xs">{r.code || "—"}</span> },
         { key: "currency", label: tCommon("currency") },
-      ]}
-      labels={{
-        title: t("title"),
-        description: t("description"),
-        newItem: t("new"),
-        editItem: t("edit"),
-        empty: t("empty"),
-        deleteConfirm: t("deleteConfirm"),
-        save: tCommon("save"),
-        cancel: tCommon("cancel"),
-      }}
-    />
-  );
-}
-
-function SendersSection() {
-  const t = useTranslations("TxConfig.senders");
-  const tCommon = useTranslations("Tx.common");
-  return (
-    <ResourceManager<TransactionSender>
-      listKey="senders"
-      rowKey="sender"
-      endpoint="/api/transactions/senders"
-      canManage
-      fields={[
-        { key: "name", label: tCommon("name"), type: "text", required: true },
-        { key: "match_type", label: t("matchType"), type: "select", defaultValue: "EXACT_EMAIL", required: true,
-          options: [
-            { value: "EXACT_EMAIL", label: t("matchExact") },
-            { value: "DOMAIN", label: t("matchDomain") },
-            { value: "SUBDOMAIN", label: t("matchSubdomain") },
-            { value: "PATTERN", label: t("matchPattern") },
-          ] },
-        { key: "email_address", label: t("email"), type: "text", placeholder: "notificaciones@bancolombia.com.co" },
-        { key: "domain", label: t("domain"), type: "text", placeholder: "bancolombia.com.co" },
-        { key: "pattern", label: t("pattern"), type: "textarea", wide: true, hint: t("patternHint") },
-        { key: "allow_subdomains", label: t("allowSubdomains"), type: "switch" },
-        { key: "bank_id", label: tCommon("bank"), type: "bank" },
-        { key: "priority", label: tCommon("priority"), type: "number", defaultValue: 100 },
-        { key: "is_active", label: tCommon("active"), type: "switch", defaultValue: true },
-        { key: "description", label: tCommon("description"), type: "textarea", wide: true },
-      ]}
-      columns={[
-        { key: "name", label: tCommon("name"), render: (r) => (
-          <div>
-            <p className="font-medium text-foreground">{r.name}</p>
-            <p className="font-mono text-xs text-muted-foreground">
-              {r.email_address ?? r.domain ?? r.pattern ?? "—"}
-            </p>
-          </div>
-        ) },
-        { key: "match_type", label: t("matchType"), render: (r) => t(`match_${r.match_type}`) },
-        { key: "priority", label: tCommon("priority") },
       ]}
       labels={{
         title: t("title"),
@@ -507,128 +445,6 @@ function RegexTester({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ExclusionsSection() {
-  const t = useTranslations("TxConfig.exclusions");
-  const tCommon = useTranslations("Tx.common");
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkText, setBulkText] = useState("");
-  const [bulkBusy, setBulkBusy] = useState(false);
-  // reload signal for the embedded manager
-  const [bulkDone, setBulkDone] = useState(0);
-  const memoKey = useMemo(() => `exclusions-${bulkDone}`, [bulkDone]);
-
-  const bulkImport = async () => {
-    setBulkBusy(true);
-    try {
-      const res = await fetch("/api/transactions/exclusions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bulk: bulkText }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.error ?? tCommon("actionError"));
-        return;
-      }
-      toast.success(t("bulkCreated", { count: data.created }));
-      setBulkOpen(false);
-      setBulkText("");
-      setBulkDone((n) => n + 1);
-    } finally {
-      setBulkBusy(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <ResourceManager<TransactionExclusion>
-        key={memoKey}
-        listKey="exclusions"
-        rowKey="exclusion"
-        endpoint="/api/transactions/exclusions"
-        canManage
-        fields={[
-          { key: "name", label: tCommon("name"), type: "text", required: true },
-          { key: "exclusion_type", label: t("type"), type: "select", defaultValue: "EMAIL", required: true,
-            options: ["EMAIL", "DOMAIN", "SUBDOMAIN", "SENDER_PATTERN", "RECIPIENT", "SUBJECT", "KEYWORD", "CONTENT_REGEX"].map((v) => ({ value: v, label: v })) },
-          { key: "field", label: t("field"), type: "select", defaultValue: "SENDER", required: true,
-            options: [
-              { value: "SENDER", label: t("fieldSender") },
-              { value: "SENDER_DOMAIN", label: t("fieldSenderDomain") },
-              { value: "RECIPIENT", label: t("fieldRecipient") },
-              { value: "SUBJECT", label: t("fieldSubject") },
-              { value: "BODY", label: t("fieldBody") },
-              { value: "NORMALIZED_TEXT", label: t("fieldNormalized") },
-            ] },
-          { key: "operator", label: t("operator"), type: "select", defaultValue: "EQUALS", required: true,
-            options: ["EQUALS", "CONTAINS", "STARTS_WITH", "ENDS_WITH", "REGEX", "DOMAIN_MATCH"].map((v) => ({ value: v, label: v })) },
-          { key: "value", label: t("value"), type: "textarea", required: true, wide: true, hint: t("valueHint") },
-          { key: "scope", label: t("scope"), type: "select", defaultValue: "GENERAL",
-            options: [
-              { value: "GENERAL", label: t("scopeGeneral") },
-              { value: "BANK", label: t("scopeBank") },
-              { value: "EMAIL", label: t("scopeEmail") },
-              { value: "TEMPLATE", label: t("scopeTemplate") },
-            ] },
-          { key: "bank_id", label: tCommon("bank"), type: "bank" },
-          { key: "email_connection_id", label: t("connection"), type: "connection" },
-          { key: "priority", label: tCommon("priority"), type: "number", defaultValue: 0 },
-          { key: "is_active", label: tCommon("active"), type: "switch", defaultValue: true },
-        ]}
-        columns={[
-          { key: "name", label: tCommon("name"), render: (r) => (
-            <div>
-              <p className="font-medium text-foreground">{r.name}</p>
-              <p className="font-mono text-xs text-muted-foreground">{r.field} {r.operator}</p>
-            </div>
-          ) },
-          { key: "value", label: t("value"), render: (r) => (
-            <span className="block max-w-xs truncate font-mono text-xs">{r.value}</span>
-          ) },
-          { key: "scope", label: t("scope"), render: (r) => <span className="text-xs">{r.scope}</span> },
-        ]}
-        labels={{
-          title: t("title"),
-          description: t("description"),
-          newItem: t("new"),
-          editItem: t("edit"),
-          empty: t("empty"),
-          deleteConfirm: t("deleteConfirm"),
-          save: tCommon("save"),
-          cancel: tCommon("cancel"),
-        }}
-        headerActions={
-          <Button variant="outline" onClick={() => setBulkOpen(true)}>
-            {t("bulk")}
-          </Button>
-        }
-      />
-
-      <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t("bulk")}</DialogTitle>
-          </DialogHeader>
-          <Textarea
-            className="min-h-40 bg-muted font-mono"
-            value={bulkText}
-            onChange={(e) => setBulkText(e.target.value)}
-            placeholder={"notificaciones@empresa.example\nsoporte@empresa.example\nempresa.example"}
-          />
-          <p className="text-xs text-muted-foreground">{t("bulkHint")}</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setBulkOpen(false)}>{tCommon("cancel")}</Button>
-            <Button onClick={bulkImport} disabled={bulkBusy || !bulkText.trim()}>
-              {bulkBusy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              {t("bulkImport")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
   );
 }
 

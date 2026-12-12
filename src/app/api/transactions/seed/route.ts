@@ -42,15 +42,8 @@ const SEED_BANK = {
 
 // Recommended configuration (created as EDITABLE DRAFT data; nothing
 // processes until the template is validated in the Simulator and
-// published by the user).
-const RECOMMENDED_SENDER = {
-  name: "Bancolombia (dominio oficial)",
-  description: "Remitente autorizado por dominio — ajusta o agrega la dirección exacta si tus correos usan otra",
-  domain: "bancolombia.com.co",
-  match_type: "DOMAIN",
-  allow_subdomains: true,
-};
-
+// published by the user). NO senders / NO exclusions: the dedicated
+// Hotmail folder is the filter (owner decision 2026-12-12).
 const RECOMMENDED_TEMPLATE = {
   name: "Bancolombia — Notificación de ingreso (base)",
   description: "Plantilla base con regex ilustrativas — valida en el Simulador con un correo real y publica (APLICAR)",
@@ -210,30 +203,10 @@ export async function POST(request: Request) {
       bankId = created.id;
     }
 
-    // Recommended configuration (approved by the owner): sender +
-    // base DRAFT template + extraction rules. Idempotent by name.
-    const created = { sender: false, template: false, rules: 0, filter_rule: false };
+    // Recommended configuration (approved by the owner): base DRAFT
+    // template + extraction rules. Idempotent by name.
+    const created = { template: false, rules: 0, filter_rule: false };
     if (body.recommended) {
-      const { data: sender } = await ctx.supabase
-        .from("transaction_senders")
-        .select("id")
-        .eq("account_id", ctx.accountId)
-        .ilike("name", RECOMMENDED_SENDER.name)
-        .maybeSingle();
-      if (!sender) {
-        const { error } = await ctx.supabase.from("transaction_senders").insert({
-          ...RECOMMENDED_SENDER,
-          bank_id: bankId,
-          account_id: ctx.accountId,
-          priority: 100,
-          is_active: true,
-          created_by: ctx.userId,
-          updated_by: ctx.userId,
-        });
-        if (error) throw error;
-        created.sender = true;
-      }
-
       const { data: template } = await ctx.supabase
         .from("transaction_templates")
         .select("id")
@@ -258,28 +231,6 @@ export async function POST(request: Request) {
         if (error) throw error;
         templateId = createdTemplate.id;
         created.template = true;
-      }
-
-      // The approved dedicated-folder workflow: the Hotmail rule that
-      // files bank mail into the folder IS the filter → trust the
-      // folder (skips the authorized-sender gate; toggleable in
-      // Configuración general).
-      const { data: settingsRow } = await ctx.supabase
-        .from("transaction_settings")
-        .select("account_id")
-        .eq("account_id", ctx.accountId)
-        .maybeSingle();
-      if (!settingsRow) {
-        const { error } = await ctx.supabase
-          .from("transaction_settings")
-          .insert({ account_id: ctx.accountId, trust_folder_content: true });
-        if (error) throw error;
-      } else {
-        const { error } = await ctx.supabase
-          .from("transaction_settings")
-          .update({ trust_folder_content: true })
-          .eq("account_id", ctx.accountId);
-        if (error) throw error;
       }
 
       const { count: ruleCount } = await ctx.supabase

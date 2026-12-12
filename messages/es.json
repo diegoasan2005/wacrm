@@ -3240,7 +3240,7 @@
   },
   "TxConfig": {
     "pageTitle": "Configuración de transacciones",
-    "pageDesc": "Microsoft Graph, bancos, cuentas, correos, reglas, exclusiones, plantillas y sincronización.",
+    "pageDesc": "Microsoft Graph, bancos, cuentas, correos, reglas, expresiones, plantillas y sincronización.",
     "noAccess": "No tienes acceso a esta sección. Pide al propietario que la asigne a tu rol.",
     "tabs": {
       "general": "General",

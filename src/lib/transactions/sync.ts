@@ -47,13 +47,11 @@ export async function loadSnapshot(
   admin: SupabaseClient,
   accountId: string,
 ): Promise<EngineSnapshot> {
-  const [settingsRes, banksRes, accountsRes, sendersRes, exclRes, rulesRes, groupsRes, extRes, tmplRes, relRes] =
+  const [settingsRes, banksRes, accountsRes, rulesRes, groupsRes, extRes, tmplRes, relRes] =
     await Promise.all([
       admin.from("transaction_settings").select("*").eq("account_id", accountId).maybeSingle(),
       admin.from("transaction_banks").select("*").eq("account_id", accountId),
       admin.from("transaction_bank_accounts").select("*").eq("account_id", accountId),
-      admin.from("transaction_senders").select("*").eq("account_id", accountId),
-      admin.from("transaction_exclusions").select("*").eq("account_id", accountId),
       admin.from("transaction_filter_rules").select("*").eq("account_id", accountId),
       admin.from("transaction_filter_groups").select("*").eq("account_id", accountId),
       admin.from("transaction_extraction_rules").select("*").eq("account_id", accountId),
@@ -71,8 +69,6 @@ export async function loadSnapshot(
     settings: settings as EngineSnapshot["settings"],
     banks: (banksRes.data ?? []) as EngineSnapshot["banks"],
     bankAccounts: (accountsRes.data ?? []) as EngineSnapshot["bankAccounts"],
-    senders: (sendersRes.data ?? []) as EngineSnapshot["senders"],
-    exclusions: (exclRes.data ?? []) as EngineSnapshot["exclusions"],
     filterRules: (rulesRes.data ?? []) as EngineSnapshot["filterRules"],
     filterGroups: (groupsRes.data ?? []) as EngineSnapshot["filterGroups"],
     extractionRules: (extRes.data ?? []) as EngineSnapshot["extractionRules"],

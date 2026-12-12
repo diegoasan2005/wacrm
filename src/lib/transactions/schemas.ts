@@ -139,20 +139,6 @@ registerSchema("transaction_bank_accounts", {
   is_active: F.bool,
 });
 
-registerSchema("transaction_senders", {
-  name: F.str(120),
-  description: F.strOrNull(500),
-  email_address: emailOrNull,
-  domain: domainOrNull,
-  match_type: F.enumv(MATCH_TYPES),
-  pattern: F.strOrNull(500),
-  allow_subdomains: F.bool,
-  bank_id: F.uuidOrNull,
-  email_connection_id: F.uuidOrNull,
-  priority: F.int(0, 100000),
-  is_active: F.bool,
-});
-
 registerSchema("transaction_filter_groups", {
   name: F.str(160),
   scope: F.enumv(SCOPES),
@@ -180,22 +166,6 @@ registerSchema("transaction_filter_rules", {
   case_sensitive: F.bool,
   ignore_accents: F.bool,
   rule_type: F.enumv(RULE_TYPES),
-  priority: F.int(0, 100000),
-  is_active: F.bool,
-});
-
-registerSchema("transaction_exclusions", {
-  name: F.str(160),
-  description: F.strOrNull(500),
-  exclusion_type: F.enumv(EXCL_TYPES),
-  field: F.enumv(RULE_FIELDS),
-  operator: F.enumv(EXCL_OPERATORS),
-  value: F.str(1000),
-  scope: F.enumv(SCOPES),
-  bank_id: F.uuidOrNull,
-  bank_account_id: F.uuidOrNull,
-  email_connection_id: F.uuidOrNull,
-  template_id: F.uuidOrNull,
   priority: F.int(0, 100000),
   is_active: F.bool,
 });
