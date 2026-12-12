@@ -14,7 +14,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import { requireTx, toErrorResponse } from "@/lib/transactions/api";
+import { requireTx } from "@/lib/transactions/api";
 import { invalidateTransactionsConfigCache } from "@/lib/transactions/config";
 
 // Reference data published by the account owner (not secrets).
@@ -345,6 +345,19 @@ export async function POST(request: Request) {
     invalidateTransactionsConfigCache(ctx.accountId);
     return NextResponse.json({ ok: true, created });
   } catch (err) {
-    return toErrorResponse(err);
+    // Admin-only endpoint, no secrets involved — surface the DB error
+    // verbatim so an unapplied migration (e.g. 068's trust column) is
+    // actionable instead of a generic "internal error".
+    console.error("[POST /api/transactions/seed]", err);
+    const detail =
+      err instanceof Error && err.message ? err.message : null;
+    return NextResponse.json(
+      {
+        error: detail
+          ? `No se pudo cargar la configuración inicial: ${detail}`
+          : "No se pudo cargar la configuración inicial",
+      },
+      { status: 500 },
+    );
   }
 }
