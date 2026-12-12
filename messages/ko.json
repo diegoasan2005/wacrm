@@ -3731,7 +3731,7 @@
     "minAmount": "최소 금액",
     "maxAmount": "최대 금액",
     "search": "일반 검색 (고객, 참조, 설명)…",
-    "showing": "{page}페이지 · 총 {total}건",
+    "showing": "총 {total}건",
     "missingDates": "{count}건 유효일 없음",
     "needsReview": "검토 필요",
     "verificationLabel": "검증",

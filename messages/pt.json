@@ -3731,7 +3731,7 @@
     "minAmount": "Valor mín.",
     "maxAmount": "Valor máx.",
     "search": "Busca geral (cliente, referência, descrição)…",
-    "showing": "Página {page} · Mostrando {total} transações",
+    "showing": "Mostrando {total} transações",
     "missingDates": "{count} sem data efetiva",
     "needsReview": "Requer revisão",
     "verificationLabel": "Verificação",
