@@ -222,6 +222,18 @@ export function TransactionsDashboard() {
     };
   }, [canView, load]);
 
+  // Periodic refresh (60s): the last-sync time and header change on
+  // EVERY cron run even when no new movements insert (those already
+  // arrive instantly via Realtime). Poll while the tab is visible so
+  // the whole screen stays live without manual reloads.
+  useEffect(() => {
+    if (!canView) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [canView, load]);
+
   // ------------------------------------------------------------
   // Actions
   // ------------------------------------------------------------
