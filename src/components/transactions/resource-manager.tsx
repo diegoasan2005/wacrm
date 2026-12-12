@@ -199,11 +199,14 @@ export function ResourceManager<T extends { id: string }>({
   };
   const openEdit = (row: T) => {
     if (rowToForm) {
-      setDraft(rowToForm(row));
+      setDraft({ ...rowToForm(row), id: row.id });
       return;
     }
     const form: Record<string, unknown> = {};
     for (const f of fields) form[f.key] = (row as Record<string, unknown>)[f.key] ?? (f.type === "switch" ? false : "");
+    // The id is what makes save() PATCH this row instead of POSTing a
+    // duplicate — without it edit silently became create.
+    form.id = row.id;
     setDraft(form);
   };
 
