@@ -3804,7 +3804,11 @@
       "reconcile": "정산",
       "reprocess": "재처리",
       "searchContact": "이름, ID 또는 전화로 연락처 검색…",
-      "unlinkContact": "연락처 제거"
+      "unlinkContact": "연락처 제거",
+      "associateTitle": "고객 연결",
+      "paidBy": "보낸 사람",
+      "associate": "연결",
+      "phone": "전화"
     }
   },
   "ApiTransactions": {

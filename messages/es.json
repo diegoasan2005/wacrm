@@ -3804,7 +3804,11 @@
       "reconcile": "Conciliar",
       "reprocess": "Reprocesar",
       "searchContact": "Buscar contacto por nombre, cédula o celular…",
-      "unlinkContact": "Quitar contacto"
+      "unlinkContact": "Quitar contacto",
+      "associateTitle": "Asociar cliente",
+      "paidBy": "Quien pagó",
+      "associate": "Asociar",
+      "phone": "Celular"
     }
   },
   "ApiTransactions": {

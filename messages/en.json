@@ -3804,7 +3804,11 @@
       "reconcile": "Reconcile",
       "reprocess": "Reprocess",
       "searchContact": "Search contact by name, ID or phone…",
-      "unlinkContact": "Remove contact"
+      "unlinkContact": "Remove contact",
+      "associateTitle": "Associate client",
+      "paidBy": "Paid by",
+      "associate": "Associate",
+      "phone": "Phone"
     }
   },
   "ApiTransactions": {

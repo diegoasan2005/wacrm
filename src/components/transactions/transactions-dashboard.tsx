@@ -633,7 +633,7 @@ function MovementDetailDialog({
   const [evidence, setEvidence] = useState("");
   const [reconcileAmount, setReconcileAmount] = useState("");
   const [contactSearch, setContactSearch] = useState("");
-  const [contacts, setContacts] = useState<Array<{ id: string; name: string; last_name: string | null; phone: string }>>([]);
+  const [contacts, setContacts] = useState<Array<{ id: string; name: string; last_name: string | null; identification: string | null; phone: string }>>([]);
   const [reconciliations, setReconciliations] = useState<Array<{ id: string; amount: number; status: string; created_at: string; notes: string | null }>>([]);
 
   useEffect(() => {
@@ -656,10 +656,10 @@ function MovementDetailDialog({
     const needle = `%${q.replace(/[%_]/g, "")}%`;
     const { data } = await supabase
       .from("contacts")
-      .select("id, name, last_name, phone")
+      .select("id, name, last_name, identification, phone")
       .or(`name.ilike.${needle},identification.ilike.${needle},phone.ilike.${needle}`)
       .limit(8);
-    setContacts((data as Array<{ id: string; name: string; last_name: string | null; phone: string }>) ?? []);
+    setContacts((data as Array<{ id: string; name: string; last_name: string | null; identification: string | null; phone: string }>) ?? []);
   };
 
   const cancelReconciliation = async (id: string) => {
@@ -708,7 +708,7 @@ function MovementDetailDialog({
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <section>
+          <section className="rounded-lg border border-border bg-card p-3">
             <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("transaction")}</h4>
             <dl className="space-y-1 text-sm">
               <Row label={t("type")} value={tMov(movement.movement_type)} />
@@ -721,7 +721,7 @@ function MovementDetailDialog({
             </dl>
           </section>
 
-          <section>
+          <section className="rounded-lg border border-border bg-card p-3">
             <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
             <dl className="space-y-1 text-sm">
               <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
@@ -737,7 +737,7 @@ function MovementDetailDialog({
             </dl>
           </section>
 
-          <section>
+          <section className="rounded-lg border border-border bg-card p-3">
             <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("email")}</h4>
             <dl className="space-y-1 text-sm">
               <Row label={t("mailbox")} value={(movement.connection as { email?: string } | null)?.email ?? "—"} />
@@ -747,7 +747,7 @@ function MovementDetailDialog({
             </dl>
           </section>
 
-          <section>
+          <section className="rounded-lg border border-border bg-card p-3">
             <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("verificationSection")}</h4>
             <div className="space-y-1 text-sm">
               <StatusBadge tone={
@@ -786,22 +786,80 @@ function MovementDetailDialog({
         </div>
 
         {canOperate ? (
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Input className="bg-background" placeholder={t("notesPlaceholder")} value={notes} onChange={(e) => setNotes(e.target.value)} />
-              <Input className="bg-background" placeholder={t("evidencePlaceholder")} value={evidence} onChange={(e) => setEvidence(e.target.value)} />
+          <div className="space-y-4 rounded-lg border border-border bg-muted/30 p-3">
+            {/* Asociar cliente — FIRST so staff can compare the payer
+                against the candidate before verifying (owner request). */}
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-foreground">{t("associateTitle")}</p>
+              {movement.payer_name ? (
+                <p className="mb-1.5 text-xs text-muted-foreground">
+                  {t("paidBy")}: <span className="font-medium text-foreground">{movement.payer_name}</span>
+                </p>
+              ) : null}
+              <Input
+                className="bg-background"
+                placeholder={t("searchContact")}
+                value={contactSearch}
+                onChange={(e) => searchContacts(e.target.value)}
+              />
+              {contacts.length > 0 ? (
+                <ul className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto">
+                  {contacts.map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
+                        onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: c.id })}
+                        disabled={busy}
+                      >
+                        <span className="text-sm font-medium text-foreground">
+                          {c.name} {c.last_name ?? ""}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {t("payerDoc")}: {c.identification ?? "—"} · {t("phone")}: {c.phone}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {movement.contact ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-1.5"
+                  onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: null })}
+                  disabled={busy}
+                >
+                  <X className="mr-1 h-3.5 w-3.5" /> {t("unlinkContact")}
+                </Button>
+              ) : null}
             </div>
-            <div className="flex flex-wrap gap-2">
-              {movement.verification_status !== "VERIFIED" ? (
-                <Button size="sm" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "VERIFIED", notes, evidence })} disabled={busy}>
-                  <BadgeCheck className="mr-1 h-4 w-4" /> {t("verify")}
-                </Button>
-              ) : null}
-              {movement.verification_status !== "REJECTED" ? (
-                <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "REJECTED", notes })} disabled={busy}>
-                  <X className="mr-1 h-4 w-4" /> {t("reject")}
-                </Button>
-              ) : null}
+
+            {/* Verificación y conciliación */}
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-xs font-semibold text-foreground">{t("verificationSection")}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Input className="bg-background" placeholder={t("notesPlaceholder")} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <Input className="bg-background" placeholder={t("evidencePlaceholder")} value={evidence} onChange={(e) => setEvidence(e.target.value)} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {movement.verification_status !== "VERIFIED" ? (
+                  <Button size="sm" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "VERIFIED", notes, evidence })} disabled={busy}>
+                    <BadgeCheck className="mr-1 h-4 w-4" /> {t("verify")}
+                  </Button>
+                ) : null}
+                {movement.verification_status !== "REJECTED" ? (
+                  <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "REJECTED", notes })} disabled={busy}>
+                    <X className="mr-1 h-4 w-4" /> {t("reject")}
+                  </Button>
+                ) : null}
+                {movement.processing_status === "REVIEW_REQUIRED" ? (
+                  <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/reprocess`, {})} disabled={busy}>
+                    <RefreshCcw className="mr-1 h-4 w-4" /> {t("reprocess")}
+                  </Button>
+                ) : null}
+              </div>
               {movement.verification_status === "VERIFIED" && available > 0 ? (
                 <div className="flex items-center gap-1.5">
                   <Input
@@ -826,48 +884,6 @@ function MovementDetailDialog({
                     <ShieldCheck className="mr-1 h-4 w-4" /> {t("reconcile")}
                   </Button>
                 </div>
-              ) : null}
-              {movement.processing_status === "REVIEW_REQUIRED" ? (
-                <Button size="sm" variant="outline" onClick={() => act(`/api/transactions/movements/${movement.id}/reprocess`, {})} disabled={busy}>
-                  <RefreshCcw className="mr-1 h-4 w-4" /> {t("reprocess")}
-                </Button>
-              ) : null}
-            </div>
-
-            {/* Associate contact (spec §80) */}
-            <div>
-              <Input
-                className="bg-background"
-                placeholder={t("searchContact")}
-                value={contactSearch}
-                onChange={(e) => searchContacts(e.target.value)}
-              />
-              {contacts.length > 0 ? (
-                <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto">
-                  {contacts.map((c) => (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        className="w-full rounded border border-border px-2 py-1 text-left text-sm hover:bg-muted"
-                        onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: c.id })}
-                        disabled={busy}
-                      >
-                        {c.name} {c.last_name ?? ""} · {c.phone}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {movement.contact && canOperate ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-1"
-                  onClick={() => act(`/api/transactions/movements/${movement.id}/contact`, { contact_id: null })}
-                  disabled={busy}
-                >
-                  <X className="mr-1 h-3.5 w-3.5" /> {t("unlinkContact")}
-                </Button>
               ) : null}
             </div>
           </div>
