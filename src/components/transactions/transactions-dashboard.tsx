@@ -758,20 +758,20 @@ function MovementDetailDialog({
           </section>
 
           <section className="rounded-lg border border-border bg-card p-3">
-            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
-            <dl className="space-y-1 text-sm">
-              <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
-              <Row label={t("account")} value={movement.bank_account_name ?? "—"} />
-              <Row label={t("originBank")} value={movement.origin_bank ?? "—"} />
-              <Row label={t("originAccount")} value={movement.origin_account_masked ?? "—"} mono />
-            </dl>
-            <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
+            <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t("payer")}</h4>
             <dl className="space-y-1 text-sm">
               {/* Nombre SIEMPRE = quien pagó (dato del correo); el nombre
                   del contacto va en la fila Contacto. */}
               <Row label={t("payerName")} value={movement.payer_name ?? "—"} />
               <Row label={t("payerDoc")} value={movement.contact?.identification ?? movement.payer_document ?? "—"} mono />
               <Row label={t("contact")} value={movement.contact?.phone ?? "—"} mono />
+            </dl>
+            <h4 className="mt-3 mb-1.5 text-xs font-semibold text-muted-foreground">{t("bank")}</h4>
+            <dl className="space-y-1 text-sm">
+              <Row label={t("bankName")} value={movement.bank_name ?? "—"} />
+              <Row label={t("account")} value={movement.bank_account_name ?? "—"} />
+              <Row label={t("originBank")} value={movement.origin_bank ?? "—"} />
+              <Row label={t("originAccount")} value={movement.origin_account_masked ?? "—"} mono />
             </dl>
           </section>
 
