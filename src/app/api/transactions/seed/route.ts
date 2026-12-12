@@ -297,16 +297,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, created });
   } catch (err) {
     // Admin-only endpoint, no secrets involved — surface the DB error
-    // verbatim so an unapplied migration (e.g. 068's trust column) is
-    // actionable instead of a generic "internal error".
+    // verbatim so an unapplied migration is actionable instead of a
+    // generic "internal error". NOTE: supabase-js throws PLAIN OBJECTS
+    // (not Error instances) — extract .message from anything.
     console.error("[POST /api/transactions/seed]", err);
     const detail =
-      err instanceof Error && err.message ? err.message : null;
+      err instanceof Error && err.message
+        ? err.message
+        : typeof err === "object" && err !== null && "message" in err
+          ? String((err as { message: unknown }).message)
+          : null;
     return NextResponse.json(
       {
         error: detail
           ? `No se pudo cargar la configuración inicial: ${detail}`
-          : "No se pudo cargar la configuración inicial",
+          : "No se pudo cargar la configuración inicial (revisa los logs del servidor)",
       },
       { status: 500 },
     );
