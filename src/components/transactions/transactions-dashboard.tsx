@@ -812,7 +812,7 @@ function MovementDetailDialog({
                 </ul>
               ) : null}
               {movement.contact ? (
-                <div className="flex items-center gap-2">
+                <div className="mt-2.5 flex items-center gap-2">
                   {/* Badge del contacto asignado: nombre + identificación
                       + celular, con ✕ para quitarlo. */}
                   <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground">
