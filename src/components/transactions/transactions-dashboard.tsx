@@ -707,7 +707,7 @@ function MovementDetailDialog({
       .from("contacts")
       .select("id, name, last_name, identification, phone")
       .or(`name.ilike.${needle},identification.ilike.${needle},phone.ilike.${needle}`)
-      .limit(8);
+      .limit(25);
     setContacts((data as Array<{ id: string; name: string; last_name: string | null; identification: string | null; phone: string }>) ?? []);
   };
 
