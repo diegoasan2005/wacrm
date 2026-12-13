@@ -717,11 +717,16 @@ export function HistoryView() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('filters.allSpecialists')}</SelectItem>
-              {members.map((m) => (
-                <SelectItem key={m.user_id} value={m.user_id}>
-                  {memberLabel(m)}
-                </SelectItem>
-              ))}
+              {/* Mismo criterio que las columnas de la Agenda:
+                  solo miembros "Visible en agenda" (migration 048,
+                  default true cuando el flag no viene). */}
+              {members
+                .filter((m) => m.show_in_agenda ?? true)
+                .map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {memberLabel(m)}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </div>
