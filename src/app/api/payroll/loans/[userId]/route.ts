@@ -35,15 +35,15 @@ export async function GET(
         .select("id, loan_date, value, description, active")
         .eq("account_id", ctx.accountId)
         .eq("assigned_user_id", userId)
-        .order("loan_date", { ascending: true })
-        .order("created_at", { ascending: true }),
+        .order("loan_date", { ascending: false })
+        .order("created_at", { ascending: false }),
       ctx.supabase
         .from("payroll_loan_payments")
         .select("id, payment_date, value, description, loan_id, applied_period_id, active")
         .eq("account_id", ctx.accountId)
         .eq("assigned_user_id", userId)
-        .order("payment_date", { ascending: true })
-        .order("created_at", { ascending: true }),
+        .order("payment_date", { ascending: false })
+        .order("created_at", { ascending: false }),
       ctx.supabase
         .from("profiles")
         .select("user_id, full_name")
