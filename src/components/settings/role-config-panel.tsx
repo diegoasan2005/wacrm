@@ -42,6 +42,9 @@ function navLabelKey(key: string): string {
   if (key === "transacciones") return "transacciones";
   if (key === "transacciones-detalle") return "transaccionesDetalle";
   if (key === "configuracion-transacciones") return "configuracionTransacciones";
+  if (key === "liquidaciones") return "liquidaciones";
+  if (key === "prestamos") return "prestamos";
+  if (key === "tarifarios") return "tarifarios";
   return key;
 }
 

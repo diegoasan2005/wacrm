@@ -81,6 +81,35 @@ mailboxes).
   (drops both tables and the toggle column — destructive by design;
   the feature remains in git history if ever needed again).
 
+- **Payroll modules: Liquidaciones, Préstamos and Tarifarios** (owner
+  request, replaces the per-specialist quincenal Excel).
+  - **Tarifarios** — independent menu option (hideable per role,
+    admin+-only at page and API): liquidable value per service built
+    on the app's existing services; editable inline; per-specialist
+    exceptions; a service without a configured value liquidates at $ 0.
+  - **Liquidaciones** — per specialist + date range (free ranges with
+    a coverage preview that separates already-liquidated, to-liquidate
+    and control-pending). Auto-includes agenda appointments
+    (CONFIRMADA · LLEGA TARDE · FINALIZADA that already started — one
+    appointment can only ever be liquidated once, enforced by the DB),
+    valued from the rate table; per-line value adjustments (extra
+    charge/discount) keep the original rate as reference; manual lines
+    for anything billed outside the agenda; deductions picked from
+    open loans; "Finalizar y registrar pago" closes it as PAID
+    (locked) recording the paid amount. Lines added to a PAID
+    liquidation become pending payments the owner settles on the spot
+    (PAY_NOW) or carries to the next liquidation (CARRIED) — never
+    lost. Agents with the option visible see only their own
+    liquidations, read-only; the API enforces it too.
+  - **Préstamos** — loans and payments per specialist with a GLOBAL
+    balance; each payment can be general or linked to a specific loan
+    concept, and every loan shows its paid amount and particular
+    balance. Deductions made in a finalized liquidation become loan
+    payments automatically (applied_period_id links them).
+  **Migration required:** apply `supabase/migrations/074_payroll_rates.sql`,
+  `075_payroll_loans.sql` and `076_payroll_periods.sql` via the Supabase
+  SQL Editor.
+
 - **Agenda Historial: "Próxima cita" filter + counter + "Especialista"
   filter.** A new combo lists contacts WITH a next appointment,
   WITHOUT one, or both (default). Beside the "X de Y contactos"

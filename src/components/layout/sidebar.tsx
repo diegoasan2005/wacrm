@@ -31,6 +31,9 @@ import {
   Workflow,
   X,
   Zap,
+  Calculator,
+  HandCoins,
+  ReceiptText,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 import {
@@ -112,6 +115,12 @@ const navItems: NavItem[] = [
   { href: "/transacciones", labelKey: "transacciones", icon: Wallet },
   { href: "/transacciones-detalle", labelKey: "transaccionesDetalle", icon: TableProperties },
   { href: "/configuracion-transacciones", labelKey: "configuracionTransacciones", icon: Settings2 },
+  // Payroll — Liquidaciones (comisiones), Préstamos y Tarifarios:
+  // three INDEPENDENT options, per-role hideable as always.
+  // Tarifarios is admin+-only at the page and API level.
+  { href: "/liquidaciones", labelKey: "liquidaciones", icon: Calculator },
+  { href: "/prestamos", labelKey: "prestamos", icon: HandCoins },
+  { href: "/tarifarios", labelKey: "tarifarios", icon: ReceiptText },
   { href: "/services", labelKey: "services", icon: Briefcase },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
