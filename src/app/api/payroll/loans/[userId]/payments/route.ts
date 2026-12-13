@@ -87,6 +87,24 @@ export async function POST(
         );
       }
     }
+    // Anti doble-clic: rechazar un abono IDÉNTICO creado en los
+    // últimos 60 segundos (mismo día, valor, descripción y concepto).
+    const sixtyAgo = new Date(Date.now() - 60_000).toISOString();
+    const { data: recent } = await ctx.supabase
+      .from("payroll_loan_payments")
+      .select("id")
+      .eq("account_id", ctx.accountId)
+      .eq("assigned_user_id", userId)
+      .eq("payment_date", body.payment_date)
+      .eq("value", value)
+      .eq("description", body.description || "")
+      .eq("loan_id", loanId)
+      .gte("created_at", sixtyAgo)
+      .limit(1);
+    if (recent && recent.length > 0) {
+      return errorResponse("Abono idéntico registrado hace unos segundos — recarga para confirmar", 409);
+    }
+
     const { data, error } = await ctx.supabase
       .from("payroll_loan_payments")
       .insert({

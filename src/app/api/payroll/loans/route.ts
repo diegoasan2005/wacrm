@@ -112,6 +112,23 @@ export async function POST(request: Request) {
     if (!userId || !body.loan_date || !value) {
       return errorResponse("assigned_user_id, loan_date y value (> 0) requeridos");
     }
+    // Anti doble-clic: rechazar un préstamo IDÉNTICO creado en los
+    // últimos 60 segundos (misma especialista, fecha, valor y descripción).
+    const sixtyAgo = new Date(Date.now() - 60_000).toISOString();
+    const { data: recent } = await ctx.supabase
+      .from("payroll_loans")
+      .select("id")
+      .eq("account_id", ctx.accountId)
+      .eq("assigned_user_id", userId)
+      .eq("loan_date", body.loan_date)
+      .eq("value", value)
+      .eq("description", body.description || "")
+      .gte("created_at", sixtyAgo)
+      .limit(1);
+    if (recent && recent.length > 0) {
+      return errorResponse("Préstamo idéntico registrado hace unos segundos — recarga para confirmar", 409);
+    }
+
     const { data, error } = await ctx.supabase
       .from("payroll_loans")
       .insert({

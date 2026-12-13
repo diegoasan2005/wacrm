@@ -14,7 +14,7 @@
 // ve sus propias liquidaciones en lectura — el API lo refuerza.
 // ============================================================
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Plus, RefreshCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -149,6 +149,8 @@ export function LiquidationsView() {
   const [manualDeds, setManualDeds] = useState<Array<{ description: string; value: number }>>([]);
   const [pctDraft, setPctDraft] = useState(50);
   const [finalizing, setFinalizing] = useState(false);
+  // Candado síncrono anti doble-clic para las mutaciones con dinero.
+  const opRef = useRef(false);
 
   // Creación con control de cobertura.
   const [createOpen, setCreateOpen] = useState(false);
@@ -241,6 +243,8 @@ export function LiquidationsView() {
 
   const createLiq = useCallback(async () => {
     if (!createUserId || !createFrom || !createTo || createTo < createFrom) return;
+    if (opRef.current || creating) return;
+    opRef.current = true;
     setCreating(true);
     try {
       const res = await fetch('/api/payroll/liquidations', {
@@ -267,6 +271,7 @@ export function LiquidationsView() {
       toast.error(t('networkError'));
     } finally {
       setCreating(false);
+      opRef.current = false;
     }
   }, [createUserId, createFrom, createTo, createPct, includeCarried, loadRows, openDetail, t]);
 
@@ -312,18 +317,26 @@ export function LiquidationsView() {
   const addManualLine = useCallback(
     async (lineDate: string, description: string, value: number) => {
       if (!detail) return;
-      const res = await fetch(`/api/payroll/liquidations/${detail.period.id}/lines`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ line_date: lineDate, description, value }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        toast.error(payload.error || t('loadFailed'));
-        return;
+      if (opRef.current) return;
+      opRef.current = true;
+      try {
+        const res = await fetch(`/api/payroll/liquidations/${detail.period.id}/lines`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ line_date: lineDate, description, value }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          toast.error(payload.error || t('loadFailed'));
+          return;
+        }
+        toast.success(t('manualAdded'));
+        await openDetail(detail.period.id);
+      } catch {
+        toast.error(t('networkError'));
+      } finally {
+        opRef.current = false;
       }
-      toast.success(t('manualAdded'));
-      await openDetail(detail.period.id);
     },
     [detail, openDetail, t]
   );
@@ -401,6 +414,8 @@ export function LiquidationsView() {
   const finalize = useCallback(async () => {
     if (!detail || detail.period.status !== 'DRAFT') return;
     if (!window.confirm(t('finalizeConfirm'))) return;
+    if (opRef.current || finalizing) return;
+    opRef.current = true;
     setFinalizing(true);
     try {
       const deductions = [
@@ -424,6 +439,7 @@ export function LiquidationsView() {
       toast.error(t('networkError'));
     } finally {
       setFinalizing(false);
+      opRef.current = false;
     }
   }, [detail, deductionSel, manualDeds, loadRows, openDetail, t]);
 

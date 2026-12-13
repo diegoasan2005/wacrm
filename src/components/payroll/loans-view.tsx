@@ -11,7 +11,7 @@
 // Permisos: admin+ gestiona; agente solo ve lo suyo en lectura.
 // ============================================================
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -88,6 +88,11 @@ export function LoansView() {
   // Formularios (admin)
   const [loanForm, setLoanForm] = useState({ assigned: '', date: '', value: '', description: '' });
   const [paymentForm, setPaymentForm] = useState({ date: '', value: '', description: '', loan_id: '' });
+  // Candados síncronos anti doble-clic + estado visual de guardado.
+  const loanSubmittingRef = useRef(false);
+  const paymentSubmittingRef = useRef(false);
+  const [savingLoan, setSavingLoan] = useState(false);
+  const [savingPayment, setSavingPayment] = useState(false);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -149,53 +154,73 @@ export function LoansView() {
   const addLoan = useCallback(async () => {
     const value = Number(loanForm.value) || 0;
     if (!loanForm.assigned || !loanForm.date || !value) return;
-    const res = await fetch('/api/payroll/loans', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        assigned_user_id: loanForm.assigned,
-        loan_date: loanForm.date,
-        value,
-        description: loanForm.description,
-      }),
-    });
-    const payload = (await res.json().catch(() => ({}))) as { error?: string };
-    if (!res.ok) {
-      toast.error(payload.error || t('loadFailed'));
-      return;
+    if (loanSubmittingRef.current) return;
+    loanSubmittingRef.current = true;
+    setSavingLoan(true);
+    try {
+      const res = await fetch('/api/payroll/loans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assigned_user_id: loanForm.assigned,
+          loan_date: loanForm.date,
+          value,
+          description: loanForm.description,
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error(payload.error || t('loadFailed'));
+        return;
+      }
+      toast.success(t('loanAdded'));
+      setLoanForm({ assigned: '', date: '', value: '', description: '' });
+      await loadRows();
+      // Abrir el detalle de quien recibió el préstamo — alcanzable
+      // incluso si era su primer préstamo (antes no aparecía en la lista).
+      setSelected(loanForm.assigned);
+      await openDetail(loanForm.assigned);
+    } catch {
+      toast.error(t('networkError'));
+    } finally {
+      loanSubmittingRef.current = false;
+      setSavingLoan(false);
     }
-    toast.success(t('loanAdded'));
-    setLoanForm({ assigned: '', date: '', value: '', description: '' });
-    await loadRows();
-    // Abrir el detalle de quien recibió el préstamo — alcanzable
-    // incluso si era su primer préstamo (antes no aparecía en la lista).
-    setSelected(loanForm.assigned);
-    await openDetail(loanForm.assigned);
-  }, [loanForm, loadRows, openDetail, selected, t]);
+  }, [loanForm, loadRows, openDetail, t]);
 
   const addPayment = useCallback(async () => {
     if (!selected) return;
     const value = Number(paymentForm.value) || 0;
     if (!paymentForm.date || !value) return;
-    const res = await fetch(`/api/payroll/loans/${selected}/payments`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        payment_date: paymentForm.date,
-        value,
-        description: paymentForm.description,
-        loan_id: paymentForm.loan_id || null,
-      }),
-    });
-    const payload = (await res.json().catch(() => ({}))) as { error?: string };
-    if (!res.ok) {
-      toast.error(payload.error || t('loadFailed'));
-      return;
+    if (paymentSubmittingRef.current) return;
+    paymentSubmittingRef.current = true;
+    setSavingPayment(true);
+    try {
+      const res = await fetch(`/api/payroll/loans/${selected}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payment_date: paymentForm.date,
+          value,
+          description: paymentForm.description,
+          loan_id: paymentForm.loan_id || null,
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error(payload.error || t('loadFailed'));
+        return;
+      }
+      toast.success(t('paymentAdded'));
+      setPaymentForm({ date: '', value: '', description: '', loan_id: '' });
+      await openDetail(selected);
+      await loadRows();
+    } catch {
+      toast.error(t('networkError'));
+    } finally {
+      paymentSubmittingRef.current = false;
+      setSavingPayment(false);
     }
-    toast.success(t('paymentAdded'));
-    setPaymentForm({ date: '', value: '', description: '', loan_id: '' });
-    await openDetail(selected);
-    await loadRows();
   }, [selected, paymentForm, loadRows, openDetail, t]);
 
   const toggleActive = useCallback(
@@ -272,8 +297,8 @@ export function LoansView() {
             <Input type="date" className="w-40 bg-muted" value={loanForm.date} onChange={(e) => setLoanForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('loanDate')} />
             <Input type="number" className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onChange={(e) => setLoanForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('loanValue')} />
             <Input className="w-56 bg-muted" placeholder={t('loanDesc')} value={loanForm.description} onChange={(e) => setLoanForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('loanDesc')} />
-            <Button onClick={() => void addLoan()} disabled={!loanForm.assigned || !loanForm.date || !(Number(loanForm.value) > 0)}>
-              <Plus className="mr-1 size-4" /> {t('loanAdd')}
+            <Button onClick={() => void addLoan()} disabled={savingLoan || !loanForm.assigned || !loanForm.date || !(Number(loanForm.value) > 0)}>
+              {savingLoan ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Plus className="mr-1 size-4" />} {t('loanAdd')}
             </Button>
           </div>
         </div>
@@ -504,8 +529,8 @@ export function LoansView() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <Button onClick={() => void addPayment()} disabled={!paymentForm.date || !(Number(paymentForm.value) > 0)}>
-                        <Plus className="mr-1 size-4" /> {t('paymentAdd')}
+                      <Button onClick={() => void addPayment()} disabled={savingPayment || !paymentForm.date || !(Number(paymentForm.value) > 0)}>
+                        {savingPayment ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Plus className="mr-1 size-4" />} {t('paymentAdd')}
                       </Button>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{t('loanConceptNote')}</p>
