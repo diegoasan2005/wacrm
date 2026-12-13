@@ -531,9 +531,15 @@ export function AgendaView() {
             </SelectContent>
           </Select>
 
-          {loading && (
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
-          )}
+          {/* Espacio reservado: el spinner no reacomoda los filtros al
+              aparecer/desaparecer durante la carga. */}
+          <Loader2
+            className={cn(
+              "size-4 text-muted-foreground",
+              loading ? "animate-spin" : "invisible"
+            )}
+            aria-hidden={!loading}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
