@@ -370,8 +370,10 @@ export function LiquidationsView() {
             }
           : cur
       );
+      // Refrescar los agregados de la lista (Vlr servicios, comisión…).
+      void loadRows();
     },
-    [detail, t]
+    [detail, loadRows, t]
   );
 
   const addManualLine = useCallback(
@@ -413,8 +415,9 @@ export function LiquidationsView() {
         return;
       }
       await openDetail(detail.period.id);
+      void loadRows();
     },
-    [detail, openDetail, t]
+    [detail, openDetail, loadRows, t]
   );
 
   const surplusAction = useCallback(
@@ -431,8 +434,9 @@ export function LiquidationsView() {
         return;
       }
       await openDetail(detail.period.id);
+      void loadRows();
     },
-    [detail, openDetail, t]
+    [detail, openDetail, loadRows, t]
   );
 
   const includeSurplus = useCallback(
@@ -449,8 +453,9 @@ export function LiquidationsView() {
         return;
       }
       await openDetail(detail.period.id);
+      void loadRows();
     },
-    [detail, openDetail, t]
+    [detail, openDetail, loadRows, t]
   );
 
   const savePct = useCallback(
@@ -467,8 +472,10 @@ export function LiquidationsView() {
         return;
       }
       setDetail((cur) => (cur ? { ...cur, period: { ...cur.period, commission_pct: value } } : cur));
+      // El % cambia la comisión de la fila en la lista.
+      void loadRows();
     },
-    [detail, t]
+    [detail, loadRows, t]
   );
 
   const finalize = useCallback(async () => {
