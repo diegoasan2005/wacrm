@@ -3238,7 +3238,15 @@
         "selectSpecialist": "Selecciona una especialista para ver el detalle",
         "totalLoans": "Total préstamos",
         "totalPayments": "Total abonos",
-        "saldo": "SALDO global"
+        "saldo": "SALDO global",
+        "tabActive": "Activos",
+        "tabFinalized": "Finalizados",
+        "tabInactive": "Inactivos",
+        "deactivate": "Inactivar",
+        "reactivate": "Reactivar",
+        "confirmDeactivate": "¿Inactivar este registro? Dejará de contar en el saldo y quedará en la pestaña Inactivos.",
+        "deactivated": "Registro inactivado",
+        "reactivated": "Registro reactivado"
       },
       "rates": {
         "title": "Tarifarios",

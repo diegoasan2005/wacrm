@@ -4,13 +4,13 @@ import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
 import { errorResponse, isPayrollAdmin } from "@/lib/payroll/api";
 
 // ============================================================
-// POST   /api/payroll/loans/[userId]/payments — registrar abono
-//        { payment_date, value, description, loan_id? }
-//        loan_id NULL = abono GENERAL (solo saldo global); con
-//        loan_id queda ligado al concepto (saldo particular).
-// DELETE /api/payroll/loans/[userId]/payments?payment_id=
-//        Los abonos ya aplicados en una liquidación finalizada no
-//        se pueden borrar (historia de la liquidación).
+// POST /api/payroll/loans/[userId]/payments — registrar abono
+//      { payment_date, value, description, loan_id? }
+//      loan_id NULL = abono GENERAL (solo saldo global); con
+//      loan_id queda ligado al concepto (saldo particular).
+// Los abonos errados NO se borran: se inactivan con PATCH en
+// /api/payroll/loans/[userId] — los ya aplicados en liquidaciones
+// finalizadas no se pueden tocar (regla del dueño).
 // ============================================================
 
 export async function POST(
@@ -65,43 +65,6 @@ export async function POST(
       return errorResponse(error?.message || "No se pudo registrar el abono", 500);
     }
     return NextResponse.json({ id: data.id });
-  } catch (err) {
-    return toErrorResponse(err);
-  }
-}
-
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ userId: string }> },
-) {
-  try {
-    const { userId } = await params;
-    const ctx = await getCurrentAccount();
-    if (!isPayrollAdmin(ctx)) {
-      return errorResponse("Solo administradores", 403);
-    }
-    const paymentId = new URL(request.url).searchParams.get("payment_id") || "";
-    if (!paymentId) return errorResponse("payment_id requerido");
-    const { data: payment, error: loadError } = await ctx.supabase
-      .from("payroll_loan_payments")
-      .select("id, applied_period_id")
-      .eq("account_id", ctx.accountId)
-      .eq("assigned_user_id", userId)
-      .eq("id", paymentId)
-      .maybeSingle();
-    if (loadError || !payment) return errorResponse("Abono no encontrado", 404);
-    if ((payment as { applied_period_id: string | null }).applied_period_id) {
-      return errorResponse(
-        "Ese abono quedó aplicado en una liquidación finalizada y no se puede borrar",
-        400,
-      );
-    }
-    const { error } = await ctx.supabase
-      .from("payroll_loan_payments")
-      .delete()
-      .eq("id", paymentId);
-    if (error) return errorResponse(error.message, 500);
-    return NextResponse.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
   }

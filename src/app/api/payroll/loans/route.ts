@@ -20,11 +20,13 @@ export async function GET() {
     let loansQuery = ctx.supabase
       .from("payroll_loans")
       .select("assigned_user_id, value")
-      .eq("account_id", ctx.accountId);
+      .eq("account_id", ctx.accountId)
+      .eq("active", true);
     let paymentsQuery = ctx.supabase
       .from("payroll_loan_payments")
       .select("assigned_user_id, value")
-      .eq("account_id", ctx.accountId);
+      .eq("account_id", ctx.accountId)
+      .eq("active", true);
     if (!admin) {
       loansQuery = loansQuery.eq("assigned_user_id", ctx.userId);
       paymentsQuery = paymentsQuery.eq("assigned_user_id", ctx.userId);

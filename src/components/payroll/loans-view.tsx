@@ -52,7 +52,7 @@ interface LoanSummaryRow {
 interface LoanDetail {
   user_id: string;
   name: string;
-  loans: Array<{ id: string; loan_date: string; value: number; description: string; paid: number; saldo: number }>;
+  loans: Array<{ id: string; loan_date: string; value: number; description: string; active: boolean; paid: number; saldo: number }>;
   payments: Array<{
     id: string;
     payment_date: string;
@@ -60,11 +60,17 @@ interface LoanDetail {
     description: string;
     loan_id: string | null;
     applied_period_id: string | null;
+    active: boolean;
   }>;
   loans_total: number;
   payments_total: number;
   saldo: number;
 }
+
+// Pestañas del detalle: activos (cuentan en el saldo), finalizados
+// (préstamos saldados por completo) e inactivos (historial de
+// registros errados — no cuentan).
+type LoanTab = "active" | "finalized" | "inactive";
 
 export function LoansView() {
   const t = useTranslations('Payroll.loans');
@@ -76,6 +82,7 @@ export function LoansView() {
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<LoanDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [loanTab, setLoanTab] = useState<LoanTab>('active');
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
 
   // Formularios (admin)
@@ -191,32 +198,21 @@ export function LoansView() {
     await loadRows();
   }, [selected, paymentForm, loadRows, openDetail, t]);
 
-  const deleteLoan = useCallback(
-    async (loanId: string) => {
-      if (!selected || !window.confirm(t('confirmDeleteLoan'))) return;
-      const res = await fetch(`/api/payroll/loans/${selected}?loan_id=${loanId}`, { method: 'DELETE' });
+  const toggleActive = useCallback(
+    async (kind: 'loan' | 'payment', itemId: string, active: boolean) => {
+      if (!selected) return;
+      if (!active && !window.confirm(t('confirmDeactivate'))) return;
+      const res = await fetch(`/api/payroll/loans/${selected}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(kind === 'loan' ? { loan_id: itemId, active } : { payment_id: itemId, active }),
+      });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         toast.error(payload.error || t('loadFailed'));
         return;
       }
-      await openDetail(selected);
-      await loadRows();
-    },
-    [selected, loadRows, openDetail, t]
-  );
-
-  const deletePayment = useCallback(
-    async (paymentId: string) => {
-      if (!selected) return;
-      const res = await fetch(`/api/payroll/loans/${selected}/payments?payment_id=${paymentId}`, {
-        method: 'DELETE',
-      });
-      const payload = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        toast.error(payload.error || t('paymentDeleteBlocked'));
-        return;
-      }
+      toast.success(active ? t('reactivated') : t('deactivated'));
       await openDetail(selected);
       await loadRows();
     },
@@ -226,6 +222,19 @@ export function LoansView() {
   const loanName = useMemo(
     () => new Map((detail?.loans ?? []).map((l) => [l.id, l.description || 'Préstamo'])),
     [detail]
+  );
+
+  // Tab-filtered: Activos (active with balance) · Finalizados (fully
+  // paid) · Inactivos (history — does not count toward the balance).
+  const detailLoans = detail?.loans ?? [];
+  const detailPayments = detail?.payments ?? [];
+  const loansForTab = detailLoans.filter((l) =>
+    loanTab === 'inactive'
+      ? !l.active
+      : l.active && (loanTab === 'active' ? l.saldo > 0 : l.saldo <= 0 && l.paid > 0)
+  );
+  const paymentsForTab = detailPayments.filter((p) =>
+    loanTab === 'inactive' ? !p.active : p.active
   );
 
   const periodLabel = (applied: string | null) =>
@@ -325,9 +334,36 @@ export function LoansView() {
       ) : detail ? (
         <div className="space-y-4">
           <div className="rounded-lg border border-border bg-card p-3">
-            <h2 className="mb-2 text-sm font-medium text-foreground">
-              {t('detailTitle', { name: detail.name })}
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-medium text-foreground">
+                {t('detailTitle', { name: detail.name })}
+              </h2>
+              <div className="flex gap-1.5" role="tablist" aria-label={t('loansSection')}>
+                {(
+                  [
+                    ['active', t('tabActive')],
+                    ['finalized', t('tabFinalized')],
+                    ['inactive', t('tabInactive')],
+                  ] as Array<[LoanTab, string]>
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={loanTab === key}
+                    onClick={() => setLoanTab(key)}
+                    className={cn(
+                      'rounded-full border px-3 py-1 text-xs font-medium',
+                      loanTab === key
+                        ? 'border-pink-600 bg-pink-600 text-white'
+                        : 'border-border bg-card text-muted-foreground hover:bg-muted'
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
                 <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -345,23 +381,29 @@ export function LoansView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {detail.loans.length === 0 ? (
+                    {loansForTab.length === 0 ? (
                       <tr>
                         <td colSpan={canManage ? 6 : 5} className="px-2 py-4 text-center text-xs text-muted-foreground">—</td>
                       </tr>
                     ) : (
-                      detail.loans.map((l) => (
-                        <tr key={l.id} className="border-b last:border-b-0">
+                      loansForTab.map((l) => (
+                        <tr key={l.id} className={cn('border-b last:border-b-0', !l.active && 'opacity-60')}>
                           <td className="px-2 py-1.5 text-[11px] text-foreground">{fechaFull(l.loan_date)}</td>
-                          <td className="px-2 py-1.5 text-foreground">{l.description || '—'}</td>
+                          <td className={cn('px-2 py-1.5 text-foreground', !l.active && 'line-through')}>{l.description || '—'}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{fmt(l.value)}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(l.paid)}</td>
                           <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(l.saldo)}</td>
                           {canManage ? (
                             <td className="px-2 py-1.5 text-right">
-                              <Button variant="ghost" size="sm" onClick={() => void deleteLoan(l.id)} aria-label={t('loanDelete')}>
-                                <Trash2 className="size-4" />
-                              </Button>
+                              {l.active ? (
+                                <Button variant="ghost" size="sm" onClick={() => void toggleActive('loan', l.id, false)} aria-label={t('deactivate')} title={t('deactivate')}>
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              ) : (
+                                <Button variant="outline" size="sm" onClick={() => void toggleActive('loan', l.id, true)}>
+                                  {t('reactivate')}
+                                </Button>
+                              )}
                             </td>
                           ) : null}
                         </tr>
@@ -384,16 +426,16 @@ export function LoansView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {detail.payments.length === 0 ? (
+                    {paymentsForTab.length === 0 ? (
                       <tr>
                         <td colSpan={canManage ? 4 : 3} className="px-2 py-4 text-center text-xs text-muted-foreground">—</td>
                       </tr>
                     ) : (
-                      detail.payments.map((p) => (
-                        <tr key={p.id} className="border-b last:border-b-0">
+                      paymentsForTab.map((p) => (
+                        <tr key={p.id} className={cn('border-b last:border-b-0', !p.active && 'opacity-60')}>
                           <td className="px-2 py-1.5 text-[11px] text-foreground">{fechaFull(p.payment_date)}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(p.value)}</td>
-                          <td className="px-2 py-1.5 text-foreground">
+                          <td className={cn('px-2 py-1.5 text-foreground', !p.active && 'line-through')}>
                             {p.description || '—'}
                             {p.loan_id ? (
                               <span className="mt-0.5 inline-block rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
@@ -413,9 +455,15 @@ export function LoansView() {
                           {canManage ? (
                             <td className="px-2 py-1.5 text-right">
                               {!p.applied_period_id ? (
-                                <Button variant="ghost" size="sm" onClick={() => void deletePayment(p.id)} aria-label={t('paymentDelete')}>
-                                  <Trash2 className="size-4" />
-                                </Button>
+                                p.active ? (
+                                  <Button variant="ghost" size="sm" onClick={() => void toggleActive('payment', p.id, false)} aria-label={t('deactivate')} title={t('deactivate')}>
+                                    <Trash2 className="size-4" />
+                                  </Button>
+                                ) : (
+                                  <Button variant="outline" size="sm" onClick={() => void toggleActive('payment', p.id, true)}>
+                                    {t('reactivate')}
+                                  </Button>
+                                )
                               ) : null}
                             </td>
                           ) : null}
@@ -424,7 +472,7 @@ export function LoansView() {
                     )}
                   </tbody>
                 </table>
-                {canManage ? (
+                {canManage && loanTab === 'active' ? (
                   <>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Input type="date" className="w-40 bg-muted" value={paymentForm.date} onChange={(e) => setPaymentForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('paymentDate')} />

@@ -146,18 +146,21 @@ export async function GET(
         }));
     }
 
-    // Deducciones disponibles: préstamos de la especialista con saldo > 0.
+    // Deducciones disponibles: préstamos ACTIVOS de la especialista
+    // con saldo > 0 (los inactivos no cuentan — historial).
     const loansRes = await ctx.supabase
       .from("payroll_loans")
       .select("id, loan_date, value, description")
       .eq("account_id", ctx.accountId)
       .eq("assigned_user_id", p.assigned_user_id)
+      .eq("active", true)
       .order("loan_date", { ascending: true });
     const paymentsRes = await ctx.supabase
       .from("payroll_loan_payments")
       .select("loan_id, value")
       .eq("account_id", ctx.accountId)
-      .eq("assigned_user_id", p.assigned_user_id);
+      .eq("assigned_user_id", p.assigned_user_id)
+      .eq("active", true);
     const paidByLoan = new Map<string, number>();
     for (const pay of paymentsRes.data ?? []) {
       if (!pay.loan_id) continue;

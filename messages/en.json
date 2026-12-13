@@ -3238,7 +3238,15 @@
       "selectSpecialist": "Select a specialist to see the detail",
       "totalLoans": "Total loans",
       "totalPayments": "Total payments",
-      "saldo": "GLOBAL balance"
+      "saldo": "GLOBAL balance",
+      "tabActive": "Active",
+      "tabFinalized": "Fully paid",
+      "tabInactive": "Inactive",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "confirmDeactivate": "Deactivate this record? It will stop counting toward the balance and stay in the Inactive tab.",
+      "deactivated": "Record deactivated",
+      "reactivated": "Record reactivated"
     },
     "rates": {
       "title": "Rate tables",
