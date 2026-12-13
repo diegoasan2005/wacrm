@@ -531,7 +531,7 @@ export function LoansView() {
                           value={effectiveLoanId}
                           onValueChange={(v) => setPaymentForm((f) => ({ ...f, loan_id: v ?? '' }))}
                         >
-                          <SelectTrigger className="bg-muted">
+                          <SelectTrigger className="w-full bg-muted">
                             <SelectValue placeholder={t('paymentConcept')} />
                           </SelectTrigger>
                           <SelectContent>
