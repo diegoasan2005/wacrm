@@ -75,32 +75,82 @@ export async function GET(request: Request) {
     // for "última visita" while keeping the query bounded.
     const from = new Date(Date.now() - 2 * 365 * 86_400_000).toISOString();
 
+    // PostgREST caps ANY unbounded fetch at 1000 rows (Supabase
+    // default db-max-rows). Ordered ascending, that returned the
+    // OLDEST 1000 appointments in the window — every FUTURE
+    // appointment fell past the cutoff and "Próx. Cita" showed
+    // "Sin próxima cita" for the whole table while "Última visita"
+    // still looked right (owner report 2026-12-13). Page through the
+    // full set instead; deterministic secondary sort keeps offset
+    // pages stable.
+    const PAGE = 1000;
+    const pageAll = async <T>(
+      run: (pFrom: number, pTo: number) => PromiseLike<unknown>,
+    ): Promise<{ data: T[] | null; error: { message: string } | null }> => {
+      const out: T[] = [];
+      try {
+        for (let offset = 0; ; offset += PAGE) {
+          const res = (await run(offset, offset + PAGE - 1)) as {
+            data: T[] | null;
+            error: { message: string } | null;
+          };
+          if (res.error) return { data: null, error: res.error };
+          const batch = res.data ?? [];
+          out.push(...batch);
+          if (batch.length < PAGE) return { data: out, error: null };
+        }
+      } catch (e) {
+        return {
+          data: null,
+          error: { message: e instanceof Error ? e.message : String(e) },
+        };
+      }
+    };
+
     const [apptsRes, remindersRes, profilesRes, contactsRes, apptContactsRes] =
       await Promise.all([
-        ctx.supabase
-          .from("appointments")
-          .select(
-            "id, contact_id, service_id, service_name, assigned_user_id, starts_at, status, contact:contacts(id, name, last_name, identification, phone)",
-          )
-          .eq("account_id", ctx.accountId)
-          .gte("starts_at", from)
-          .order("starts_at", { ascending: true }),
-        ctx.supabase
-          .from("appointment_reminder_log")
-          .select("contact_id, type, sent_at")
-          .eq("account_id", ctx.accountId)
-          .order("sent_at", { ascending: true }),
+        pageAll<ApptRow>((pFrom, pTo) =>
+          ctx.supabase
+            .from("appointments")
+            .select(
+              "id, contact_id, service_id, service_name, assigned_user_id, starts_at, status, contact:contacts(id, name, last_name, identification, phone)",
+            )
+            .eq("account_id", ctx.accountId)
+            .gte("starts_at", from)
+            .order("starts_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(pFrom, pTo),
+        ),
+        pageAll<{ contact_id: string; type: string; sent_at: string }>(
+          (pFrom, pTo) =>
+            ctx.supabase
+              .from("appointment_reminder_log")
+              .select("contact_id, type, sent_at, id")
+              .eq("account_id", ctx.accountId)
+              .order("sent_at", { ascending: true })
+              .order("id", { ascending: true })
+              .range(pFrom, pTo),
+        ),
         ctx.supabase
           .from("profiles")
           .select("user_id, full_name")
           .eq("account_id", ctx.accountId),
-        ctx.supabase
-          .from("contacts")
-          .select("id, name, last_name, identification, phone")
-          .eq("account_id", ctx.accountId),
-        ctx.supabase.rpc("contact_ids_with_appointments", {
-          p_account_id: ctx.accountId,
-        }),
+        pageAll<ContactRow>((pFrom, pTo) =>
+          ctx.supabase
+            .from("contacts")
+            .select("id, name, last_name, identification, phone")
+            .eq("account_id", ctx.accountId)
+            .order("id", { ascending: true })
+            .range(pFrom, pTo),
+        ),
+        pageAll<{ contact_id: string }>((pFrom, pTo) =>
+          ctx.supabase
+            .rpc("contact_ids_with_appointments", {
+              p_account_id: ctx.accountId,
+            })
+            .order("contact_id", { ascending: true })
+            .range(pFrom, pTo),
+        ),
       ]);
 
     if (

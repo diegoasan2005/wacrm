@@ -90,6 +90,19 @@ mailboxes).
   historical ranges unlocked. Both share the `view-transactions`
   permission and are per-role hideable as any nav option.
 
+### Fixed
+
+- **Agenda Historial showed "Sin próxima cita" for every contact.**
+  The endpoint fetched the 2-year appointment window in one unbounded
+  query, which PostgREST silently caps at 1000 rows — and ordered
+  ascending, that returned the OLDEST 1000 appointments, so every
+  future appointment fell past the cutoff. The endpoint now pages
+  through the full appointment, reminder-log, contact and
+  account-wide-appointment sets (the last via a deterministic order
+  on the migration-064 RPC), so "Próx. Cita" reflects real upcoming
+  bookings and stays correct as the account grows past 1000 rows in
+  any of those tables.
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 
