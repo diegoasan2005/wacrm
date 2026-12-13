@@ -902,6 +902,13 @@ export function HistoryView() {
                           {formatShortDate(row.next.starts_at, timezone)}
                         </span>
                         {statusChip(row.next.status)}
+                        {/* Especialista que atiende la próxima cita —
+                            puede diferir de la de la última visita
+                            (la columna Especialista), y mostrarla deja
+                            claro por qué la fila aparece al filtrar. */}
+                        <span className="text-[10px] text-muted-foreground">
+                          {specialistName(row.next.assigned_user_id)}
+                        </span>
                       </div>
                     ) : row.no_visits ? (
                       <span className="text-muted-foreground text-xs">—</span>
