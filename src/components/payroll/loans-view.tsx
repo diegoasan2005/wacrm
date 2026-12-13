@@ -335,8 +335,12 @@ export function LoansView() {
         <div className="space-y-4">
           <div className="rounded-lg border border-border bg-card p-3">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-medium text-foreground">
-                {t('detailTitle', { name: detail.name })}
+              <h2 className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+                {/* Badge del nombre — resalta a quién se le hace el proceso */}
+                <span className="inline-flex items-center rounded-full bg-violet-600 px-3 py-1 text-sm font-bold text-white">
+                  {detail.name}
+                </span>
+                <span className="text-muted-foreground">{t('detailSuffix')}</span>
               </h2>
               <div className="flex gap-1.5" role="tablist" aria-label={t('loansSection')}>
                 {(

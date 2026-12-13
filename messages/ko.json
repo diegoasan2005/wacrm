@@ -3246,7 +3246,8 @@
       "reactivate": "재활성화",
       "confirmDeactivate": "이 기록을 비활성화하시겠습니까? 잔액에서 제외되고 비활성 탭에 남습니다.",
       "deactivated": "기록이 비활성화되었습니다",
-      "reactivated": "기록이 재활성화되었습니다"
+      "reactivated": "기록이 재활성화되었습니다",
+      "detailSuffix": "대출 및 납부"
     },
     "rates": {
       "title": "요율표",

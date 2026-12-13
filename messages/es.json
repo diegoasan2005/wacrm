@@ -3246,7 +3246,8 @@
         "reactivate": "Reactivar",
         "confirmDeactivate": "¿Inactivar este registro? Dejará de contar en el saldo y quedará en la pestaña Inactivos.",
         "deactivated": "Registro inactivado",
-        "reactivated": "Registro reactivado"
+        "reactivated": "Registro reactivado",
+        "detailSuffix": "Préstamos y abonos"
       },
       "rates": {
         "title": "Tarifarios",
