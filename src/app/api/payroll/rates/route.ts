@@ -36,8 +36,11 @@ export async function GET() {
         .eq("account_id", ctx.accountId),
       ctx.supabase
         .from("profiles")
-        .select("user_id, full_name")
+        .select("user_id, full_name, show_in_agenda")
         .eq("account_id", ctx.accountId)
+        // Solo especialistas "Visible en agenda" (migration 048) —
+        // mismo criterio de las columnas de la Agenda; NULL = visible.
+        .or("show_in_agenda.eq.true,show_in_agenda.is.null")
         .order("full_name", { ascending: true }),
     ]);
     const svcError = svcRes.error || ratesRes.error || overRes.error || profilesRes.error;

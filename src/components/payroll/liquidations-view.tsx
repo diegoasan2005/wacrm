@@ -182,7 +182,12 @@ export function LiquidationsView() {
   useEffect(() => {
     void loadRows();
     void fetchAccountMembers().then((list) =>
-      setMembers(list.map((m) => ({ user_id: m.user_id, name: m.full_name || m.email || m.user_id })))
+      setMembers(
+        list
+          // Solo "Visible en agenda" (mismo criterio de la Agenda).
+          .filter((m) => m.show_in_agenda ?? true)
+          .map((m) => ({ user_id: m.user_id, name: m.full_name || m.email || m.user_id }))
+      )
     );
   }, [loadRows]);
 
