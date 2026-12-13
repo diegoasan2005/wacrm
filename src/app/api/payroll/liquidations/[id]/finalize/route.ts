@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { getT } from "@/lib/i18n/translate";
 import { errorResponse, isPayrollAdmin } from "@/lib/payroll/api";
+
+const t = getT("Api");
 
 // ============================================================
 // POST /api/payroll/liquidations/[id]/finalize
@@ -69,6 +72,51 @@ export async function POST(
     const pct = Number(p.commission_pct) || 0;
     const commission = servicesTotal * (pct / 100);
 
+    // Validar saldos ANTES de insertar nada: ninguna deducción puede
+    // superar el saldo de su préstamo (acumulado dentro del lote).
+    const [loansValRes, paysValRes] = await Promise.all([
+      ctx.supabase
+        .from("payroll_loans")
+        .select("id, value, description")
+        .eq("account_id", p.account_id)
+        .eq("assigned_user_id", p.assigned_user_id)
+        .eq("active", true),
+      ctx.supabase
+        .from("payroll_loan_payments")
+        .select("loan_id, value")
+        .eq("account_id", p.account_id)
+        .eq("assigned_user_id", p.assigned_user_id)
+        .eq("active", true),
+    ]);
+    if (loansValRes.error || paysValRes.error) {
+      const err = loansValRes.error ?? paysValRes.error;
+      console.error("[POST .../finalize] saldo fetch error:", err);
+      return errorResponse(err?.message || t("agenda.appointmentLoadFailed"), 500);
+    }
+    const paidByLoanVal = new Map<string, number>();
+    for (const pay of paysValRes.data ?? []) {
+      if (!pay.loan_id) continue;
+      paidByLoanVal.set(pay.loan_id, (paidByLoanVal.get(pay.loan_id) ?? 0) + (Number(pay.value) || 0));
+    }
+    const saldoByLoan = new Map<string, number>();
+    for (const l of loansValRes.data ?? []) {
+      saldoByLoan.set(l.id, (Number(l.value) || 0) - (paidByLoanVal.get(l.id) ?? 0));
+    }
+    for (const d of deductions) {
+      if (!d.loan_id) continue;
+      const saldo = saldoByLoan.get(d.loan_id);
+      if (saldo === undefined) {
+        return errorResponse("Préstamo de deducción no válido", 400);
+      }
+      const value = Math.max(0, Number(d.value) || 0);
+      if (value > saldo) {
+        return errorResponse(
+          `La deducción supera el saldo del préstamo (saldo: $ ${saldo.toLocaleString("es-CO")})`,
+        );
+      }
+      saldoByLoan.set(d.loan_id, saldo - value);
+    }
+
     let deductionsTotal = 0;
     for (const d of deductions) {
       const value = Math.max(0, Number(d.value) || 0);
@@ -76,16 +124,6 @@ export async function POST(
       deductionsTotal += value;
       let loanPaymentId: string | null = null;
       if (d.loan_id) {
-        const { data: loan, error: loanError } = await ctx.supabase
-          .from("payroll_loans")
-          .select("id, description")
-          .eq("account_id", p.account_id)
-          .eq("assigned_user_id", p.assigned_user_id)
-          .eq("id", d.loan_id)
-          .maybeSingle();
-        if (loanError || !loan) {
-          return errorResponse("Préstamo de deducción no válido", 400);
-        }
         const { data: payment, error: paymentError } = await ctx.supabase
           .from("payroll_loan_payments")
           .insert({

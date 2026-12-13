@@ -34,10 +34,12 @@ export async function POST(
       return errorResponse("payment_date y value (> 0) requeridos");
     }
     let loanId: string | null = null;
+    let loanSaldo: number | null = null;
+    let globalSaldo: number | null = null;
     if (body.loan_id) {
       const { data: loan, error: loanError } = await ctx.supabase
         .from("payroll_loans")
-        .select("id")
+        .select("id, value")
         .eq("account_id", ctx.accountId)
         .eq("assigned_user_id", userId)
         .eq("id", body.loan_id)
@@ -46,6 +48,44 @@ export async function POST(
         return errorResponse("Préstamo no válido para esta especialista", 400);
       }
       loanId = body.loan_id;
+      // Saldo del préstamo específico (solo abonos activos).
+      const { data: linked } = await ctx.supabase
+        .from("payroll_loan_payments")
+        .select("value")
+        .eq("account_id", ctx.accountId)
+        .eq("loan_id", loanId)
+        .eq("active", true);
+      const paid = (linked ?? []).reduce((s, p) => s + (Number(p.value) || 0), 0);
+      loanSaldo = (Number(loan.value) || 0) - paid;
+      if (value > loanSaldo) {
+        return errorResponse(
+          `El abono supera el saldo del préstamo (saldo: $ ${loanSaldo.toLocaleString("es-CO")})`,
+        );
+      }
+    } else {
+      // Abono GENERAL: no puede superar el SALDO GLOBAL (solo activos).
+      const [loansRes, paysRes] = await Promise.all([
+        ctx.supabase
+          .from("payroll_loans")
+          .select("value")
+          .eq("account_id", ctx.accountId)
+          .eq("assigned_user_id", userId)
+          .eq("active", true),
+        ctx.supabase
+          .from("payroll_loan_payments")
+          .select("value")
+          .eq("account_id", ctx.accountId)
+          .eq("assigned_user_id", userId)
+          .eq("active", true),
+      ]);
+      const loansTotal = (loansRes.data ?? []).reduce((s, l) => s + (Number(l.value) || 0), 0);
+      const paysTotal = (paysRes.data ?? []).reduce((s, p) => s + (Number(p.value) || 0), 0);
+      globalSaldo = loansTotal - paysTotal;
+      if (value > globalSaldo) {
+        return errorResponse(
+          `El abono supera el saldo global (saldo: $ ${globalSaldo.toLocaleString("es-CO")})`,
+        );
+      }
     }
     const { data, error } = await ctx.supabase
       .from("payroll_loan_payments")
