@@ -196,6 +196,11 @@ export function LoansView() {
     paymentSubmittingRef.current = true;
     setSavingPayment(true);
     try {
+      // Solo préstamos con saldo pendiente son válidos como destino.
+      const optionsNow = (detail?.loans ?? []).filter((l) => l.active && l.saldo > 0);
+      const targetLoanId = optionsNow.some((l) => l.id === paymentForm.loan_id)
+        ? paymentForm.loan_id
+        : '';
       const res = await fetch(`/api/payroll/loans/${selected}/payments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -203,7 +208,7 @@ export function LoansView() {
           payment_date: paymentForm.date,
           value,
           description: paymentForm.description,
-          loan_id: paymentForm.loan_id || null,
+          loan_id: targetLoanId || null,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -221,7 +226,7 @@ export function LoansView() {
       paymentSubmittingRef.current = false;
       setSavingPayment(false);
     }
-  }, [selected, paymentForm, loadRows, openDetail, t]);
+  }, [selected, paymentForm, detail, loadRows, openDetail, t]);
 
   const toggleActive = useCallback(
     async (kind: 'loan' | 'payment', itemId: string, active: boolean) => {
@@ -261,6 +266,13 @@ export function LoansView() {
   const paymentsForTab = detailPayments.filter((p) =>
     loanTab === 'inactive' ? !p.active : p.active
   );
+
+  // Combo de abonos: SOLO préstamos con saldo pendiente (activos y
+  // sin saldar). Si el seleccionado ya se saldó, vuelve a General.
+  const loanOptions = detailLoans.filter((l) => l.active && l.saldo > 0);
+  const effectiveLoanId = loanOptions.some((l) => l.id === paymentForm.loan_id)
+    ? paymentForm.loan_id
+    : '';
 
   const periodLabel = (applied: string | null) =>
     applied ? t('appliedLiq', { id: applied.slice(0, 8) }) : null;
@@ -507,13 +519,16 @@ export function LoansView() {
                       <Input type="date" className="w-40 bg-muted" value={paymentForm.date} onChange={(e) => setPaymentForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('paymentDate')} />
                       <Input type="number" className="w-32 bg-muted" placeholder={t('paymentValue')} value={paymentForm.value} onChange={(e) => setPaymentForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('paymentValue')} />
                       <Input className="w-44 bg-muted" placeholder={t('paymentDesc')} value={paymentForm.description} onChange={(e) => setPaymentForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('paymentDesc')} />
-                      <div className="w-48">
+                      <div className="w-56">
                         <Select
                           items={[
                             { value: '', label: t('paymentGeneral') },
-                            ...detail.loans.map((l) => ({ value: l.id, label: l.description || 'Préstamo' })),
+                            ...loanOptions.map((l) => ({
+                              value: l.id,
+                              label: `${l.description || 'Préstamo'} — saldo ${fmt(l.saldo)}`,
+                            })),
                           ]}
-                          value={paymentForm.loan_id}
+                          value={effectiveLoanId}
                           onValueChange={(v) => setPaymentForm((f) => ({ ...f, loan_id: v ?? '' }))}
                         >
                           <SelectTrigger className="bg-muted">
@@ -521,9 +536,9 @@ export function LoansView() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="">{t('paymentGeneral')}</SelectItem>
-                            {detail.loans.map((l) => (
+                            {loanOptions.map((l) => (
                               <SelectItem key={l.id} value={l.id}>
-                                {l.description || 'Préstamo'}
+                                {l.description || 'Préstamo'} — saldo {fmt(l.saldo)}
                               </SelectItem>
                             ))}
                           </SelectContent>
