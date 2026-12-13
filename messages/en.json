@@ -3192,7 +3192,12 @@
       "colCommission": "Commission",
       "colDeductions": "Deductions",
       "colNet": "Total to pay",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "filterFrom": "From",
+      "filterTo": "To",
+      "quickCurrentMonth": "Current month",
+      "quickPrevMonth": "Previous month",
+      "quickClear": "Clear dates"
     },
     "loans": {
       "title": "Loans",

@@ -3192,7 +3192,12 @@
         "colCommission": "Comisión",
         "colDeductions": "Deducciones",
         "colNet": "Total a pagar",
-        "refresh": "Refrescar"
+        "refresh": "Refrescar",
+        "filterFrom": "Desde",
+        "filterTo": "Hasta",
+        "quickCurrentMonth": "Mes actual",
+        "quickPrevMonth": "Mes anterior",
+        "quickClear": "Limpiar fechas"
       },
       "loans": {
         "title": "Préstamos",

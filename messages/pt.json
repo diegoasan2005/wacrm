@@ -3192,7 +3192,13 @@
       "colCommission": "Comissão",
       "colDeductions": "Deduções",
       "colNet": "Total a pagar",
-      "refresh": "Atualizar"
+      "refresh": "Atualizar",
+
+      "filterFrom": "De",
+      "filterTo": "Até",
+      "quickCurrentMonth": "Mês atual",
+      "quickPrevMonth": "Mês anterior",
+      "quickClear": "Limpar datas"
     },
     "loans": {
       "title": "Empréstimos",

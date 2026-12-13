@@ -33,6 +33,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { fetchAccountMembers } from '@/lib/account/members';
 import { hasMinRole } from '@/lib/auth/roles';
 import { FALLBACK_TIMEZONE } from '@/lib/appointments/constants';
+import { utcToDateKey } from '@/lib/appointments/time';
 import { cn } from '@/lib/utils';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -42,6 +43,18 @@ function fechaFull(iso: string): string {
   const p = iso.split('-');
   if (p.length !== 3) return iso;
   return `${Number(p[2])} de ${MESES[Number(p[1]) - 1]} de ${p[0]}`;
+}
+
+/** Primer y último día del mes actual (offset -1 = mes anterior) en
+ *  la zona horaria de la cuenta. */
+function monthRange(offset: number, tz: string): { from: string; to: string } {
+  const todayKey = utcToDateKey(new Date(), tz);
+  const [y, m] = todayKey.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const yy = first.getUTCFullYear();
+  const mm = String(first.getUTCMonth() + 1).padStart(2, '0');
+  const lastDay = String(new Date(Date.UTC(yy, first.getUTCMonth() + 1, 0)).getUTCDate()).padStart(2, '0');
+  return { from: `${yy}-${mm}-01`, to: `${yy}-${mm}-${lastDay}` };
 }
 
 function fmtTime(iso: string, tz: string): string {
@@ -140,6 +153,9 @@ export function LiquidationsView() {
   const [loading, setLoading] = useState(true);
   const [filterSpecialist, setFilterSpecialist] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  // Filtro por rango de fechas de la liquidación (solapa con el rango).
+  const [filterFrom, setFilterFrom] = useState('');
+  const [filterTo, setFilterTo] = useState('');
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
 
   const [detail, setDetail] = useState<DetailData | null>(null);
@@ -464,9 +480,13 @@ export function LiquidationsView() {
       (rows ?? []).filter(
         (r) =>
           (!filterSpecialist || r.assigned_user_id === filterSpecialist) &&
-          (!filterStatus || r.status === filterStatus)
+          (!filterStatus || r.status === filterStatus) &&
+          // Solapa con el rango seleccionado: la liquidación cuenta si
+          // su fecha final >= desde y su fecha inicial <= hasta.
+          (!filterFrom || r.date_to >= filterFrom) &&
+          (!filterTo || r.date_from <= filterTo)
       ),
-    [rows, filterSpecialist, filterStatus]
+    [rows, filterSpecialist, filterStatus, filterFrom, filterTo]
   );
 
   const memberName = (userId: string) => members.find((m) => m.user_id === userId)?.name ?? '';
@@ -881,6 +901,50 @@ export function LiquidationsView() {
                   <SelectItem value="PAID">{t('statusPaid')}</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">{t('filterFrom')}</Label>
+              <Input type="date" className="w-40 bg-card" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} aria-label={t('filterFrom')} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">{t('filterTo')}</Label>
+              <Input type="date" className="w-40 bg-card" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} aria-label={t('filterTo')} />
+            </div>
+            <div className="flex items-center gap-1.5 pb-0.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const r = monthRange(0, tz);
+                  setFilterFrom(r.from);
+                  setFilterTo(r.to);
+                }}
+              >
+                {t('quickCurrentMonth')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const r = monthRange(-1, tz);
+                  setFilterFrom(r.from);
+                  setFilterTo(r.to);
+                }}
+              >
+                {t('quickPrevMonth')}
+              </Button>
+              {filterFrom || filterTo ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setFilterFrom('');
+                    setFilterTo('');
+                  }}
+                >
+                  {t('quickClear')}
+                </Button>
+              ) : null}
             </div>
             {canManage ? (
               <Button
