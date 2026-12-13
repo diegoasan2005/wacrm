@@ -312,7 +312,7 @@ export function AppointmentDialog({
         .from('contacts')
         .select('id, name, last_name, identification, phone')
         .or(parts.join(','))
-        .limit(8);
+        .limit(25);
       if (seq === searchSeq.current) {
         setContactHits((data ?? []) as ContactHit[]);
         setSearchingContacts(false);
