@@ -534,7 +534,7 @@ export function LoansView() {
                           <SelectTrigger className="w-full bg-muted">
                             <SelectValue placeholder={t('paymentConcept')} />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="w-80">
                             <SelectItem value="">{t('paymentGeneral')}</SelectItem>
                             {loanOptions.map((l) => (
                               <SelectItem key={l.id} value={l.id}>
