@@ -110,6 +110,15 @@ mailboxes).
   bookings and stays correct as the account grows past 1000 rows in
   any of those tables.
 
+- **Panel cards (NO LLEGA / Cancelaciones / Citas de hoy / Próximos
+  7 días / Clientes con próxima cita) were one request away from
+  silently wrong.** The metrics endpoint fetched its −30 days …
+  +1 year window in a single unbounded query with no deterministic
+  order — once the account's appointments outgrow PostgREST's 1000-row
+  cap, every card would be computed over an arbitrary subset. The
+  window is now fetched page-by-page with a stable sort (same pattern
+  as the Agenda Historial fix). Verified today's numbers are unchanged.
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 

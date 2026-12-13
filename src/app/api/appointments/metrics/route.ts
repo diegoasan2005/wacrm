@@ -56,15 +56,51 @@ export async function GET() {
     const from = past30.toISOString();
     const to = new Date(now.getTime() + 365 * 86_400_000).toISOString();
 
+    // PostgREST caps ANY unbounded fetch at 1000 rows (Supabase
+    // default db-max-rows): the single-shot window query would
+    // silently compute every card over an arbitrary ~1000-row subset
+    // (no deterministic order → a different subset per request) once
+    // the account outgrows the cap. Page through the full window
+    // with a stable sort — same pattern as /api/appointments/history
+    // (owner-approved 2026-12-14).
+    const PAGE = 1000;
+    const pageAll = async <T>(
+      run: (pFrom: number, pTo: number) => PromiseLike<unknown>,
+    ): Promise<{ data: T[] | null; error: { message: string } | null }> => {
+      const out: T[] = [];
+      try {
+        for (let offset = 0; ; offset += PAGE) {
+          const res = (await run(offset, offset + PAGE - 1)) as {
+            data: T[] | null;
+            error: { message: string } | null;
+          };
+          if (res.error) return { data: null, error: res.error };
+          const batch = res.data ?? [];
+          out.push(...batch);
+          if (batch.length < PAGE) return { data: out, error: null };
+        }
+      } catch (e) {
+        return {
+          data: null,
+          error: { message: e instanceof Error ? e.message : String(e) },
+        };
+      }
+    };
+
     const [apptsRes, profilesRes] = await Promise.all([
-      ctx.supabase
-        .from("appointments")
-        .select(
-          "contact_id, service_id, service_name, assigned_user_id, starts_at, status",
-        )
-        .eq("account_id", ctx.accountId)
-        .gte("starts_at", from)
-        .lte("starts_at", to),
+      pageAll<ApptRow>((pFrom, pTo) =>
+        ctx.supabase
+          .from("appointments")
+          .select(
+            "contact_id, service_id, service_name, assigned_user_id, starts_at, status",
+          )
+          .eq("account_id", ctx.accountId)
+          .gte("starts_at", from)
+          .lte("starts_at", to)
+          .order("starts_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(pFrom, pTo),
+      ),
       ctx.supabase
         .from("profiles")
         .select("user_id, full_name")
