@@ -3120,7 +3120,9 @@
       "nextLabel": "다음 예약",
       "nextAll": "다음 예약 있음/없음 전체",
       "withNext": "다음 예약 있음",
-      "withoutNext": "다음 예약 없음"
+      "withoutNext": "다음 예약 없음",
+      "specialist": "전문가",
+      "allSpecialists": "모든 전문가"
     },
     "table": {
       "identification": "신분증",

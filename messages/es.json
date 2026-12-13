@@ -3120,7 +3120,9 @@
       "nextLabel": "Próxima cita",
       "nextAll": "Con o sin próxima cita",
       "withNext": "Con próxima cita",
-      "withoutNext": "Sin próxima cita"
+      "withoutNext": "Sin próxima cita",
+      "specialist": "Especialista",
+      "allSpecialists": "Todos los especialistas"
     },
     "table": {
       "identification": "Identificación",

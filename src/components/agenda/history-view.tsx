@@ -68,12 +68,14 @@ interface HistoryRow {
     service_id: string | null;
     service_name: string | null;
     specialist: string;
+    assigned_user_id: string;
   } | null;
   days_since: number | null;
   next: {
     starts_at: string;
     service_name: string | null;
     status: string;
+    assigned_user_id: string;
   } | null;
   last_reminder_at: string | null;
   last_invitation_at: string | null;
@@ -239,6 +241,8 @@ export function HistoryView() {
   const [nextFilter, setNextFilter] = useState<'all' | 'with' | 'without'>(
     'all'
   );
+  // Filtro por especialista ('' = todos).
+  const [specialistFilter, setSpecialistFilter] = useState('');
 
   // Contact dialog state.
   const [dialogRow, setDialogRow] = useState<HistoryRow | null>(null);
@@ -307,6 +311,7 @@ export function HistoryView() {
       else if (Number(minDays) > 0) params.set('minDays', minDays);
       if (nextFilter === 'with') params.set('next', 'with');
       else if (nextFilter === 'without') params.set('next', 'without');
+      if (specialistFilter) params.set('specialist', specialistFilter);
       if (search.trim()) params.set('search', search.trim());
       const res = await fetch(`/api/appointments/history?${params}`, {
         cache: 'no-store',
@@ -330,7 +335,7 @@ export function HistoryView() {
     } finally {
       setLoading(false);
     }
-  }, [serviceFilter, minDays, search, nextFilter, t]);
+  }, [serviceFilter, minDays, search, nextFilter, specialistFilter, t]);
 
   useEffect(() => {
     void loadHistory();
@@ -688,6 +693,35 @@ export function HistoryView() {
               <SelectItem value="all">{t('filters.nextAll')}</SelectItem>
               <SelectItem value="with">{t('filters.withNext')}</SelectItem>
               <SelectItem value="without">{t('filters.withoutNext')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-muted-foreground text-xs">
+            {t('filters.specialist')}
+          </Label>
+          <Select
+            value={specialistFilter || 'all'}
+            onValueChange={(v) =>
+              setSpecialistFilter(!v || v === 'all' ? '' : v)
+            }
+          >
+            <SelectTrigger className="bg-card border-border w-52">
+              <SelectValue>
+                {specialistFilter
+                  ? (memberLabel(
+                      members.find((m) => m.user_id === specialistFilter)
+                    ) || specialistFilter)
+                  : t('filters.allSpecialists')}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('filters.allSpecialists')}</SelectItem>
+              {members.map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>
+                  {memberLabel(m)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>

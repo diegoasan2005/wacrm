@@ -24,6 +24,8 @@
 //   search     — name / identification / phone substring
 //   next       — "with" only contacts that HAVE a next appointment,
 //                "without" only contacts WITHOUT one; default all
+//   specialist — user id: contacts whose LAST VISIT or NEXT
+//                appointment belongs to that specialist
 //   → response { rows, total, with_next } where with_next counts
 //     contacts with a next appointment across the WHOLE universe
 //     (before any filter) for the table's counter.
@@ -77,6 +79,9 @@ export async function GET(request: Request) {
     const search = (url.searchParams.get("search") || "").trim().toLowerCase();
     // "with" / "without" — next-appointment presence filter.
     const nextFilter = url.searchParams.get("next") || "all";
+    // Specialist filter (user id) — matches the last visit OR the
+    // upcoming appointment's assigned specialist.
+    const specialistFilter = url.searchParams.get("specialist") || "";
 
     // Last 2 years of appointments is the rollup universe — enough
     // for "última visita" while keeping the query bounded.
@@ -236,9 +241,15 @@ export async function GET(request: Request) {
         service_id: string | null;
         service_name: string | null;
         specialist: string;
+        assigned_user_id: string;
       } | null;
       days_since: number | null;
-      next: { starts_at: string; service_name: string | null; status: string } | null;
+      next: {
+        starts_at: string;
+        service_name: string | null;
+        status: string;
+        assigned_user_id: string;
+      } | null;
       last_reminder_at: string | null;
       last_invitation_at: string | null;
       // True only for never-booked "sin visitas" rows — the UI picks
@@ -276,6 +287,7 @@ export async function GET(request: Request) {
           service_id: appt.service_id,
           service_name: appt.service_name,
           specialist: memberNames.get(appt.assigned_user_id) ?? appt.assigned_user_id,
+          assigned_user_id: appt.assigned_user_id,
         };
         entry.days_since = Math.floor((now - at) / 86_400_000);
       } else if (
@@ -288,6 +300,7 @@ export async function GET(request: Request) {
           starts_at: appt.starts_at,
           service_name: appt.service_name,
           status: appt.status,
+          assigned_user_id: appt.assigned_user_id,
         };
       }
     }
@@ -347,6 +360,13 @@ export async function GET(request: Request) {
       rows = rows.filter((r) => r.next !== null);
     } else if (nextFilter === "without") {
       rows = rows.filter((r) => r.next === null);
+    }
+    if (specialistFilter) {
+      rows = rows.filter(
+        (r) =>
+          r.last_visit?.assigned_user_id === specialistFilter ||
+          r.next?.assigned_user_id === specialistFilter,
+      );
     }
     if (search) {
       rows = rows.filter(

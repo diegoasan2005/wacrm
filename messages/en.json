@@ -3120,7 +3120,9 @@
       "nextLabel": "Next appointment",
       "nextAll": "With or without next appointment",
       "withNext": "With next appointment",
-      "withoutNext": "Without next appointment"
+      "withoutNext": "Without next appointment",
+      "specialist": "Specialist",
+      "allSpecialists": "All specialists"
     },
     "table": {
       "identification": "ID number",
