@@ -825,25 +825,46 @@ export function LiquidationsView() {
                       detail.available_deductions.map((d) => {
                         const checked = deductionSel[d.loan_id] !== undefined;
                         return (
-                          <label key={d.loan_id} className="mt-1 flex items-start gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              className="mt-1"
-                              checked={checked}
-                              onChange={(e) =>
-                                setDeductionSel((cur) => {
-                                  const next = { ...cur };
-                                  if (e.target.checked) next[d.loan_id] = d.saldo;
-                                  else delete next[d.loan_id];
-                                  return next;
-                                })
-                              }
-                            />
-                            <span className="text-foreground">
-                              {d.concept} — <strong>{fmt(d.saldo)}</strong>{' '}
-                              <span className="text-xs text-muted-foreground">({t('deductionSaldo')})</span>
-                            </span>
-                          </label>
+                          <div key={d.loan_id} className="mt-1 space-y-1">
+                            <div className="flex items-start gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                id={`ded-${d.loan_id}`}
+                                className="mt-1"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setDeductionSel((cur) => {
+                                    const next = { ...cur };
+                                    if (e.target.checked) next[d.loan_id] = d.saldo;
+                                    else delete next[d.loan_id];
+                                    return next;
+                                  })
+                                }
+                              />
+                              <label htmlFor={`ded-${d.loan_id}`} className="text-foreground">
+                                {d.concept} — <strong>{fmt(d.saldo)}</strong>{' '}
+                                <span className="text-xs text-muted-foreground">({t('deductionSaldo')})</span>
+                              </label>
+                            </div>
+                            {/* Valor parcial a abonar de ese saldo (default: el saldo completo). */}
+                            {checked ? (
+                              <div className="ml-6 flex items-center gap-2">
+                                <MoneyInput
+                                  className="h-7 w-28 bg-muted text-right"
+                                  value={deductionSel[d.loan_id] ?? 0}
+                                  max={d.saldo}
+                                  aria-label={`${t('deductionValueLabel')} — ${d.concept}`}
+                                  onValueChange={(v) =>
+                                    setDeductionSel((cur) => ({
+                                      ...cur,
+                                      [d.loan_id]: Math.min(v, d.saldo),
+                                    }))
+                                  }
+                                />
+                                <span className="text-[10px] text-muted-foreground">{t('deductionValueLabel')}</span>
+                              </div>
+                            ) : null}
+                          </div>
                         );
                       })
                     )}

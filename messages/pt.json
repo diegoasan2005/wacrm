@@ -3199,7 +3199,8 @@
       "quickCurrentMonth": "Mês atual",
       "quickPrevMonth": "Mês anterior",
       "quickClear": "Limpar datas",
-      "chipPendingNoPay": "PENDENTE — não soma"
+      "chipPendingNoPay": "PENDENTE — não soma",
+      "deductionValueLabel": "Valor a abonar"
     },
     "loans": {
       "title": "Empréstimos",

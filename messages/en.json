@@ -3198,7 +3198,8 @@
       "quickCurrentMonth": "Current month",
       "quickPrevMonth": "Previous month",
       "quickClear": "Clear dates",
-      "chipPendingNoPay": "PENDING — no pay"
+      "chipPendingNoPay": "PENDING — no pay",
+      "deductionValueLabel": "Amount to pay"
     },
     "loans": {
       "title": "Loans",

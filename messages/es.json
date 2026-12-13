@@ -3194,6 +3194,7 @@
         "colNet": "Total a pagar",
         "refresh": "Refrescar",
         "chipPendingNoPay": "PENDIENTE — no suma",
+        "deductionValueLabel": "Valor a abonar",
         "filterFrom": "Desde",
         "filterTo": "Hasta",
         "quickCurrentMonth": "Mes actual",

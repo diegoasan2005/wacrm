@@ -3199,7 +3199,8 @@
       "quickCurrentMonth": "이번 달",
       "quickPrevMonth": "지난달",
       "quickClear": "날짜 지우기",
-      "chipPendingNoPay": "PENDING — 미포함"
+      "chipPendingNoPay": "PENDING — 미포함",
+      "deductionValueLabel": "납부할 금액"
     },
     "loans": {
       "title": "대출",
