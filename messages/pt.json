@@ -3184,7 +3184,14 @@
       "deleteConfirm": "Excluir esta liquidação em rascunho? Os atendimentos ficam disponíveis para liquidar de novo.",
       "deleted": "Liquidação excluída",
       "view": "Ver",
-      "empty": "Sem liquidações com esses filtros"
+      "empty": "Sem liquidações com esses filtros",
+      "colSpecialist": "Especialista",
+      "colPeriod": "Período",
+      "colServices": "Vlr serviços",
+      "colPct": "% Com.",
+      "colCommission": "Comissão",
+      "colDeductions": "Deduções",
+      "colNet": "Total a pagar"
     },
     "loans": {
       "title": "Empréstimos",
@@ -3228,7 +3235,10 @@
       "paymentAdded": "Abono registrado",
       "paymentDelete": "Remover abono",
       "paymentDeleteBlocked": "Esse abono foi aplicado numa liquidação paga e não pode ser excluído",
-      "selectSpecialist": "Selecione uma especialista para ver o detalhe"
+      "selectSpecialist": "Selecione uma especialista para ver o detalhe",
+      "totalLoans": "Total empréstimos",
+      "totalPayments": "Total abonos",
+      "saldo": "SALDO global"
     },
     "rates": {
       "title": "Tarifários",

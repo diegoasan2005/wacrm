@@ -3184,7 +3184,14 @@
         "deleteConfirm": "¿Eliminar esta liquidación en borrador? Las citas quedarán disponibles para liquidar de nuevo.",
         "deleted": "Liquidación eliminada",
         "view": "Ver",
-        "empty": "Sin liquidaciones con estos filtros"
+        "empty": "Sin liquidaciones con estos filtros",
+        "colSpecialist": "Especialista",
+        "colPeriod": "Período",
+        "colServices": "Vlr servicios",
+        "colPct": "% Com.",
+        "colCommission": "Comisión",
+        "colDeductions": "Deducciones",
+        "colNet": "Total a pagar"
       },
       "loans": {
         "title": "Préstamos",
@@ -3228,7 +3235,10 @@
         "paymentAdded": "Abono registrado",
         "paymentDelete": "Quitar abono",
         "paymentDeleteBlocked": "Ese abono quedó aplicado en una liquidación pagada y no se puede borrar",
-        "selectSpecialist": "Selecciona una especialista para ver el detalle"
+        "selectSpecialist": "Selecciona una especialista para ver el detalle",
+        "totalLoans": "Total préstamos",
+        "totalPayments": "Total abonos",
+        "saldo": "SALDO global"
       },
       "rates": {
         "title": "Tarifarios",

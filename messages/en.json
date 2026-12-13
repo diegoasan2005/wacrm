@@ -3184,7 +3184,14 @@
       "deleteConfirm": "Delete this draft liquidation? Its appointments become available to liquidate again.",
       "deleted": "Liquidation deleted",
       "view": "View",
-      "empty": "No liquidations with these filters"
+      "empty": "No liquidations with these filters",
+      "colSpecialist": "Specialist",
+      "colPeriod": "Period",
+      "colServices": "Services value",
+      "colPct": "Comm. %",
+      "colCommission": "Commission",
+      "colDeductions": "Deductions",
+      "colNet": "Total to pay"
     },
     "loans": {
       "title": "Loans",
@@ -3228,7 +3235,10 @@
       "paymentAdded": "Payment registered",
       "paymentDelete": "Remove payment",
       "paymentDeleteBlocked": "That payment was applied in a paid liquidation and cannot be deleted",
-      "selectSpecialist": "Select a specialist to see the detail"
+      "selectSpecialist": "Select a specialist to see the detail",
+      "totalLoans": "Total loans",
+      "totalPayments": "Total payments",
+      "saldo": "GLOBAL balance"
     },
     "rates": {
       "title": "Rate tables",

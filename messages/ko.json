@@ -3184,7 +3184,14 @@
       "deleteConfirm": "이 초안 정산을 삭제하시겠습니까? 예약은 다시 정산 가능 상태가 됩니다.",
       "deleted": "정산이 삭제되었습니다",
       "view": "보기",
-      "empty": "해당 필터의 정산이 없습니다"
+      "empty": "해당 필터의 정산이 없습니다",
+      "colSpecialist": "전문가",
+      "colPeriod": "기간",
+      "colServices": "서비스 금액",
+      "colPct": "수수료율",
+      "colCommission": "수수료",
+      "colDeductions": "공제",
+      "colNet": "지급 총액"
     },
     "loans": {
       "title": "대출",
@@ -3228,7 +3235,10 @@
       "paymentAdded": "납부가 등록되었습니다",
       "paymentDelete": "납부 제거",
       "paymentDeleteBlocked": "이 납부는 지급된 정산에 적용되어 삭제할 수 없습니다",
-      "selectSpecialist": "상세를 보려면 전문가를 선택하세요"
+      "selectSpecialist": "상세를 보려면 전문가를 선택하세요",
+      "totalLoans": "대출 합계",
+      "totalPayments": "납부 합계",
+      "saldo": "전체 잔액"
     },
     "rates": {
       "title": "요율표",
