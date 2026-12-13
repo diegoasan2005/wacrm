@@ -5,7 +5,7 @@
 // (owner-approved selection):
 //   Citas de hoy (+ desglose) · Próximos 7 días · NO LLEGA 30d ·
 //   Cancelaciones 30d · Clientes con próxima cita · Hoy por miembro ·
-//   Carga por miembro (7d) · Top 3 servicios (30d)
+//   Carga por miembro (7d)
 // ============================================================
 
 import { useCallback, useEffect, useState } from "react";
@@ -149,7 +149,7 @@ export function AgendaMetrics() {
       </div>
 
       {/* Breakdown cards */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ListCard
           title={t("perMemberTodayTitle", { count: dayCount })}
           emptyText={t("noData")}
@@ -168,14 +168,6 @@ export function AgendaMetrics() {
           rows={(metrics.memberLoad7 ?? []).map((m) => ({
             label: m.name,
             value: t("appointmentsCount", { count: m.count }),
-          }))}
-        />
-        <ListCard
-          title={t("topServicesTitle")}
-          emptyText={t("noData")}
-          rows={(metrics.topServices ?? []).map((s, i) => ({
-            label: `${i + 1}. ${s.name}`,
-            value: t("appointmentsCount", { count: s.count }),
           }))}
         />
       </div>
