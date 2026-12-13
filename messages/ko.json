@@ -3191,7 +3191,8 @@
       "colPct": "수수료율",
       "colCommission": "수수료",
       "colDeductions": "공제",
-      "colNet": "지급 총액"
+      "colNet": "지급 총액",
+      "refresh": "새로고침"
     },
     "loans": {
       "title": "대출",

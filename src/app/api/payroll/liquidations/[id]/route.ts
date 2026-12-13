@@ -7,6 +7,7 @@ import {
   getAccountTimezone,
   getRangeAppointments,
   isPayrollAdmin,
+  syncDraftPeriodLines,
 } from "@/lib/payroll/api";
 import { utcToDateKey } from "@/lib/appointments/time";
 
@@ -63,6 +64,24 @@ export async function GET(
     }
     const p = period as PeriodRow;
     const tz = await getAccountTimezone(ctx.supabase, ctx.accountId);
+
+    // Borrador "abierto": incorporar las citas nuevas del rango que
+    // ocurrieron después de crear la liquidación (dueño: se sigue
+    // trabajando y el servicio entra al borrador hasta finalizarlo).
+    if (p.status === "DRAFT") {
+      try {
+        await syncDraftPeriodLines(
+          ctx.supabase,
+          ctx.accountId,
+          { id: p.id, assigned_user_id: p.assigned_user_id, date_from: p.date_from, date_to: p.date_to },
+          tz,
+          new Date(),
+        );
+      } catch (syncError) {
+        // No-fatal: el detalle se muestra con las líneas existentes.
+        console.error("[GET /api/payroll/liquidations/:id] sync error:", syncError);
+      }
+    }
 
     const [linesRes, dedRes, profilesRes] = await Promise.all([
       ctx.supabase

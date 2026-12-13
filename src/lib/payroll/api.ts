@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { FALLBACK_TIMEZONE } from "@/lib/appointments/constants";
-import { addDaysToKey, wallTimeToUtc } from "@/lib/appointments/time";
+import { addDaysToKey, utcToDateKey, wallTimeToUtc } from "@/lib/appointments/time";
 import { hasMinRole, type AccountRole } from "@/lib/auth/roles";
 
 // ============================================================
@@ -165,4 +165,53 @@ export async function resolveRates(
 
 export function errorResponse(message: string, status = 400) {
   return Response.json({ error: message }, { status });
+}
+
+/**
+ * Sincroniza un período en BORRADOR: incorpora como líneas las citas
+ * de su rango que aún no estén liquidadas (las que ocurrieron después
+ * de crear la liquidación — el borrador queda "abierto" hasta
+ * finalizarlo). Devuelve cuántas líneas agregó. Tolera la carrera
+ * 23505 (otra liquidación las liquido primero).
+ */
+export async function syncDraftPeriodLines(
+  supabase: SupabaseClient,
+  accountId: string,
+  period: { id: string; assigned_user_id: string; date_from: string; date_to: string },
+  tz: string,
+  now: Date,
+): Promise<number> {
+  const { counted } = await getRangeAppointments(
+    supabase,
+    accountId,
+    period.assigned_user_id,
+    period.date_from,
+    period.date_to,
+    tz,
+    now,
+  );
+  const { linedIds } = await getLinedAppointments(supabase, accountId);
+  const missing = counted.filter((a) => !linedIds.has(a.id));
+  if (missing.length === 0) return 0;
+  const rates = await resolveRates(
+    supabase,
+    accountId,
+    period.assigned_user_id,
+    missing.map((a) => a.service_id).filter(Boolean) as string[],
+  );
+  const payload = missing.map((a) => ({
+    account_id: accountId,
+    period_id: period.id,
+    line_type: "APPOINTMENT",
+    appointment_id: a.id,
+    line_date: utcToDateKey(a.starts_at, tz),
+    starts_at: a.starts_at,
+    client_name: a.client_name,
+    description: a.service_name ?? "",
+    tariff_value: rates.get(a.service_id ?? "") ?? 0,
+    value: rates.get(a.service_id ?? "") ?? 0,
+  }));
+  const { error } = await supabase.from("payroll_period_lines").insert(payload);
+  if (error && error.code !== "23505") throw error;
+  return payload.length;
 }

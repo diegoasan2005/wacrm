@@ -3191,7 +3191,8 @@
         "colPct": "% Com.",
         "colCommission": "Comisión",
         "colDeductions": "Deducciones",
-        "colNet": "Total a pagar"
+        "colNet": "Total a pagar",
+        "refresh": "Refrescar"
       },
       "loans": {
         "title": "Préstamos",

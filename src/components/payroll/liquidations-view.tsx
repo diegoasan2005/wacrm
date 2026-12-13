@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, RefreshCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -518,6 +518,15 @@ export function LiquidationsView() {
                 {!canManage ? <span className="text-xs text-muted-foreground">{t('agentOwn')}</span> : null}
               </div>
               <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void openDetail(detail.period.id)}
+                  disabled={detailLoading}
+                  title={t('refresh')}
+                >
+                  <RefreshCcw className={cn('mr-1 size-4', detailLoading && 'animate-spin')} /> {t('refresh')}
+                </Button>
                 {canManage && detail.period.status === 'DRAFT' ? (
                   <>
                     <Button variant="outline" size="sm" onClick={() => void deletePeriod(detail.period.id)}>
