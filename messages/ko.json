@@ -3136,7 +3136,7 @@
       "pctLabel": "수수료율(%)",
       "agendaSection": "일정 예약",
       "autoTag": "자동",
-      "agendaNote": "지급 대상: CONFIRMADA · LLEGA TARDE · FINALIZADA. 지난 PENDING은 관리용으로만 표시되며 값을 더하지 않습니다 — 담당자가 일정에서 확정해야 합니다. 각 예약의 값은 정산별로 수정 가능 (추가 요금 또는 할인); 원래 요율이 참조로 남고 조정은 이 정산에만 적용됩니다.",
+      "agendaNote": "지급 대상: CONFIRMADA · LLEGA TARDE. 지난 PENDING은 관리용으로만 표시되며 값을 더하지 않습니다 — 담당자가 일정에서 확정해야 합니다. 각 예약의 값은 정산별로 수정 가능 (추가 요금 또는 할인); 원래 요율이 참조로 남고 조정은 이 정산에만 적용됩니다.",
       "colDate": "날짜",
       "colClient": "고객",
       "colService": "서비스",

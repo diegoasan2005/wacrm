@@ -266,6 +266,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ id: period.id });
   } catch (err) {
+    // Superficiar el error real (enum inválido, tabla faltante, etc.)
+    // en vez del genérico "Error interno del servidor".
+    if (err && typeof err === "object" && "message" in err) {
+      console.error("[POST /api/payroll/liquidations] error:", err);
+      return errorResponse(String((err as { message: unknown }).message), 500);
+    }
     return toErrorResponse(err);
   }
 }

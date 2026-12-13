@@ -43,8 +43,13 @@ export function rangeBounds(
   };
 }
 
-/** Estados de cita que SÍ liquidan (todas pasaron por CONFIRMADA). */
-export const PAYABLE_STATUSES = ["CONFIRMADA", "LLEGA TARDE", "FINALIZADA"];
+/**
+ * Estados de cita que SÍ liquidan. OJO: el enum real de producción
+ * NO tiene FINALIZADA (solo PENDIENTE, CONFIRMADA, LLEGA TARDE,
+ * NO LLEGA, CANCELADA) — incluirla en un .in() revienta la consulta
+ * con 22P02 y tumba la creación de liquidaciones.
+ */
+export const PAYABLE_STATUSES = ["CONFIRMADA", "LLEGA TARDE"];
 
 export interface PayrollRangeAppointment {
   id: string;

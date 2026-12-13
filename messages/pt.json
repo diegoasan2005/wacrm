@@ -3136,7 +3136,7 @@
       "pctLabel": "% de comissão",
       "agendaSection": "Atendimentos da agenda",
       "autoTag": "automático",
-      "agendaNote": "Contam para pagamento: CONFIRMADA · CHEGOU TARDE · FINALIZADA. A PENDENTE passada aparece como controle e não soma valor — a responsável deve confirmá-la na Agenda. O valor de cada atendimento é editável por liquidação (cobrança extra ou desconto); a tarifa original fica como referência e o ajuste afeta só esta liquidação.",
+      "agendaNote": ", A PENDENTE passada aparece como controle e não soma valor — a responsável deve confirmá-la na Agenda. O valor de cada atendimento é editável por liquidação (cobrança extra ou desconto); a tarifa original fica como referência e o ajuste afeta só esta liquidação.",
       "colDate": "Data",
       "colClient": "Cliente",
       "colService": "Serviço",
