@@ -4,22 +4,21 @@
 // AgendaMetrics — dashboard cards for the Services/Agenda modules
 // (owner-approved selection):
 //   Citas de hoy (+ desglose) · Próximos 7 días · NO LLEGA 30d ·
-//   Cancelaciones 30d · Clientes con próxima cita · Hoy por miembro ·
-//   Carga por miembro (7d)
+//   Cancelaciones 30d · Hoy por miembro · Carga por miembro (7d)
+//
+// Presentational: the dashboard PAGE owns the /api/appointments/
+// metrics fetch and passes the payload down — it also renders the
+// "Clientes con próxima cita" card in the top stats row from the
+// same response, so the endpoint is hit exactly once.
 // ============================================================
-
-import { useCallback, useEffect, useState } from "react";
-import { CalendarCheck, CalendarDays, Users, AlertTriangle, Ban } from "lucide-react";
-import { useTranslations } from "next-intl";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { SkeletonCard } from "@/components/dashboard/skeleton";
-import { useAuth } from "@/hooks/use-auth";
-import { utcToDateKey } from "@/lib/appointments/time";
-import { FALLBACK_TIMEZONE } from "@/lib/appointments/constants";
+import { AlertTriangle, Ban, CalendarCheck, CalendarDays } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-interface Metrics {
+export interface AgendaMetricsData {
   today: { total: number; PENDIENTE: number; CONFIRMADA: number; "LLEGA TARDE": number };
   memberToday: {
     userId: string;
@@ -38,7 +37,7 @@ interface Metrics {
   topServices: { name: string; count: number }[];
 }
 
-/** Small list-style card used for per-member / top-3 breakdowns. */
+/** Small list-style card used for per-member breakdowns. */
 function ListCard({
   title,
   rows,
@@ -74,36 +73,14 @@ function ListCard({
   );
 }
 
-export function AgendaMetrics() {
+export function AgendaMetrics({
+  metrics,
+  loading,
+}: {
+  metrics: AgendaMetricsData | null;
+  loading: boolean;
+}) {
   const t = useTranslations("Dashboard.agenda");
-  const { accountTimezone } = useAuth();
-  const timezone = accountTimezone || FALLBACK_TIMEZONE;
-
-  const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/appointments/metrics", { cache: "no-store" });
-      const payload = (await res.json().catch(() => ({}))) as {
-        error?: string;
-      } & Partial<Metrics>;
-      if (!res.ok) {
-        setMetrics(null);
-        return;
-      }
-      setMetrics(payload as Metrics);
-    } catch {
-      setMetrics(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   if (loading || !metrics) {
     return (
@@ -169,22 +146,6 @@ export function AgendaMetrics() {
             label: m.name,
             value: t("appointmentsCount", { count: m.count }),
           }))}
-        />
-      </div>
-
-      {/* Clients with a future booking */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title={t("clientsWithNextTitle")}
-          value={metrics.clientsWithNext.toLocaleString()}
-          icon={Users}
-          subtitle={
-            metrics.furthestNext
-              ? t("furthest", {
-                  date: utcToDateKey(metrics.furthestNext, timezone),
-                })
-              : undefined
-          }
         />
       </div>
     </div>

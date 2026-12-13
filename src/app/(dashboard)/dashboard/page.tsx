@@ -12,6 +12,7 @@ import {
   MessageSquare,
   UserPlus,
   Send,
+  Users,
 } from 'lucide-react'
 
 import {
@@ -28,6 +29,9 @@ import type {
   PipelineDonutData,
   ResponseTimeSummary,
 } from '@/lib/dashboard/types'
+import type { AgendaMetricsData } from '@/components/dashboard/agenda-metrics'
+import { utcToDateKey } from '@/lib/appointments/time'
+import { FALLBACK_TIMEZONE } from '@/lib/appointments/constants'
 
 import { MetricCard } from '@/components/dashboard/metric-card'
 import { SkeletonCard } from '@/components/dashboard/skeleton'
@@ -43,10 +47,24 @@ type RangeDays = 7 | 30 | 90
 
 export default function DashboardPage() {
   const t = useTranslations('Dashboard.page')
+  const tAgenda = useTranslations('Dashboard.agenda')
   const router = useRouter()
-  const { defaultCurrency, roleNavConfig, accountRole, loading } = useAuth()
+  const {
+    defaultCurrency,
+    roleNavConfig,
+    accountRole,
+    loading,
+    accountTimezone,
+  } = useAuth()
+  const timezone = accountTimezone || FALLBACK_TIMEZONE
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null)
   const [metricsLoading, setMetricsLoading] = useState(true)
+
+  // Agenda/service metrics — fetched once here and shared between the
+  // 4th top card ("Clientes con próxima cita") and <AgendaMetrics>.
+  const [agendaMetricsData, setAgendaMetricsData] =
+    useState<AgendaMetricsData | null>(null)
+  const [agendaLoading, setAgendaLoading] = useState(true)
 
   // Migration 055 — members whose dashboard option is hidden land on
   // the first option their role CAN see (after the auth context
@@ -111,6 +129,12 @@ export default function DashboardPage() {
       .then((a) => setActivity(a))
       .catch((err) => console.error('[dashboard] activity failed:', err))
       .finally(() => setActivityLoading(false))
+
+    void fetch('/api/appointments/metrics', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setAgendaMetricsData((d ?? null) as AgendaMetricsData | null))
+      .catch((err) => console.error('[dashboard] agenda metrics failed:', err))
+      .finally(() => setAgendaLoading(false))
   }, [])
 
   useEffect(() => {
@@ -192,12 +216,28 @@ export default function DashboardPage() {
                 ),
               }}
             />
+            {agendaLoading || !agendaMetricsData ? (
+              <SkeletonCard />
+            ) : (
+              <MetricCard
+                title={tAgenda('clientsWithNextTitle')}
+                value={agendaMetricsData.clientsWithNext.toLocaleString()}
+                icon={Users}
+                subtitle={
+                  agendaMetricsData.furthestNext
+                    ? tAgenda('furthest', {
+                        date: utcToDateKey(agendaMetricsData.furthestNext, timezone),
+                      })
+                    : undefined
+                }
+              />
+            )}
           </>
         )}
       </div>
 
       {/* Agenda / Services metrics (replaces the open-deals card) */}
-      <AgendaMetrics />
+      <AgendaMetrics metrics={agendaMetricsData} loading={agendaLoading} />
 
       {/* Charts row */}
       {/* items-stretch (the grid default) stretches the two columns to
