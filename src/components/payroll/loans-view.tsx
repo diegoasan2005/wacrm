@@ -550,6 +550,16 @@ export function LoansView() {
                     )}
                   </tbody>
                 </table>
+                <TablePager
+                  page={payPageSafe}
+                  pages={payPages}
+                  pageSize={payPageSize}
+                  onPageChange={setPayPage}
+                  onPageSizeChange={(v) => {
+                    setPayPageSize(v);
+                    setPayPage(1);
+                  }}
+                />
                 {canManage && loanTab === 'active' ? (
                   <>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -588,16 +598,6 @@ export function LoansView() {
                     <p className="mt-1 text-xs text-muted-foreground">{t('loanConceptNote')}</p>
                   </>
                 ) : null}
-                <TablePager
-                  page={payPageSafe}
-                  pages={payPages}
-                  pageSize={payPageSize}
-                  onPageChange={setPayPage}
-                  onPageSizeChange={(v) => {
-                    setPayPageSize(v);
-                    setPayPage(1);
-                  }}
-                />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
