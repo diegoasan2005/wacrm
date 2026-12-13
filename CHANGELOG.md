@@ -81,12 +81,16 @@ mailboxes).
   (drops both tables and the toggle column — destructive by design;
   the feature remains in git history if ever needed again).
 
-- **Agenda Historial: "Próxima cita" filter + counter.** A new combo
-  lists contacts WITH a next appointment, WITHOUT one, or both
-  (default). Beside the "X de Y contactos" counter the table now
-  also shows "N con próxima cita" — a universe-level count that
-  stays stable regardless of the active filters. The API accepts a
-  `next=with|without` param and returns `with_next`.
+- **Agenda Historial: "Próxima cita" filter + counter + "Especialista"
+  filter.** A new combo lists contacts WITH a next appointment,
+  WITHOUT one, or both (default). Beside the "X de Y contactos"
+  counter the table now also shows "N con próxima cita" — a
+  universe-level count that stays stable regardless of the active
+  filters. The API accepts a `next=with|without` param and returns
+  `with_next`. The "Especialista" combo filters the table by one
+  member — a row matches when its last visit OR its upcoming
+  appointment belongs to that specialist ("Todos los especialistas"
+  by default).
 
 - **Bank-transactions: new "Transacciones Detalle" nav option; the
   original "Transacciones" option is now a today-only view.** The
@@ -96,13 +100,6 @@ mailboxes).
   The new option renders the same dashboard with all 17 filters and
   historical ranges unlocked. Both share the `view-transactions`
   permission and are per-role hideable as any nav option.
-
-- **Agenda Historial: "Próxima cita" filter + counter.** A new combo
-  lists contacts WITH a next appointment, WITHOUT one, or both
-  (default). Beside the "X de Y contactos" counter the table now
-  also shows "N con próxima cita" — a universe-level count that
-  stays stable regardless of the active filters. The API accepts a
-  `next=with|without` param and returns `with_next`.
 
 ### Fixed
 
