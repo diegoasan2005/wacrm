@@ -429,11 +429,11 @@ export function LoansView() {
                     ) : (
                       loansForTab.map((l) => (
                         <tr key={l.id} className={cn('border-b last:border-b-0', !l.active && 'opacity-60')}>
-                          <td className="px-2 py-1.5 text-[11px] text-foreground">{fechaFull(l.loan_date)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">{fechaFull(l.loan_date)}</td>
                           <td className={cn('px-2 py-1.5 text-foreground', !l.active && 'line-through')}>{l.description || '—'}</td>
-                          <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{fmt(l.value)}</td>
-                          <td className="px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(l.paid)}</td>
-                          <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(l.saldo)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground">{fmt(l.value)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(l.paid)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(l.saldo)}</td>
                           {canManage ? (
                             <td className="px-2 py-1.5 text-right">
                               {l.active ? (
@@ -474,8 +474,8 @@ export function LoansView() {
                     ) : (
                       paymentsForTab.map((p) => (
                         <tr key={p.id} className={cn('border-b last:border-b-0', !p.active && 'opacity-60')}>
-                          <td className="px-2 py-1.5 text-[11px] text-foreground">{fechaFull(p.payment_date)}</td>
-                          <td className="px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(p.value)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">{fechaFull(p.payment_date)}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(p.value)}</td>
                           <td className={cn('px-2 py-1.5 text-foreground', !p.active && 'line-through')}>
                             {p.description || '—'}
                             {p.loan_id ? (
