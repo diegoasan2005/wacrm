@@ -365,10 +365,15 @@ export function HistoryView() {
     };
   }, [userId]);
 
+  // last_visit.specialist llega YA resuelto como nombre desde el API
+  // (memberNames.get(...) ?? id crudo). Solo cuando el perfil no
+  // existe llega el id — entonces sí se busca en el roster. Antes se
+  // comparaba el nombre contra user_id, nunca coincidía y TODO nombre
+  // caía al recorte slice(0,8): "Luzdy Jimenez" → "Luzdy Ji".
   const specialistName = useCallback(
-    (userId: string) => {
-      const m = members.find((x) => x.user_id === userId);
-      return m ? memberLabel(m) : userId.slice(0, 8);
+    (specialist: string) => {
+      const m = members.find((x) => x.user_id === specialist);
+      return m ? memberLabel(m) : specialist;
     },
     [members]
   );
@@ -814,12 +819,12 @@ export function HistoryView() {
                   <TableCell>
                     {row.last_visit ? statusChip(row.last_visit.status) : '—'}
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden text-[11px] leading-tight md:table-cell">
-                    {/* Fuente pequeña + ancho tope: los nombres largos
-                        del especialista ocupan hasta dos filas y se
-                        ve más información sin engordar la columna. */}
+                  <TableCell className="text-muted-foreground hidden text-[10px] leading-tight md:table-cell">
+                    {/* Mismo tamaño que el servicio bajo Última visita;
+                        ancho tope: los nombres largos ocupan hasta dos
+                        filas sin engordar la columna. */}
                     {row.last_visit ? (
-                      <span className="block max-w-24 break-words">
+                      <span className="block max-w-28 break-words">
                         {specialistName(row.last_visit.specialist)}
                       </span>
                     ) : (
