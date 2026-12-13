@@ -56,7 +56,7 @@ export async function GET(request: Request) {
     ): T => {
       if (!from || !to) return query;
       if (dateType === "txn_date") return query.gte("txn_date", from).lte("txn_date", to);
-      return query.gte(dateType, `${from}T00:00:00Z`).lte(dateType, `${to}T23:59:59Z`);
+      return query.gte(dateType, `${from}T05:00:00Z`).lte(dateType, `${to}T04:59:59.999Z`);
     };
 
     let countQuery = applyDate(

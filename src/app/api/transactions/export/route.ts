@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     const to = p.get("to");
     if (from && to) {
       if (dateColumn === "txn_date") query = query.gte("txn_date", from).lte("txn_date", to);
-      else query = query.gte(dateColumn, `${from}T00:00:00Z`).lte(dateColumn, `${to}T23:59:59Z`);
+      else query = query.gte(dateColumn, `${from}T05:00:00Z`).lte(dateColumn, `${to}T04:59:59.999Z`);
     }
     for (const [column, value] of [
       ["bank_id", p.get("bank_id")],
