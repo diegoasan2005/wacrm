@@ -390,14 +390,15 @@ export function AgendaView() {
     // this exact removes the page-level scrollbar — the ONLY scroll
     // on this screen is the calendar's own.
     <div className="flex h-[calc(100dvh-6.5rem)] flex-col gap-3">
-      {/* Header: title | filters | date navigation + view + new */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {/* Header — filas fijas: 1) título · 2) filtros (nunca se
+          mueven de posición al filtrar/cargar) · 3) acciones. */}
+      <div className="flex flex-col items-stretch gap-2">
         <div className="shrink-0">
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="text-sm capitalize text-muted-foreground">{rangeLabel}</p>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {accountRole && canViewAllAgendas(accountRole) && (
             <Popover>
               <PopoverTrigger
@@ -542,7 +543,7 @@ export function AgendaView() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {/* Date navigation */}
           <div className="flex items-center gap-1">
             <Button
