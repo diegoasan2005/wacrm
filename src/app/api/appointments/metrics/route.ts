@@ -5,7 +5,8 @@
 //   - Citas de hoy (total + per-status breakdown, per member too)
 //   - Próximos 7 días
 //   - Carga por miembro (próximos 7 días)
-//   - Clientes con próxima cita (+ la más lejana)
+//   - Clientes con próxima cita (+ la más lejana) — counts contacts
+//     with a future PENDIENTE appointment (owner rule)
 //   - NO LLEGA (30 días)
 //   - Cancelaciones (30 días)
 //   - Top 3 servicios (30 días)
@@ -190,9 +191,13 @@ export async function GET() {
         }
       }
 
+      // "Clientes con próxima cita" = future appointment still
+      // PENDIENTE (owner decision 2026-12-14, aligned with Agenda
+      // Historial's "N con próxima cita"); includes brand-new
+      // clients whose only booking is their first, upcoming one.
       if (
         new Date(a.starts_at) > now &&
-        BLOCKING.includes(a.status)
+        a.status === "PENDIENTE"
       ) {
         const furthest = contactsWithNext.get(a.contact_id);
         if (!furthest || new Date(a.starts_at) > new Date(furthest)) {

@@ -5,8 +5,10 @@
 //   - last visit  — most recent appointment that already started,
 //     with its status / service / specialist
 //   - days since  — whole days between that visit and now
-//   - next        — earliest future appointment in a blocking
-//     status (PENDIENTE / CONFIRMADA / LLEGA TARDE)
+//   - next        — earliest future appointment still PENDIENTE
+//     (owner decision 2026-12-14: "próxima cita" = pendiente; this
+//     account confirms on arrival, so future bookings live as
+//     PENDIENTE and CONFIRMADA/LLEGA TARDE are visit-day states)
 //   - last reminder / invitation sent (from appointment_reminder_log)
 //
 // Contacts that never booked any appointment (account-wide set from
@@ -37,8 +39,6 @@ import { localizeAppointmentDbError } from "@/lib/appointments/server-errors";
 import { getT } from "@/lib/i18n/translate";
 
 const t = getT("Api");
-
-const BLOCKING = ["PENDIENTE", "CONFIRMADA", "LLEGA TARDE"];
 
 interface ApptRow {
   id: string;
@@ -241,6 +241,10 @@ export async function GET(request: Request) {
       next: { starts_at: string; service_name: string | null; status: string } | null;
       last_reminder_at: string | null;
       last_invitation_at: string | null;
+      // True only for never-booked "sin visitas" rows — the UI picks
+      // the dedicated invitation template ("tu servicio favorito")
+      // and shows "—" in Próx. Cita for them.
+      no_visits?: boolean;
     }
     const byContact = new Map<string, Rollup>();
 
@@ -275,7 +279,9 @@ export async function GET(request: Request) {
         };
         entry.days_since = Math.floor((now - at) / 86_400_000);
       } else if (
-        BLOCKING.includes(appt.status) &&
+        // "Próxima cita" = future appointment still PENDIENTE — see
+        // header note.
+        appt.status === "PENDIENTE" &&
         (entry.next === null || at < new Date(entry.next.starts_at).getTime())
       ) {
         entry.next = {
@@ -301,13 +307,19 @@ export async function GET(request: Request) {
         next: null,
         last_reminder_at: lastByType.get(c.id)?.reminder ?? null,
         last_invitation_at: lastByType.get(c.id)?.invitation ?? null,
+        no_visits: true,
       }));
 
     // Filters. `total` is the table universe (con visitas + sin
     // citas) before they apply, so the UI can show "Mostrando X de
     // Y contactos".
+    // Universe: contacts with at least one PAST visit, PLUS contacts
+    // whose appointments are ALL in the future (brand-new clients
+    // with their first booking — without the `|| r.next` they used
+    // to vanish from the table entirely), plus the never-booked
+    // "sin visitas" rows.
     let rows = [...byContact.values()]
-      .filter((r) => r.last_visit)
+      .filter((r) => r.last_visit || r.next)
       .concat(noVisitRows);
     const total = rows.length;
     // Universe-level counter for the UI ("N con próxima cita") —
@@ -319,11 +331,16 @@ export async function GET(request: Request) {
       rows = rows.filter((r) => r.last_visit?.service_id === serviceFilter);
     }
     if (noVisitsOnly) {
-      rows = rows.filter((r) => !r.last_visit);
+      // "Sin visitas" keeps its original meaning: contacts that
+      // never booked anything. Clients whose only bookings are in
+      // the future HAVE booked, so they stay out.
+      rows = rows.filter((r) => !r.last_visit && !r.next);
     } else if (Number.isFinite(minDays) && minDays > 0) {
-      // Sin-citas rows are the most stale — every days filter keeps them.
+      // True sin-citas rows are the most stale — every days filter
+      // keeps them. Future-booked clients are the opposite of stale
+      // and have no "days since", so they drop out.
       rows = rows.filter(
-        (r) => !r.last_visit || (r.days_since ?? 0) >= minDays,
+        (r) => (!r.last_visit && !r.next) || (r.days_since ?? 0) >= minDays,
       );
     }
     if (nextFilter === "with") {

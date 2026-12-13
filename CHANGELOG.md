@@ -81,6 +81,13 @@ mailboxes).
   (drops both tables and the toggle column — destructive by design;
   the feature remains in git history if ever needed again).
 
+- **Agenda Historial: "Próxima cita" filter + counter.** A new combo
+  lists contacts WITH a next appointment, WITHOUT one, or both
+  (default). Beside the "X de Y contactos" counter the table now
+  also shows "N con próxima cita" — a universe-level count that
+  stays stable regardless of the active filters. The API accepts a
+  `next=with|without` param and returns `with_next`.
+
 - **Bank-transactions: new "Transacciones Detalle" nav option; the
   original "Transacciones" option is now a today-only view.** The
   original option shows exactly the Colombia-current-day range with
@@ -98,6 +105,23 @@ mailboxes).
   `next=with|without` param and returns `with_next`.
 
 ### Fixed
+
+- **"Próxima cita" now means a future PENDIENTE appointment, and
+  both screens agree.** The Panel's "Clientes con próxima cita" said
+  72 while Agenda Historial's counter said 61: the historial
+  silently dropped brand-new clients whose ONLY bookings are in the
+  future (they had neither a past visit nor the never-booked
+  classification, so they appeared nowhere — invisible rows, no
+  reminder possible). Per the owner's rule, both endpoints now
+  define "próxima cita" as a future appointment still PENDIENTE
+  (this account confirms on arrival, so future bookings live as
+  PENDIENTE), and the historial universe now includes future-only
+  clients as full rows (última visita "—", próxima cita visible,
+  WhatsApp reminder available). "Sin visitas" keeps its meaning
+  (never booked anything), the Panel card includes those new
+  clients as before, and the API now actually sends the
+  `no_visits` flag the UI was already expecting for the
+  "tu servicio favorito" invitation template.
 
 - **Agenda Historial showed "Sin próxima cita" for every contact.**
   The endpoint fetched the 2-year appointment window in one unbounded
