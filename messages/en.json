@@ -3248,7 +3248,12 @@
       "confirmDeactivate": "Deactivate this record? It will stop counting toward the balance and stay in the Inactive tab.",
       "deactivated": "Record deactivated",
       "reactivated": "Record reactivated",
-      "detailSuffix": "Loans and payments"
+      "detailSuffix": "Loans and payments",
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "perPage": "Per page",
+      "all": "All"
     },
     "rates": {
       "title": "Rate tables",

@@ -3248,7 +3248,12 @@
         "confirmDeactivate": "¿Inactivar este registro? Dejará de contar en el saldo y quedará en la pestaña Inactivos.",
         "deactivated": "Registro inactivado",
         "reactivated": "Registro reactivado",
-        "detailSuffix": "Préstamos y abonos"
+        "detailSuffix": "Préstamos y abonos",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {page} de {pages}",
+        "perPage": "Por página",
+        "all": "Todos"
       },
       "rates": {
         "title": "Tarifarios",

@@ -83,6 +83,12 @@ export function LoansView() {
   const [detail, setDetail] = useState<LoanDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [loanTab, setLoanTab] = useState<LoanTab>('active');
+  // Paginación de las tablas del detalle (préstamos: 10/fila por
+  // defecto; abonos: 5 — owner request).
+  const [loanPageSize, setLoanPageSize] = useState<number | 'all'>(10);
+  const [loanPage, setLoanPage] = useState(1);
+  const [payPageSize, setPayPageSize] = useState<number | 'all'>(5);
+  const [payPage, setPayPage] = useState(1);
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
 
   // Formularios (admin)
@@ -254,6 +260,11 @@ export function LoansView() {
     [detail]
   );
 
+  // Cambiar de pestaña o de especialista vuelve a la página 1.
+  useEffect(() => {
+    setLoanPage(1);
+    setPayPage(1);
+  }, [selected, loanTab]);
   // Tab-filtered: Activos (active with balance) · Finalizados (fully
   // paid) · Inactivos (history — does not count toward the balance).
   const detailLoans = detail?.loans ?? [];
@@ -265,6 +276,22 @@ export function LoansView() {
   );
   const paymentsForTab = detailPayments.filter((p) =>
     loanTab === 'inactive' ? !p.active : p.active
+  );
+
+  // Página segura (se acomoda si la lista se acorta) + filas visibles.
+  const loanLimit = loanPageSize === 'all' ? Math.max(1, loansForTab.length) : loanPageSize;
+  const loanPages = Math.max(1, Math.ceil(loansForTab.length / loanLimit));
+  const loanPageSafe = Math.min(loanPage, loanPages);
+  const loansPageRows = loansForTab.slice(
+    (loanPageSafe - 1) * loanLimit,
+    loanPageSafe * loanLimit
+  );
+  const payLimit = payPageSize === 'all' ? Math.max(1, paymentsForTab.length) : payPageSize;
+  const payPages = Math.max(1, Math.ceil(paymentsForTab.length / payLimit));
+  const payPageSafe = Math.min(payPage, payPages);
+  const paymentsPageRows = paymentsForTab.slice(
+    (payPageSafe - 1) * payLimit,
+    payPageSafe * payLimit
   );
 
   // Combo de abonos: SOLO préstamos con saldo pendiente (activos y
@@ -422,12 +449,12 @@ export function LoansView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {loansForTab.length === 0 ? (
+                    {loansPageRows.length === 0 ? (
                       <tr>
                         <td colSpan={canManage ? 6 : 5} className="px-2 py-4 text-center text-xs text-muted-foreground">—</td>
                       </tr>
                     ) : (
-                      loansForTab.map((l) => (
+                      loansPageRows.map((l) => (
                         <tr key={l.id} className={cn('border-b last:border-b-0', !l.active && 'opacity-60')}>
                           <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">{fechaFull(l.loan_date)}</td>
                           <td className={cn('px-2 py-1.5 text-foreground', !l.active && 'line-through')}>{l.description || '—'}</td>
@@ -452,6 +479,16 @@ export function LoansView() {
                     )}
                   </tbody>
                 </table>
+                <TablePager
+                  page={loanPageSafe}
+                  pages={loanPages}
+                  pageSize={loanPageSize}
+                  onPageChange={setLoanPage}
+                  onPageSizeChange={(v) => {
+                    setLoanPageSize(v);
+                    setLoanPage(1);
+                  }}
+                />
               </div>
               <div>
                 <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -467,12 +504,12 @@ export function LoansView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {paymentsForTab.length === 0 ? (
+                    {paymentsPageRows.length === 0 ? (
                       <tr>
                         <td colSpan={canManage ? 4 : 3} className="px-2 py-4 text-center text-xs text-muted-foreground">—</td>
                       </tr>
                     ) : (
-                      paymentsForTab.map((p) => (
+                      paymentsPageRows.map((p) => (
                         <tr key={p.id} className={cn('border-b last:border-b-0', !p.active && 'opacity-60')}>
                           <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">{fechaFull(p.payment_date)}</td>
                           <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(p.value)}</td>
@@ -551,6 +588,16 @@ export function LoansView() {
                     <p className="mt-1 text-xs text-muted-foreground">{t('loanConceptNote')}</p>
                   </>
                 ) : null}
+                <TablePager
+                  page={payPageSafe}
+                  pages={payPages}
+                  pageSize={payPageSize}
+                  onPageChange={setPayPage}
+                  onPageSizeChange={(v) => {
+                    setPayPageSize(v);
+                    setPayPage(1);
+                  }}
+                />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -572,6 +619,68 @@ export function LoansView() {
       ) : !loading ? (
         <p className="text-sm text-muted-foreground">{t('selectSpecialist')}</p>
       ) : null}
+    </div>
+  );
+}
+
+// Paginador compacto para las tablas del detalle (Anterior/Siguiente
+// + tamaño de página 5/10/20/50/100/Todos).
+function TablePager({
+  page,
+  pages,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number;
+  pages: number;
+  pageSize: number | 'all';
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number | 'all') => void;
+}) {
+  const t = useTranslations('Payroll.loans');
+  const sizes: Array<{ value: string; label: string }> = [
+    { value: '5', label: '5' },
+    { value: '10', label: '10' },
+    { value: '20', label: '20' },
+    { value: '50', label: '50' },
+    { value: '100', label: '100' },
+    { value: 'all', label: t('all') },
+  ];
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2">
+        <span>{t('perPage')}</span>
+        <div className="w-24">
+          <Select
+            items={sizes}
+            value={pageSize === 'all' ? 'all' : String(pageSize)}
+            onValueChange={(v) => onPageSizeChange(v === 'all' ? 'all' : Number(v) || 5)}
+          >
+            <SelectTrigger className="h-7 bg-muted text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sizes.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+          {t('prev')}
+        </Button>
+        <span>
+          {t('pageOf', { page, pages })}
+        </span>
+        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
+          {t('next')}
+        </Button>
+      </div>
     </div>
   );
 }

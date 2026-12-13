@@ -3248,7 +3248,12 @@
       "confirmDeactivate": "이 기록을 비활성화하시겠습니까? 잔액에서 제외되고 비활성 탭에 남습니다.",
       "deactivated": "기록이 비활성화되었습니다",
       "reactivated": "기록이 재활성화되었습니다",
-      "detailSuffix": "대출 및 납부"
+      "detailSuffix": "대출 및 납부",
+      "prev": "이전",
+      "next": "다음",
+      "pageOf": "{page} / {pages} 페이지",
+      "perPage": "페이지당",
+      "all": "전체"
     },
     "rates": {
       "title": "요율표",
