@@ -32,10 +32,13 @@ export async function GET() {
     const [loansRes, paymentsRes, profilesRes] = await Promise.all([
       loansQuery,
       paymentsQuery,
+      // Roster: especialistas "Visible en agenda" (NULL = visible) —
+      // así el detalle es alcanzable incluso sin préstamos registrados.
       ctx.supabase
         .from("profiles")
-        .select("user_id, full_name")
+        .select("user_id, full_name, show_in_agenda")
         .eq("account_id", ctx.accountId)
+        .or("show_in_agenda.eq.true,show_in_agenda.is.null")
         .order("full_name", { ascending: true }),
     ]);
     if (loansRes.error || paymentsRes.error || profilesRes.error) {
@@ -59,11 +62,17 @@ export async function GET() {
       paymentsByUser.set(p.assigned_user_id, (paymentsByUser.get(p.assigned_user_id) ?? 0) + (Number(p.value) || 0));
     }
 
-    const userIds = new Set<string>([
-      ...(admin ? [] : [ctx.userId]),
-      ...loansByUser.keys(),
-      ...paymentsByUser.keys(),
-    ]);
+    // Equipo de agenda + cualquiera con actividad histórica (aunque
+    // hoy esté oculto de la agenda, sus préstamos siguen ahí).
+    const userIds = new Set<string>(
+      (profilesRes.data ?? []).map((p) => p.user_id),
+    );
+    for (const l of loansRes.data ?? []) userIds.add(l.assigned_user_id);
+    for (const p of paymentsRes.data ?? []) userIds.add(p.assigned_user_id);
+    if (!admin) {
+      userIds.clear();
+      userIds.add(ctx.userId);
+    }
     const rows = [...userIds]
       .map((user_id) => {
         const loansTotal = loansByUser.get(user_id) ?? 0;

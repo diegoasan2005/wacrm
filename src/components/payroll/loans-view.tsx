@@ -157,7 +157,10 @@ export function LoansView() {
     toast.success(t('loanAdded'));
     setLoanForm({ assigned: '', date: '', value: '', description: '' });
     await loadRows();
-    if (selected) await openDetail(selected);
+    // Abrir el detalle de quien recibió el préstamo — alcanzable
+    // incluso si era su primer préstamo (antes no aparecía en la lista).
+    setSelected(loanForm.assigned);
+    await openDetail(loanForm.assigned);
   }, [loanForm, loadRows, openDetail, selected, t]);
 
   const addPayment = useCallback(async () => {
