@@ -68,7 +68,7 @@ interface LoanDetail {
 
 export function LoansView() {
   const t = useTranslations('Payroll.loans');
-  const { accountRole, userId } = useAuth();
+  const { accountRole, userId, loading: authLoading } = useAuth();
   const canManage = !!accountRole && hasMinRole(accountRole, 'admin');
 
   const [rows, setRows] = useState<LoanSummaryRow[] | null>(null);
@@ -133,8 +133,11 @@ export function LoansView() {
           .map((m) => ({ user_id: m.user_id, name: m.full_name || m.email || m.user_id }))
       )
     );
-    if (!canManage && userId) void openDetail(userId);
-  }, [loadRows, canManage, userId, openDetail]);
+    // Solo AGENTES abren su propio detalle por defecto — y solo cuando
+    // el rol ya cargó (un owner/admin no debe ver su propio detalle
+    // abierto; su lista es la del equipo de agenda).
+    if (!authLoading && accountRole && !canManage && userId) void openDetail(userId);
+  }, [loadRows, canManage, userId, openDetail, authLoading, accountRole]);
 
   const addLoan = useCallback(async () => {
     const value = Number(loanForm.value) || 0;
