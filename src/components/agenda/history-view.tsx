@@ -224,6 +224,9 @@ export function HistoryView() {
   // Total de contactos con historial antes de los filtros — alimenta
   // el contador "Mostrando X de Y contactos".
   const [totalCount, setTotalCount] = useState(0);
+  // Contactos del universo total que ya tienen próxima cita — contador
+  // fijo al lado del total (no reacciona a los filtros).
+  const [withNextCount, setWithNextCount] = useState(0);
   const [services, setServices] = useState<AppointmentService[]>([]);
   const [members, setMembers] = useState<AccountMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -232,6 +235,10 @@ export function HistoryView() {
   const [search, setSearch] = useState('');
   const [serviceFilter, setServiceFilter] = useState('');
   const [minDays, setMinDays] = useState('0');
+  // Filtro por próxima cita: todas / con / sin.
+  const [nextFilter, setNextFilter] = useState<'all' | 'with' | 'without'>(
+    'all'
+  );
 
   // Contact dialog state.
   const [dialogRow, setDialogRow] = useState<HistoryRow | null>(null);
@@ -298,6 +305,8 @@ export function HistoryView() {
       if (serviceFilter) params.set('service', serviceFilter);
       if (minDays === 'sin') params.set('minDays', 'sinvisitas');
       else if (Number(minDays) > 0) params.set('minDays', minDays);
+      if (nextFilter === 'with') params.set('next', 'with');
+      else if (nextFilter === 'without') params.set('next', 'without');
       if (search.trim()) params.set('search', search.trim());
       const res = await fetch(`/api/appointments/history?${params}`, {
         cache: 'no-store',
@@ -305,6 +314,7 @@ export function HistoryView() {
       const payload = (await res.json().catch(() => ({}))) as {
         rows?: HistoryRow[];
         total?: number;
+        with_next?: number;
         error?: string;
       };
       if (!res.ok) {
@@ -313,13 +323,14 @@ export function HistoryView() {
       }
       setRows(payload.rows ?? []);
       setTotalCount(payload.total ?? 0);
+      setWithNextCount(payload.with_next ?? 0);
     } catch (err) {
       console.error('[HistoryView] load error:', err);
       toast.error(t('networkError'));
     } finally {
       setLoading(false);
     }
-  }, [serviceFilter, minDays, search, t]);
+  }, [serviceFilter, minDays, search, nextFilter, t]);
 
   useEffect(() => {
     void loadHistory();
@@ -651,11 +662,37 @@ export function HistoryView() {
             </SelectContent>
           </Select>
         </div>
+        <div className="space-y-1">
+          <Label className="text-muted-foreground text-xs">
+            {t('filters.nextLabel')}
+          </Label>
+          <Select
+            value={nextFilter}
+            onValueChange={(v) => v && setNextFilter(v as 'all' | 'with' | 'without')}
+          >
+            <SelectTrigger className="bg-card border-border w-52">
+              <SelectValue>
+                {nextFilter === 'with'
+                  ? t('filters.withNext')
+                  : nextFilter === 'without'
+                    ? t('filters.withoutNext')
+                    : t('filters.nextAll')}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('filters.nextAll')}</SelectItem>
+              <SelectItem value="with">{t('filters.withNext')}</SelectItem>
+              <SelectItem value="without">{t('filters.withoutNext')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {totalCount > 0 && (
           <p className="text-muted-foreground mb-2 ml-auto text-xs">
             {rows.length === totalCount
               ? t('countAll', { total: totalCount })
               : t('countFiltered', { shown: rows.length, total: totalCount })}
+            {' · '}
+            {t('countWithNext', { count: withNextCount })}
           </p>
         )}
         {loading && (

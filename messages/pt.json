@@ -3107,6 +3107,7 @@
     "empty": "Nenhuma visita corresponde aos filtros",
     "countFiltered": "Mostrando {shown} de {total} contatos",
     "countAll": "{total} contatos",
+    "countWithNext": "{count} com próxima visita",
     "unnamedContact": "Cliente sem nome",
     "noNext": "Sem próxima cita",
     "filters": {
@@ -3115,7 +3116,11 @@
       "minDays": "Mín. dias sem visitar",
       "noMin": "Todos",
       "minDaysValue": "{count}+ dias",
-      "noVisits": "Sem visitas"
+      "noVisits": "Sem visitas",
+      "nextLabel": "Próxima visita",
+      "nextAll": "Com ou sem próxima visita",
+      "withNext": "Com próxima visita",
+      "withoutNext": "Sem próxima visita"
     },
     "table": {
       "identification": "Identificação",

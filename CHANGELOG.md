@@ -90,6 +90,13 @@ mailboxes).
   historical ranges unlocked. Both share the `view-transactions`
   permission and are per-role hideable as any nav option.
 
+- **Agenda Historial: "Próxima cita" filter + counter.** A new combo
+  lists contacts WITH a next appointment, WITHOUT one, or both
+  (default). Beside the "X de Y contactos" counter the table now
+  also shows "N con próxima cita" — a universe-level count that
+  stays stable regardless of the active filters. The API accepts a
+  `next=with|without` param and returns `with_next`.
+
 ### Fixed
 
 - **Agenda Historial showed "Sin próxima cita" for every contact.**

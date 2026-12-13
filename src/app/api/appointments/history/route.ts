@@ -20,6 +20,11 @@
 //   minDays    — only contacts whose last visit is >= N days ago;
 //                "sinvisitas" shows only the never-booked rows
 //   search     — name / identification / phone substring
+//   next       — "with" only contacts that HAVE a next appointment,
+//                "without" only contacts WITHOUT one; default all
+//   → response { rows, total, with_next } where with_next counts
+//     contacts with a next appointment across the WHOLE universe
+//     (before any filter) for the table's counter.
 //
 // RLS scopes every query to the caller's account (agents only see
 // their own appointments, so their rollup covers their contacts).
@@ -70,6 +75,8 @@ export async function GET(request: Request) {
     const noVisitsOnly = minDaysParam === "sinvisitas";
     const minDays = Number(minDaysParam);
     const search = (url.searchParams.get("search") || "").trim().toLowerCase();
+    // "with" / "without" — next-appointment presence filter.
+    const nextFilter = url.searchParams.get("next") || "all";
 
     // Last 2 years of appointments is the rollup universe — enough
     // for "última visita" while keeping the query bounded.
@@ -303,6 +310,11 @@ export async function GET(request: Request) {
       .filter((r) => r.last_visit)
       .concat(noVisitRows);
     const total = rows.length;
+    // Universe-level counter for the UI ("N con próxima cita") —
+    // intentionally computed BEFORE any filter so the number answers
+    // the business question "¿cuántos de mis contactos ya tienen la
+    // próxima cita?" regardless of the active filters.
+    const withNext = rows.filter((r) => r.next !== null).length;
     if (serviceFilter) {
       rows = rows.filter((r) => r.last_visit?.service_id === serviceFilter);
     }
@@ -313,6 +325,11 @@ export async function GET(request: Request) {
       rows = rows.filter(
         (r) => !r.last_visit || (r.days_since ?? 0) >= minDays,
       );
+    }
+    if (nextFilter === "with") {
+      rows = rows.filter((r) => r.next !== null);
+    } else if (nextFilter === "without") {
+      rows = rows.filter((r) => r.next === null);
     }
     if (search) {
       rows = rows.filter(
@@ -326,7 +343,7 @@ export async function GET(request: Request) {
     // Soonest next appointment first, then oldest visit.
     rows.sort((a, b) => (b.last_visit?.starts_at ?? "").localeCompare(a.last_visit?.starts_at ?? ""));
 
-    return NextResponse.json({ rows, total });
+    return NextResponse.json({ rows, total, with_next: withNext });
   } catch (err) {
     return toErrorResponse(err);
   }

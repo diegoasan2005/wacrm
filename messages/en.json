@@ -3107,6 +3107,7 @@
     "empty": "No visits match the filters",
     "countFiltered": "Showing {shown} of {total} contacts",
     "countAll": "{total} contacts",
+    "countWithNext": "{count} with a next appointment",
     "unnamedContact": "Unnamed client",
     "noNext": "No upcoming appointment",
     "filters": {
@@ -3115,7 +3116,11 @@
       "minDays": "Min. days without visiting",
       "noMin": "All",
       "minDaysValue": "{count}+ days",
-      "noVisits": "No visits"
+      "noVisits": "No visits",
+      "nextLabel": "Next appointment",
+      "nextAll": "With or without next appointment",
+      "withNext": "With next appointment",
+      "withoutNext": "Without next appointment"
     },
     "table": {
       "identification": "ID number",
