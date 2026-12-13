@@ -13,6 +13,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { contactSearchParts } from '@/lib/contacts/search';
+import { hasMinRole } from '@/lib/auth/roles';
+import { memberLabel } from '@/lib/account/members';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, UserPlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -68,13 +70,29 @@ function format12h(minutes: number): string {
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${mm} ${period}`;
 }
-import { DEFAULT_DURATIONS } from '@/lib/appointments/constants';
+import { DEFAULT_DURATIONS, FALLBACK_TIMEZONE } from '@/lib/appointments/constants';
 import type {
   Appointment,
   AppointmentService,
   AppointmentStatus,
 } from '@/types/appointments';
 import type { AccountMember } from '@/types';
+
+/** Fecha corta para la pista de última cita ("12 de diciembre 4:00
+ *  p. m.") — mismo estilo que la columna Última visita del historial. */
+function formatLastVisitDate(iso: string, tz: string): string {
+  const d = new Date(new Date(iso).toLocaleString('en-US', { timeZone: tz }));
+  const h24 = d.getHours();
+  const period = h24 < 12 ? 'a. m.' : 'p. m.';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${d.getDate()} de ${d.toLocaleDateString(undefined, { month: 'long' })} ${h12}:${String(d.getMinutes()).padStart(2, '0')} ${period}`;
+}
+
+interface LastVisitInfo {
+  starts_at: string;
+  service_name: string | null;
+  assigned_user_id: string;
+}
 
 export interface DialogPreset {
   dateKey: string;
@@ -166,6 +184,11 @@ export function AppointmentDialog({
   const [selectedContact, setSelectedContact] = useState<ContactHit | null>(
     null
   );
+  // Última cita del cliente seleccionado (SOLO admin+/owner — la
+  // sirve /api/appointments/last-visit con gate de rol; agentes no
+  // la ven porque su agenda es solo su propio usuario).
+  const canViewLastVisit = !!accountRole && hasMinRole(accountRole, 'admin');
+  const [lastVisit, setLastVisit] = useState<LastVisitInfo | null>(null);
   const [creatingContact, setCreatingContact] = useState(false);
   // Registro de celular para un contacto existente que no lo tiene:
   // se ofrece en línea dentro de la tarjeta del contacto.
@@ -322,6 +345,32 @@ export function AppointmentDialog({
     }, 300);
     return () => clearTimeout(timer);
   }, [contactQuery, creatingContact, open]);
+
+  // Última cita del cliente seleccionado — solo se consulta para
+  // admin+/owner (el endpoint también hace gate de rol).
+  const selectedContactId = selectedContact?.id ?? null;
+  useEffect(() => {
+    setLastVisit(null);
+    if (!open || !canViewLastVisit || !selectedContactId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/appointments/last-visit?contact_id=${selectedContactId}`,
+          { cache: 'no-store' }
+        );
+        const payload = (await res.json().catch(() => ({}))) as {
+          lastVisit?: LastVisitInfo | null;
+        };
+        if (!cancelled) setLastVisit(payload.lastVisit ?? null);
+      } catch {
+        if (!cancelled) setLastVisit(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, canViewLastVisit, selectedContactId]);
 
   // Guarda el celular que falta en el contacto existente. Misma
   // normalización que el formulario de contactos: dígitos puros,
@@ -567,6 +616,25 @@ export function AppointmentDialog({
                   <X className="size-4" />
                 </Button>
               </div>
+              {canViewLastVisit && lastVisit ? (
+                <p className="text-muted-foreground mt-1.5 text-[11px]">
+                  {t('lastVisitPrefix')}{' '}
+                  {[
+                    formatLastVisitDate(
+                      lastVisit.starts_at,
+                      accountTimezone || FALLBACK_TIMEZONE
+                    ),
+                    lastVisit.service_name,
+                    memberLabel(
+                      members.find(
+                        (m) => m.user_id === lastVisit.assigned_user_id
+                      )
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              ) : null}
               {noPhoneBlock}
             </>
           ) : creatingContact ? (

@@ -3031,6 +3031,7 @@
       "searchExistingInstead": "기존 고객 검색하기",
       "contactSearchPlaceholder": "이름, 전화번호 또는 신분증으로 검색…",
       "createNewContact": "새 고객 만들기",
+      "lastVisitPrefix": "마지막 예약:",
       "changeContact": "고객 변경",
       "date": "예약 날짜",
       "time": "예약 시간",

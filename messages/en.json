@@ -3031,6 +3031,7 @@
       "searchExistingInstead": "Search an existing client instead",
       "contactSearchPlaceholder": "Search by name, phone or ID…",
       "createNewContact": "Create new client",
+      "lastVisitPrefix": "Last appointment:",
       "changeContact": "Change client",
       "date": "Appointment date",
       "time": "Appointment time",

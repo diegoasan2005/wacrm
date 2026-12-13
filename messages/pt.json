@@ -3031,6 +3031,7 @@
       "searchExistingInstead": "Pesquisar um cliente existente",
       "contactSearchPlaceholder": "Pesquisar por nome, celular ou identificação…",
       "createNewContact": "Criar novo cliente",
+      "lastVisitPrefix": "Última visita:",
       "changeContact": "Trocar cliente",
       "date": "Data do Agendamento",
       "time": "Hora do Agendamento",
