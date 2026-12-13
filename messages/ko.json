@@ -2956,6 +2956,17 @@
     "membersCount": "{count}명"
   },
   "Agenda": {
+    "dayList": {
+      "button": "당일 예약",
+      "title": "당일 예약",
+      "empty": "이 날짜에 예약이 없습니다",
+      "colTime": "시간",
+      "colClient": "고객",
+      "colSpecialist": "전문가",
+      "colService": "서비스",
+      "colStatus": "상태",
+      "open": "열기"
+    },
     "title": "일정",
     "today": "오늘",
     "previous": "이전",
@@ -3023,6 +3034,7 @@
       "status": "상태"
     },
     "dialog": {
+        "outOfHoursConfirm": "이 예약은 밤 10시부터 새벽 5시 사이입니다 — 시간이 맞습니까? AM/PM을 확인하세요.",
       "createTitle": "새 예약",
       "editTitle": "예약 편집",
       "clientSection": "고객 정보",

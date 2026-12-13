@@ -16,13 +16,35 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  List,
   Loader2,
   Plus,
   Upload,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+
+// Helpers para el panel "Citas del día".
+const MESES_ABREV = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+function fechaCompleta(dateKey: string): string {
+  const p = dateKey.split("-");
+  if (p.length !== 3) return dateKey;
+  return `${Number(p[2])} de ${MESES_ABREV[Number(p[1]) - 1]} de ${p[0]}`;
+}
+function fmtHoraCorta(iso: string, tz: string): string {
+  const d = new Date(new Date(iso).toLocaleString("en-US", { timeZone: tz }));
+  const h24 = d.getHours();
+  const period = h24 < 12 ? "a. m." : "p. m.";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(d.getMinutes()).padStart(2, "0")} ${period}`;
+}
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,6 +135,8 @@ export function AgendaView() {
   const [dialogAppointment, setDialogAppointment] = useState<Appointment | null>(null);
   const [dialogPreset, setDialogPreset] = useState<DialogPreset | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  // Panel "Citas del día" — lista completa del día seleccionado.
+  const [dayListOpen, setDayListOpen] = useState(false);
   // Bumped on every open so the dialog REMOUNTS with fresh state —
   // editing always shows the data of the appointment just clicked,
   // never leftovers from a previous open.
@@ -345,6 +369,21 @@ export function AgendaView() {
     return appointments.filter((a) => set.has(a.status));
   }, [appointments, statusFilter]);
 
+  // Panel "Citas del día": TODAS las citas del día seleccionado,
+  // cronológico ascendente — incluye las fuera del horario visible
+  // de la cuadrícula (madrugada) para que ninguna quede invisible.
+  const dayListRows = useMemo(
+    () =>
+      appointments
+        .filter((a) => utcToDateKey(a.starts_at, timezone) === dateKey)
+        .sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    [appointments, dateKey, timezone]
+  );
+  const memberNames = useMemo(
+    () => new Map(members.map((m) => [m.user_id, m.full_name || m.user_id.slice(0, 8)])),
+    [members]
+  );
+
   return (
     // Full-height column sized to the shell: header (3.5rem) +
     // main padding (1.5rem top + 1.5rem bottom) = 6.5rem. Getting
@@ -562,6 +601,20 @@ export function AgendaView() {
             </Button>
           )}
 
+          {/* Citas del día — lista completa del día visible, incluidas
+              las fuera del horario de la cuadrícula. Abrir respeta los
+              permisos del rol (agentes solo las suyas, lectura según
+              rol). */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setDayListOpen(true)}
+            className="border-border text-muted-foreground hover:bg-muted"
+          >
+            <List className="size-4" />
+            {t("dayList.button")}
+          </Button>
+
           {/* New appointment */}
           {canWrite && (
             <Button
@@ -650,6 +703,77 @@ export function AgendaView() {
         members={members}
         onSaved={fetchAppointments}
       />
+
+      {/* Citas del día — lista completa del día seleccionado (incluye
+          fuera de horario). "Abrir" respeta los permisos del rol. */}
+      <Dialog open={dayListOpen} onOpenChange={setDayListOpen}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {t("dayList.title")} — {fechaCompleta(dateKey)}
+            </DialogTitle>
+          </DialogHeader>
+          {dayListRows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("dayList.empty")}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-2 py-1.5 font-medium">{t("dayList.colTime")}</th>
+                  <th className="px-2 py-1.5 font-medium">{t("dayList.colClient")}</th>
+                  <th className="px-2 py-1.5 font-medium">{t("dayList.colSpecialist")}</th>
+                  <th className="px-2 py-1.5 font-medium">{t("dayList.colService")}</th>
+                  <th className="px-2 py-1.5 font-medium">{t("dayList.colStatus")}</th>
+                  <th className="px-2 py-1.5"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {dayListRows.map((a) => {
+                  const meta = STATUS_META[a.status];
+                  const client = [a.contact?.name, a.contact?.last_name]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <tr key={a.id} className="border-b last:border-b-0">
+                      <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">
+                        {fmtHoraCorta(a.starts_at, timezone)}
+                      </td>
+                      <td className="px-2 py-1.5 text-foreground">{client || "—"}</td>
+                      <td className="px-2 py-1.5 text-foreground">
+                        {memberNames.get(a.assigned_user_id) ?? "—"}
+                      </td>
+                      <td className="px-2 py-1.5 text-foreground">{a.service_name ?? "—"}</td>
+                      <td className="px-2 py-1.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                            STATUS_META[a.status].chipClass,
+                            STATUS_META[a.status].textClass
+                          )}
+                        >
+                          {t(`statuses.${meta.labelKey}`)}
+                        </span>
+                      </td>
+                      <td className="px-2 py-1.5 text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setDayListOpen(false);
+                            openEdit(a);
+                          }}
+                        >
+                          {t("dayList.open")}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

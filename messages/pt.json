@@ -2956,6 +2956,17 @@
     "membersCount": "{count} membro(s)"
   },
   "Agenda": {
+    "dayList": {
+      "button": "Atendimentos do dia",
+      "title": "Atendimentos do dia",
+      "empty": "Sem atendimentos neste dia",
+      "colTime": "Hora",
+      "colClient": "Cliente",
+      "colSpecialist": "Especialista",
+      "colService": "Serviço",
+      "colStatus": "Estado",
+      "open": "Abrir"
+    },
     "title": "Agenda",
     "today": "Hoje",
     "previous": "Anterior",
@@ -3023,6 +3034,7 @@
       "status": "Estado"
     },
     "dialog": {
+        "outOfHoursConfirm": "Este atendimento ficou entre as 22 h e as 5 h — tem certeza de que é o horário certo? Confira AM/PM.",
       "createTitle": "Novo agendamento",
       "editTitle": "Editar agendamento",
       "clientSection": "Informações do Cliente",

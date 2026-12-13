@@ -2956,6 +2956,17 @@
     "membersCount": "{count} member(s)"
   },
   "Agenda": {
+    "dayList": {
+      "button": "Day appointments",
+      "title": "Day appointments",
+      "empty": "No appointments this day",
+      "colTime": "Time",
+      "colClient": "Client",
+      "colSpecialist": "Specialist",
+      "colService": "Service",
+      "colStatus": "Status",
+      "open": "Open"
+    },
     "title": "Agenda",
     "today": "Today",
     "previous": "Previous",
@@ -3023,6 +3034,7 @@
       "status": "Status"
     },
     "dialog": {
+        "outOfHoursConfirm": "This appointment falls between 10 p. m. and 5 a. m. — is that really the right time? Check AM/PM.",
       "createTitle": "New appointment",
       "editTitle": "Edit appointment",
       "clientSection": "Client information",

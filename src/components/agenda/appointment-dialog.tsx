@@ -428,6 +428,19 @@ export function AppointmentDialog({
       return;
     }
 
+    // Confirmación fuera de horario: entre 10 p. m. y 5 a. m. casi
+    // siempre es un error AM/PM (owner request 2026-12-14). Solo aplica
+    // cuando la hora CAMBIÓ (editar notas de una cita de madrugada
+    // existente no re-pregunta).
+    const oldMinutes =
+      isEdit && appointment
+        ? utcToMinutes(appointment.starts_at, accountTimezone)
+        : null;
+    const timeChanged = oldMinutes === null || oldMinutes !== timeMinutes;
+    if (timeChanged && (timeMinutes >= 22 * 60 || timeMinutes < 5 * 60)) {
+      if (!window.confirm(t('outOfHoursConfirm'))) return;
+    }
+
     setSaving(true);
     try {
       const startsAt = wallTimeToUtc(dateKey, timeMinutes, accountTimezone);

@@ -2956,6 +2956,17 @@
     "membersCount": "{count} miembro(s)"
   },
   "Agenda": {
+    "dayList": {
+      "button": "Citas del día",
+      "title": "Citas del día",
+      "empty": "Sin citas este día",
+      "colTime": "Hora",
+      "colClient": "Cliente",
+      "colSpecialist": "Especialista",
+      "colService": "Servicio",
+      "colStatus": "Estado",
+      "open": "Abrir"
+    },
     "title": "Agenda",
     "today": "Hoy",
     "previous": "Anterior",
@@ -3023,6 +3034,7 @@
       "status": "Estado"
     },
     "dialog": {
+        "outOfHoursConfirm": "Esta cita quedó entre las 10 p. m. y las 5 a. m. — ¿seguro que es la hora correcta? Revisa AM/PM.",
       "createTitle": "Nueva cita",
       "editTitle": "Editar cita",
       "clientSection": "Información del Cliente",
