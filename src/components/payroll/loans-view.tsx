@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { fetchAccountMembers } from '@/lib/account/members';
 import { hasMinRole } from '@/lib/auth/roles';
+import { MoneyInput } from '@/components/payroll/money-input';
 import { cn } from '@/lib/utils';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -92,8 +93,8 @@ export function LoansView() {
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
 
   // Formularios (admin)
-  const [loanForm, setLoanForm] = useState({ assigned: '', date: '', value: '', description: '' });
-  const [paymentForm, setPaymentForm] = useState({ date: '', value: '', description: '', loan_id: '' });
+  const [loanForm, setLoanForm] = useState({ assigned: '', date: '', value: 0, description: '' });
+  const [paymentForm, setPaymentForm] = useState({ date: '', value: 0, description: '', loan_id: '' });
   // Candados síncronos anti doble-clic + estado visual de guardado.
   const loanSubmittingRef = useRef(false);
   const paymentSubmittingRef = useRef(false);
@@ -158,7 +159,7 @@ export function LoansView() {
   }, [loadRows, canManage, userId, openDetail, authLoading, accountRole]);
 
   const addLoan = useCallback(async () => {
-    const value = Number(loanForm.value) || 0;
+    const value = loanForm.value;
     if (!loanForm.assigned || !loanForm.date || !value) return;
     if (loanSubmittingRef.current) return;
     loanSubmittingRef.current = true;
@@ -180,7 +181,7 @@ export function LoansView() {
         return;
       }
       toast.success(t('loanAdded'));
-      setLoanForm({ assigned: '', date: '', value: '', description: '' });
+      setLoanForm({ assigned: '', date: '', value: 0, description: '' });
       await loadRows();
       // Abrir el detalle de quien recibió el préstamo — alcanzable
       // incluso si era su primer préstamo (antes no aparecía en la lista).
@@ -196,7 +197,7 @@ export function LoansView() {
 
   const addPayment = useCallback(async () => {
     if (!selected) return;
-    const value = Number(paymentForm.value) || 0;
+    const value = paymentForm.value;
     if (!paymentForm.date || !value) return;
     if (paymentSubmittingRef.current) return;
     paymentSubmittingRef.current = true;
@@ -223,7 +224,7 @@ export function LoansView() {
         return;
       }
       toast.success(t('paymentAdded'));
-      setPaymentForm({ date: '', value: '', description: '', loan_id: '' });
+      setPaymentForm({ date: '', value: 0, description: '', loan_id: '' });
       await openDetail(selected);
       await loadRows();
     } catch {
@@ -334,9 +335,9 @@ export function LoansView() {
               </Select>
             </div>
             <Input type="date" className="w-40 bg-muted" value={loanForm.date} onChange={(e) => setLoanForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('loanDate')} />
-            <Input type="number" className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onChange={(e) => setLoanForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('loanValue')} />
+            <MoneyInput className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onValueChange={(v) => setLoanForm((f) => ({ ...f, value: v }))} aria-label={t('loanValue')} />
             <Input className="w-56 bg-muted" placeholder={t('loanDesc')} value={loanForm.description} onChange={(e) => setLoanForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('loanDesc')} />
-            <Button onClick={() => void addLoan()} disabled={savingLoan || !loanForm.assigned || !loanForm.date || !(Number(loanForm.value) > 0)}>
+            <Button onClick={() => void addLoan()} disabled={savingLoan || !loanForm.assigned || !loanForm.date || !(loanForm.value > 0)}>
               {savingLoan ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Plus className="mr-1 size-4" />} {t('loanAdd')}
             </Button>
           </div>
@@ -564,7 +565,7 @@ export function LoansView() {
                   <>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Input type="date" className="w-40 bg-muted" value={paymentForm.date} onChange={(e) => setPaymentForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('paymentDate')} />
-                      <Input type="number" className="w-32 bg-muted" placeholder={t('paymentValue')} value={paymentForm.value} onChange={(e) => setPaymentForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('paymentValue')} />
+                      <MoneyInput className="w-32 bg-muted" placeholder={t('paymentValue')} value={paymentForm.value} onValueChange={(v) => setPaymentForm((f) => ({ ...f, value: v }))} aria-label={t('paymentValue')} />
                       <Input className="w-44 bg-muted" placeholder={t('paymentDesc')} value={paymentForm.description} onChange={(e) => setPaymentForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('paymentDesc')} />
                       <div className="w-56">
                         <Select
@@ -591,7 +592,7 @@ export function LoansView() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <Button onClick={() => void addPayment()} disabled={savingPayment || !paymentForm.date || !(Number(paymentForm.value) > 0)}>
+                      <Button onClick={() => void addPayment()} disabled={savingPayment || !paymentForm.date || !(paymentForm.value > 0)}>
                         {savingPayment ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Plus className="mr-1 size-4" />} {t('paymentAdd')}
                       </Button>
                     </div>

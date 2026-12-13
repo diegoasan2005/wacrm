@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MoneyInput } from '@/components/payroll/money-input';
 import {
   Select,
   SelectContent,
@@ -668,13 +669,11 @@ export function LiquidationsView() {
                             </span>
                           ) : canManage && detail.period.status === 'DRAFT' ? (
                             <span className="inline-flex flex-col items-end">
-                              <Input
-                                type="number"
+                              <MoneyInput
                                 className="h-7 w-28 bg-muted text-right"
                                 value={r.value}
-                                min={0}
-                                onChange={(e) => {
-                                  const v = Math.max(0, Number(e.target.value) || 0);
+                                aria-label={`${t('colValue')} — ${r.client}`}
+                                onValueChange={(v) => {
                                   setDetail((cur) =>
                                     cur
                                       ? {
@@ -1156,20 +1155,19 @@ function ManualLineForm({ onAdd }: { onAdd: (date: string, description: string, 
   const t = useTranslations('Payroll.liq');
   const [date, setDate] = useState('');
   const [desc, setDesc] = useState('');
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(0);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <Input type="date" className="w-40 bg-muted" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('manualDate')} />
       <Input className="w-56 bg-muted" placeholder={t('manualDesc')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={t('manualDesc')} />
-      <Input type="number" className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onChange={(e) => setValue(e.target.value)} aria-label={t('manualValue')} />
+      <MoneyInput className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
       <Button
         variant="outline"
         size="sm"
         onClick={() => {
-          const v = Number(value) || 0;
-          if (!date || !v) return;
-          onAdd(date, desc, v);
-          setDate(''); setDesc(''); setValue('');
+          if (!date || !value) return;
+          onAdd(date, desc, value);
+          setDate(''); setDesc(''); setValue(0);
         }}
       >
         {t('manualAdd')}
@@ -1187,20 +1185,19 @@ function ManualDeductionsForm({
 }) {
   const t = useTranslations('Payroll.liq');
   const [desc, setDesc] = useState('');
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(0);
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2">
         <Input className="w-48 bg-muted" placeholder={t('deductionManualDesc')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={t('deductionManualDesc')} />
-        <Input type="number" className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onChange={(e) => setValue(e.target.value)} aria-label={t('manualValue')} />
+        <MoneyInput className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
         <Button
           variant="outline"
           size="sm"
           onClick={() => {
-            const v = Number(value) || 0;
-            if (!desc || !v) return;
-            onChange([...items, { description: desc, value: v }]);
-            setDesc(''); setValue('');
+            if (!desc || !value) return;
+            onChange([...items, { description: desc, value }]);
+            setDesc(''); setValue(0);
           }}
         >
           {t('deductionManualAdd')}

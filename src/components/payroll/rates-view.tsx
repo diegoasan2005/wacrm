@@ -9,11 +9,12 @@
 // por fila. Solo admin+/owner (la página también bloquea).
 // ============================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { MoneyInput } from '@/components/payroll/money-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -40,7 +41,9 @@ export function RatesView() {
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState('');
-  const [overForm, setOverForm] = useState<Record<string, { user_id: string; value: string }>>({});
+  const [overForm, setOverForm] = useState<Record<string, { user_id: string; value: number }>>({});
+  // Servicios editados sin guardar aún (se guardan al salir del campo).
+  const dirtyRef = useRef(new Set<string>());
 
   const flashSaved = useCallback((msg: string) => {
     setSaved(msg);
@@ -144,7 +147,7 @@ export function RatesView() {
             )
           : cur
       );
-      setOverForm((cur) => ({ ...cur, [services[index].service_id]: { user_id: '', value: '' } }));
+      setOverForm((cur) => ({ ...cur, [services[index].service_id]: { user_id: '', value: 0 } }));
       flashSaved(`— ${services[index].name}`);
     },
     [services, overForm, members, flashSaved]
@@ -230,14 +233,25 @@ export function RatesView() {
                       <td className="px-3 py-2 text-foreground">{s.name}</td>
                       <td className="px-3 py-2 text-right">
                         <span className="inline-flex flex-col items-end">
-                          <Input
-                            type="number"
+                          <MoneyInput
                             className="h-7 w-28 bg-muted text-right"
-                            defaultValue={s.value}
-                            min={0}
-                            onBlur={(e) => {
-                              const v = Math.max(0, Number(e.target.value) || 0);
-                              if (v !== s.value) void onValueChange(i, String(v));
+                            value={s.value}
+                            onValueChange={(v) => {
+                              // Solo actualizar en pantalla; guardar al salir.
+                              dirtyRef.current.add(s.service_id);
+                              setServices((cur) =>
+                                cur
+                                  ? cur.map((x, xi) =>
+                                      xi === i ? { ...x, value: v, configured: v > 0 } : x
+                                    )
+                                  : cur
+                              );
+                            }}
+                            onBlur={() => {
+                              if (dirtyRef.current.has(s.service_id)) {
+                                dirtyRef.current.delete(s.service_id);
+                                void onValueChange(i, String(s.value));
+                              }
                             }}
                             aria-label={`${t('colValue')} — ${s.name}`}
                           />
@@ -272,7 +286,7 @@ export function RatesView() {
                                 items={members.map((m) => ({ value: m.user_id, label: m.name }))}
                                 value={overForm[s.service_id]?.user_id ?? ''}
                                 onValueChange={(v) =>
-                                  setOverForm((cur) => ({ ...cur, [s.service_id]: { user_id: v ?? '', value: cur[s.service_id]?.value ?? '' } }))
+                                  setOverForm((cur) => ({ ...cur, [s.service_id]: { user_id: v ?? '', value: cur[s.service_id]?.value ?? 0 } }))
                                 }
                               >
                                 <SelectTrigger className="h-7 bg-muted text-xs">
@@ -287,20 +301,19 @@ export function RatesView() {
                                 </SelectContent>
                               </Select>
                             </span>
-                            <Input
-                              type="number"
+                            <MoneyInput
                               className="h-7 w-24 bg-muted text-right"
                               placeholder={t('overrideValue')}
-                              value={overForm[s.service_id]?.value ?? ''}
-                              onChange={(e) =>
-                                setOverForm((cur) => ({ ...cur, [s.service_id]: { user_id: cur[s.service_id]?.user_id ?? '', value: e.target.value } }))
+                              value={overForm[s.service_id]?.value ?? 0}
+                              onValueChange={(v) =>
+                                setOverForm((cur) => ({ ...cur, [s.service_id]: { user_id: cur[s.service_id]?.user_id ?? '', value: v } }))
                               }
                               aria-label={t('overrideValue')}
                             />
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={!(Number(overForm[s.service_id]?.value) > 0) || !overForm[s.service_id]?.user_id}
+                              disabled={!(overForm[s.service_id]?.value > 0) || !overForm[s.service_id]?.user_id}
                               onClick={() => void addOverride(i)}
                             >
                               {t('overrideAdd')}
