@@ -208,25 +208,26 @@ export function TransactionsDashboard() {
   }, []);
 
   // Realtime — new movements refresh cards/charts/table silently.
+  // SAFE while working: if the user is typing or has the detail
+  // dialog open, the reload is QUEUED and applied when they finish
+  // (see the deferred-flush effect below) — never mid-edit.
+  const scheduleRefresh = useCallback(() => {
+    const el = document.activeElement;
+    const typing =
+      el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+    if (typing || detailIdRef.current !== null) {
+      pendingRefreshRef.current = true;
+      return;
+    }
+    void load();
+  }, [load]);
+
   useEffect(() => {
     if (!canView) return;
     const supabase = createClient();
     // Event-driven refresh (no polling): coalesce realtime bursts —
     // a sync run fires INSERT + UPDATE on sync_runs plus an UPDATE on
     // the connection — into a single reload ~1.5s later.
-    // SAFE while working: if the user is typing or has the detail
-    // dialog open, the reload is QUEUED and applied when they finish
-    // (see the deferred-flush effects below) — never mid-edit.
-    const scheduleRefresh = () => {
-      const el = document.activeElement;
-      const typing =
-        el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
-      if (typing || detailIdRef.current !== null) {
-        pendingRefreshRef.current = true;
-        return;
-      }
-      void load();
-    };
     const channel = supabase
       .channel("tx-dashboard")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_movements" }, scheduleRefresh)
@@ -238,7 +239,6 @@ export function TransactionsDashboard() {
     return () => {
       void supabase.removeChannel(channel);
       realtimeRef.current = null;
-      if (pendingReload) clearTimeout(pendingReload);
     };
   }, [canView, load, scheduleRefresh]);
 
