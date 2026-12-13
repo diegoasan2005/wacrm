@@ -107,16 +107,24 @@ const emptyFilters = {
   q: "",
 };
 
+// Colombia (America/Bogota, UTC-5 fijo, sin horario de verano): las
+// fechas de los rangos son fechas de CALENDARIO de Colombia, no UTC
+// (el bug: después de las 19:00 Colombia la fecha UTC ya era el día
+// siguiente y "Hoy" dejaba fuera los pagos de la tarde/noche).
+const BOGOTA_OFFSET_MS = 5 * 60 * 60 * 1000;
+const bogotaDate = (d: Date) => new Date(d.getTime() - BOGOTA_OFFSET_MS).toISOString().slice(0, 10);
+const bogotaMidnightMs = (dateStr: string) => Date.parse(`${dateStr}T00:00:00Z`) + BOGOTA_OFFSET_MS;
+
 function monthRange(): { from: string; to: string } {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: iso(from), to: iso(now) };
+  const today = bogotaDate(new Date());
+  const [y, m] = today.split("-").map(Number);
+  const from = `${y}-${String(m).padStart(2, "0")}-01`;
+  return { from, to: today };
 }
 
 function todayRange(): { from: string; to: string } {
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: iso(new Date()), to: iso(new Date()) };
+  const today = bogotaDate(new Date());
+  return { from: today, to: today };
 }
 
 function formatMoney(value: number, currency: string): string {
@@ -296,19 +304,20 @@ export function TransactionsDashboard() {
   };
 
   const quickRange = (days: number | "month" | "prevMonth" | "year") => {
-    const now = new Date();
-    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    // All in Bogota calendar (bogotaDate/bogotaMidnightMs helpers).
+    const today = bogotaDate(new Date());
+    const midnightMs = bogotaMidnightMs;
     if (days === "month") return setFilters({ ...filters, ...monthRange() });
     if (days === "year") {
-      return setFilters({ ...filters, from: `${now.getFullYear()}-01-01`, to: iso(now) });
+      return setFilters({ ...filters, from: `${today.slice(0, 4)}-01-01`, to: today });
     }
     if (days === "prevMonth") {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      return setFilters({ ...filters, from: iso(start), to: iso(end) });
+      const prevLast = bogotaDate(new Date(midnightMs(`${today.slice(0, 7)}-01`) - 86_400_000));
+      const prevFirst = `${prevLast.slice(0, 7)}-01`;
+      return setFilters({ ...filters, from: prevFirst, to: prevLast });
     }
-    const from = new Date(now.getTime() - (days - 1) * 86_400_000);
-    setFilters({ ...filters, from: iso(from), to: iso(now) });
+    const from = new Date(midnightMs(today) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    setFilters({ ...filters, from, to: today });
   };
 
   const exportCsv = () => {
