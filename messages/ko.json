@@ -3198,7 +3198,8 @@
       "filterTo": "까지",
       "quickCurrentMonth": "이번 달",
       "quickPrevMonth": "지난달",
-      "quickClear": "날짜 지우기"
+      "quickClear": "날짜 지우기",
+      "chipPendingNoPay": "PENDING — 미포함"
     },
     "loans": {
       "title": "대출",

@@ -3197,7 +3197,8 @@
       "filterTo": "To",
       "quickCurrentMonth": "Current month",
       "quickPrevMonth": "Previous month",
-      "quickClear": "Clear dates"
+      "quickClear": "Clear dates",
+      "chipPendingNoPay": "PENDING — no pay"
     },
     "loans": {
       "title": "Loans",

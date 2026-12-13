@@ -3193,6 +3193,7 @@
         "colDeductions": "Deducciones",
         "colNet": "Total a pagar",
         "refresh": "Refrescar",
+        "chipPendingNoPay": "PENDIENTE — no suma",
         "filterFrom": "Desde",
         "filterTo": "Hasta",
         "quickCurrentMonth": "Mes actual",

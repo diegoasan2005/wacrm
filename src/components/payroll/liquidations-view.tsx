@@ -305,6 +305,49 @@ export function LiquidationsView() {
     return { servicesTotal, pct, commission, deductionsTotal, net: commission - deductionsTotal };
   }, [detail, deductionSel, manualDeds, pctDraft]);
 
+  // Citas del detalle: líneas que liquidan + PENDIENTE pasadas como
+  // control (badge, sin valor) — ordenadas juntas por fecha/hora.
+  const agendaRows = useMemo(() => {
+    if (!detail) return [] as Array<{
+      key: string;
+      lineId: string | null;
+      lineDate: string;
+      startsAt: string | null;
+      client: string;
+      service: string;
+      value: number;
+      tarifa: number;
+      pending: boolean;
+    }>;
+    const appt = detail.lines
+      .filter((l) => l.line_type === 'APPOINTMENT')
+      .map((l) => ({
+        key: l.id,
+        lineId: l.id,
+        lineDate: l.line_date,
+        startsAt: l.starts_at,
+        client: l.client_name,
+        service: l.description,
+        value: l.value,
+        tarifa: l.tariff_value,
+        pending: false,
+      }));
+    const control = detail.pending_control.map((p) => ({
+      key: `pending-${p.appointment_id}`,
+      lineId: null,
+      lineDate: p.line_date,
+      startsAt: p.starts_at,
+      client: p.client_name,
+      service: p.service_name ?? '',
+      value: 0,
+      tarifa: 0,
+      pending: true,
+    }));
+    return [...appt, ...control].sort((a, b) =>
+      (a.startsAt ?? a.lineDate).localeCompare(b.startsAt ?? b.lineDate)
+    );
+  }, [detail]);
+
   const adjustLine = useCallback(
     async (lineId: string, value: number) => {
       if (!detail) return;
@@ -607,57 +650,62 @@ export function LiquidationsView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {detail.lines
-                      .filter((l) => l.line_type === 'APPOINTMENT')
-                      .map((l) => (
-                        <tr key={l.id} className="border-b last:border-b-0">
-                          <td className="px-3 py-2">
-                            <span className="block text-[11px] text-foreground">{fechaFull(l.line_date)}</span>
-                            {l.starts_at ? <span className="block text-[11px] text-muted-foreground">{fmtTime(l.starts_at, tz)}</span> : null}
-                          </td>
-                          <td className="px-3 py-2 text-foreground">{l.client_name || '—'}</td>
-                          <td className="px-3 py-2 text-[11px] text-foreground">{l.description || '—'}</td>
-                          <td className="px-3 py-2 text-right">
-                            {canManage && detail.period.status === 'DRAFT' ? (
-                              <span className="inline-flex flex-col items-end">
-                                <Input
-                                  type="number"
-                                  className="h-7 w-28 bg-muted text-right"
-                                  value={l.value}
-                                  min={0}
-                                  onChange={(e) => {
-                                    const v = Math.max(0, Number(e.target.value) || 0);
-                                    setDetail((cur) =>
-                                      cur
-                                        ? {
-                                            ...cur,
-                                            lines: cur.lines.map((x) => (x.id === l.id ? { ...x, value: v } : x)),
-                                          }
-                                        : cur
-                                    );
-                                  }}
-                                  onBlur={() => void adjustLine(l.id, l.value)}
-                                />
-                                {l.value !== l.tariff_value ? (
-                                  <span className="mt-0.5 text-[10px] text-muted-foreground">
-                                    {t('valueAjustedNote', { value: fmt(l.tariff_value) })}
-                                  </span>
-                                ) : null}
-                              </span>
-                            ) : (
-                              <span className="inline-flex flex-col items-end">
-                                <span className="font-medium text-foreground">{fmt(l.value)}</span>
-                                {l.value !== l.tariff_value ? (
-                                  <span className="text-[10px] text-muted-foreground">
-                                    {t('valueAjustedNote', { value: fmt(l.tariff_value) })}
-                                  </span>
-                                ) : null}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    {detail.lines.filter((l) => l.line_type === 'APPOINTMENT').length === 0 ? (
+                    {/* Citas liquidadas + PENDIENTE pasadas como control
+                        (badge, sin valor — NO LLEGA y CANCELADA no se
+                        muestran). Ordenadas por fecha/hora juntas. */}
+                    {agendaRows.map((r) => (
+                      <tr key={r.key} className={cn('border-b last:border-b-0', r.pending && 'bg-amber-500/5')}>
+                        <td className="px-3 py-2">
+                          <span className="block text-[11px] text-foreground">{fechaFull(r.lineDate)}</span>
+                          {r.startsAt ? <span className="block text-[11px] text-muted-foreground">{fmtTime(r.startsAt, tz)}</span> : null}
+                        </td>
+                        <td className="px-3 py-2 text-foreground">{r.client || '—'}</td>
+                        <td className="px-3 py-2 text-[11px] text-foreground">{r.service || '—'}</td>
+                        <td className="px-3 py-2 text-right">
+                          {r.pending ? (
+                            <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                              {t('chipPendingNoPay')}
+                            </span>
+                          ) : canManage && detail.period.status === 'DRAFT' ? (
+                            <span className="inline-flex flex-col items-end">
+                              <Input
+                                type="number"
+                                className="h-7 w-28 bg-muted text-right"
+                                value={r.value}
+                                min={0}
+                                onChange={(e) => {
+                                  const v = Math.max(0, Number(e.target.value) || 0);
+                                  setDetail((cur) =>
+                                    cur
+                                      ? {
+                                          ...cur,
+                                          lines: cur.lines.map((x) => (x.id === r.lineId ? { ...x, value: v } : x)),
+                                        }
+                                      : cur
+                                  );
+                                }}
+                                onBlur={() => r.lineId && void adjustLine(r.lineId, r.value)}
+                              />
+                              {r.value !== r.tarifa ? (
+                                <span className="mt-0.5 text-[10px] text-muted-foreground">
+                                  {t('valueAjustedNote', { value: fmt(r.tarifa) })}
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            <span className="inline-flex flex-col items-end">
+                              <span className="font-medium text-foreground">{fmt(r.value)}</span>
+                              {r.value !== r.tarifa ? (
+                                <span className="text-[10px] text-muted-foreground">
+                                  {t('valueAjustedNote', { value: fmt(r.tarifa) })}
+                                </span>
+                              ) : null}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                    {agendaRows.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="px-3 py-6 text-center text-sm text-muted-foreground">
                           {t('coverageNone')}

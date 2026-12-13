@@ -3198,7 +3198,8 @@
       "filterTo": "Até",
       "quickCurrentMonth": "Mês atual",
       "quickPrevMonth": "Mês anterior",
-      "quickClear": "Limpar datas"
+      "quickClear": "Limpar datas",
+      "chipPendingNoPay": "PENDENTE — não soma"
     },
     "loans": {
       "title": "Empréstimos",
