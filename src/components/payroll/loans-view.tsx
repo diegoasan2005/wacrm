@@ -235,6 +235,38 @@ export function LoansView() {
         <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
       </div>
 
+      {canManage ? (
+        <div className="rounded-lg border border-border bg-card p-3">
+          <h2 className="mb-2 text-sm font-medium text-foreground">{t('newLoan')}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-52">
+              <Select
+                items={members.map((m) => ({ value: m.user_id, label: m.name }))}
+                value={loanForm.assigned}
+                onValueChange={(v) => setLoanForm((f) => ({ ...f, assigned: v ?? '' }))}
+              >
+                <SelectTrigger className="bg-muted">
+                  <SelectValue placeholder={t('colSpecialist')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Input type="date" className="w-40 bg-muted" value={loanForm.date} onChange={(e) => setLoanForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('loanDate')} />
+            <Input type="number" className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onChange={(e) => setLoanForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('loanValue')} />
+            <Input className="w-56 bg-muted" placeholder={t('loanDesc')} value={loanForm.description} onChange={(e) => setLoanForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('loanDesc')} />
+            <Button onClick={() => void addLoan()} disabled={!loanForm.assigned || !loanForm.date || !(Number(loanForm.value) > 0)}>
+              <Plus className="mr-1 size-4" /> {t('loanAdd')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {loading ? (
         <Loader2 className="text-muted-foreground mx-auto my-10 size-6 animate-spin" />
       ) : (rows ?? []).length === 0 ? (
@@ -284,38 +316,6 @@ export function LoansView() {
           </table>
         </div>
       )}
-
-      {canManage ? (
-        <div className="rounded-lg border border-border bg-card p-3">
-          <h2 className="mb-2 text-sm font-medium text-foreground">{t('newLoan')}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-52">
-              <Select
-                items={members.map((m) => ({ value: m.user_id, label: m.name }))}
-                value={loanForm.assigned}
-                onValueChange={(v) => setLoanForm((f) => ({ ...f, assigned: v ?? '' }))}
-              >
-                <SelectTrigger className="bg-muted">
-                  <SelectValue placeholder={t('colSpecialist')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {members.map((m) => (
-                    <SelectItem key={m.user_id} value={m.user_id}>
-                      {m.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Input type="date" className="w-40 bg-muted" value={loanForm.date} onChange={(e) => setLoanForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('loanDate')} />
-            <Input type="number" className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onChange={(e) => setLoanForm((f) => ({ ...f, value: e.target.value }))} aria-label={t('loanValue')} />
-            <Input className="w-56 bg-muted" placeholder={t('loanDesc')} value={loanForm.description} onChange={(e) => setLoanForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('loanDesc')} />
-            <Button onClick={() => void addLoan()} disabled={!loanForm.assigned || !loanForm.date || !(Number(loanForm.value) > 0)}>
-              <Plus className="mr-1 size-4" /> {t('loanAdd')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
 
       {detailLoading ? (
         <Loader2 className="text-muted-foreground mx-auto size-6 animate-spin" />
