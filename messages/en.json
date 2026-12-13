@@ -48,6 +48,7 @@
     "services": "Services",
     "agendaHistorial": "Agenda History",
     "transacciones": "Transactions",
+    "transaccionesDetalle": "Transaction Details",
     "configuracionTransacciones": "Transaction settings"
   },
   "Header": {
@@ -2126,6 +2127,7 @@
         "agenda": "Agenda",
         "agendaHistorial": "Agenda History",
         "transacciones": "Transactions",
+        "transaccionesDetalle": "Transaction Details",
         "configuracionTransacciones": "Transaction settings",
         "services": "Services",
         "pipelines": "Pipelines",
@@ -3675,6 +3677,8 @@
   "TxDashboard": {
     "title": "Transactions dashboard",
     "description": "Income detected from bank email notifications.",
+    "detailTitle": "Transaction details",
+    "detailDescription": "Full income history with advanced filters.",
     "noAccess": "You do not have access to the transactions dashboard.",
     "refreshInfo": "Refresh",
     "syncNow": "Sync now",

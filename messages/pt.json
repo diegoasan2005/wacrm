@@ -48,6 +48,7 @@
     "services": "Serviços",
     "agendaHistorial": "Agenda Histórico",
     "transacciones": "Transações",
+    "transaccionesDetalle": "Detalhes de Transações",
     "configuracionTransacciones": "Config. transações"
   },
   "Header": {
@@ -2126,6 +2127,7 @@
         "agenda": "Agenda",
         "agendaHistorial": "Agenda Histórico",
         "transacciones": "Transações",
+        "transaccionesDetalle": "Detalhes de Transações",
         "configuracionTransacciones": "Config. transações",
         "services": "Serviços",
         "pipelines": "Pipelines",
@@ -3675,6 +3677,8 @@
   "TxDashboard": {
     "title": "Dashboard de transações",
     "description": "Receitas detectadas por notificações bancárias.",
+    "detailTitle": "Detalhes de transações",
+    "detailDescription": "Histórico completo de receitas com filtros avançados.",
     "noAccess": "Você não tem acesso ao dashboard de transações.",
     "refreshInfo": "Atualizar",
     "syncNow": "Sincronizar agora",

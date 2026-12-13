@@ -81,6 +81,15 @@ mailboxes).
   (drops both tables and the toggle column — destructive by design;
   the feature remains in git history if ever needed again).
 
+- **Bank-transactions: new "Transacciones Detalle" nav option; the
+  original "Transacciones" option is now a today-only view.** The
+  original option shows exactly the Colombia-current-day range with
+  every filter control hidden (quick ranges and the Análisis filter
+  panel; cards, table, charts, realtime, sync and CSV export stay).
+  The new option renders the same dashboard with all 17 filters and
+  historical ranges unlocked. Both share the `view-transactions`
+  permission and are per-role hideable as any nav option.
+
 Makes the public landing findable on Google and shareable on
 WhatsApp/Instagram.
 

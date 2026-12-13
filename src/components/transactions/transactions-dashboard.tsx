@@ -140,7 +140,10 @@ function firstAmount(record: Record<string, number>): string {
   return entries.map(([cur, v]) => formatMoney(v, cur)).join(" + ");
 }
 
-export function TransactionsDashboard() {
+// variant "today": locked to the Colombia-current-day range with NO
+// filter controls (the /transacciones option). variant "full" keeps
+// every filter (the /transacciones-detalle option).
+export function TransactionsDashboard({ variant = "full" }: { variant?: "today" | "full" }) {
   const t = useTranslations("TxDashboard");
   const tCommon = useTranslations("Tx.common");
   const tMov = useTranslations("Tx.movementTypes");
@@ -346,8 +349,8 @@ export function TransactionsDashboard() {
           (the two-line block wasted vertical space). */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{variant === "today" ? t("title") : t("detailTitle")}</h1>
+          <p className="text-sm text-muted-foreground">{variant === "today" ? t("description") : t("detailDescription")}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
@@ -391,6 +394,7 @@ export function TransactionsDashboard() {
         <TabsContent value="resumen" className="space-y-4">
       {/* Filters (spec §60) */}
       <div className="mt-4 space-y-2 rounded-lg border border-border bg-card p-3">
+        {variant === "full" ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => quickRange(1)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.today")}</button>
           <button type="button" onClick={() => quickRange(2)} className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">{t("ranges.yesterday")}</button>
@@ -409,6 +413,7 @@ export function TransactionsDashboard() {
             {t("clear")}
           </button>
         </div>
+        ) : null}
 
         <p className="text-xs text-muted-foreground">
           {t("showing", { page, total })}
@@ -526,6 +531,7 @@ export function TransactionsDashboard() {
       </div>
         </TabsContent>
         <TabsContent value="analisis" className="space-y-4">
+      {variant === "full" ? (
       <div className="space-y-2 rounded-lg border border-border bg-card p-3">
         <p className="text-xs font-medium text-foreground">{t("filtersTitle")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
@@ -642,6 +648,7 @@ export function TransactionsDashboard() {
           <Input className="bg-muted sm:col-span-2 lg:col-span-4" placeholder={t("search")} value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
         </div>
       </div>
+      ) : null}
 
       {/* Charts (spec §62) */}
       {(dashboard?.charts.by_day.length ?? 0) > 0 || (dashboard?.charts.by_bank.length ?? 0) > 0 ? (

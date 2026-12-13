@@ -92,6 +92,7 @@ export async function middleware(request: NextRequest) {
     '/agenda',
     '/agenda-historial',
     '/transacciones',
+    '/transacciones-detalle',
     '/configuracion-transacciones',
     '/services',
     '/pipelines',

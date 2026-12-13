@@ -48,6 +48,7 @@
     "services": "Servicios",
     "agendaHistorial": "Agenda Historial",
     "transacciones": "Transacciones",
+    "transaccionesDetalle": "Transacciones Detalle",
     "configuracionTransacciones": "Config. transacciones"
   },
   "Header": {
@@ -2126,6 +2127,7 @@
         "agenda": "Agenda",
         "agendaHistorial": "Agenda Historial",
         "transacciones": "Transacciones",
+        "transaccionesDetalle": "Transacciones Detalle",
         "configuracionTransacciones": "Config. transacciones",
         "services": "Servicios",
         "pipelines": "Pipelines",
@@ -3675,6 +3677,8 @@
   "TxDashboard": {
     "title": "Dashboard de transacciones",
     "description": "Ingresos detectados por notificaciones bancarias.",
+    "detailTitle": "Detalle de transacciones",
+    "detailDescription": "Historial completo de ingresos con filtros avanzados.",
     "noAccess": "No tienes acceso al Dashboard de transacciones.",
     "refreshInfo": "Actualizar",
     "syncNow": "Sincronizar ahora",

@@ -25,6 +25,7 @@ export const NAV_KEYS = [
   "agenda",
   "agenda-historial",
   "transacciones",
+  "transacciones-detalle",
   "configuracion-transacciones",
   "services",
   "pipelines",

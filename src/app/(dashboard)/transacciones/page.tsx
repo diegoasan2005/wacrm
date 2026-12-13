@@ -12,5 +12,7 @@ export default function TransaccionesPage() {
   if (!canView) {
     return <EmptyState text={t("noAccess")} />;
   }
-  return <TransactionsDashboard />;
+// Locked to TODAY without filters — the historical/full-filtered view
+// lives in /transacciones-detalle (owner request).
+  return <TransactionsDashboard variant="today" />;
 }

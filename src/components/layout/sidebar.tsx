@@ -22,6 +22,7 @@ import {
   Settings,
   Settings2,
   Shield,
+  TableProperties,
   User,
   UserCog,
   Users,
@@ -105,9 +106,11 @@ const navItems: NavItem[] = [
   { href: "/contacts", labelKey: "contacts", icon: Users },
   { href: "/agenda", labelKey: "agenda", icon: CalendarDays },
   { href: "/agenda-historial", labelKey: "agendaHistorial", icon: History },
-  // Transactions module — two INDEPENDENT options (spec §4): the
-  // dashboard and its configuration are never nested under a parent.
+  // Transactions module — INDEPENDENT options (spec §4): today view,
+  // full-filtered detail view, and its configuration are never nested
+  // under a parent.
   { href: "/transacciones", labelKey: "transacciones", icon: Wallet },
+  { href: "/transacciones-detalle", labelKey: "transaccionesDetalle", icon: TableProperties },
   { href: "/configuracion-transacciones", labelKey: "configuracionTransacciones", icon: Settings2 },
   { href: "/services", labelKey: "services", icon: Briefcase },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
