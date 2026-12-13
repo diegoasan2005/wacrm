@@ -96,7 +96,8 @@ mailboxes).
   original "Transacciones" option is now a today-only view.** The
   original option shows exactly the Colombia-current-day range with
   every filter control hidden (quick ranges and the Análisis filter
-  panel; cards, table, charts, realtime, sync and CSV export stay).
+  panel; cards, table, charts, realtime and sync stay, CSV export
+  is exclusive to the detail view).
   The new option renders the same dashboard with all 17 filters and
   historical ranges unlocked. Both share the `view-transactions`
   permission and are per-role hideable as any nav option.

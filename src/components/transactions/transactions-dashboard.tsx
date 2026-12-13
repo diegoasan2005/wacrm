@@ -364,10 +364,14 @@ export function TransactionsDashboard({ variant = "full" }: { variant?: "today" 
                 {syncing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ArrowDownUp className="mr-1 h-4 w-4" />}
                 {t("syncNow")}
               </Button>
-              <Button variant="outline" onClick={exportCsv}>
-                <Download className="mr-1 h-4 w-4" />
-                {t("export")}
-              </Button>
+              {/* CSV solo en la vista completa (/transacciones-detalle):
+                  la vista de hoy no exporta (owner request). */}
+              {variant === "full" ? (
+                <Button variant="outline" onClick={exportCsv}>
+                  <Download className="mr-1 h-4 w-4" />
+                  {t("export")}
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
