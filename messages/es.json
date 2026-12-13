@@ -3136,7 +3136,7 @@
         "pctLabel": "% de comisión",
         "agendaSection": "Citas de la agenda",
         "autoTag": "automático",
-        "agendaNote": "Cuentan para pago: CONFIRMADA · LLEGA TARDE. La PENDIENTE pasada se muestra como control y no suma valor — la responsable debe confirmarla en la Agenda. El valor de cada cita es editable por liquidación (cobro adicional o descuento); la tarifa original queda como referencia y el ajuste solo afecta esta liquidación.",
+        "agendaNote": "Servicios de la Agenda de esta especialista dentro del período de la liquidación, valorados automáticamente con su tarifario. Si un servicio se cobró diferente, ajusta aquí su valor; los que aún están PENDIENTE solo se muestran como recordatorio y no suman hasta confirmarse en la Agenda.",
         "colDate": "Fecha",
         "colClient": "Cliente",
         "colService": "Servicio",

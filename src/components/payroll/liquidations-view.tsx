@@ -640,7 +640,7 @@ export function LiquidationsView() {
                 </span>
               </h2>
               <p className="mb-2 text-xs text-muted-foreground">{t('agendaNote')}</p>
-              <div className="max-h-96 overflow-y-auto rounded-md border border-border">
+              <div className="rounded-md border border-border">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">

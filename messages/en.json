@@ -3136,7 +3136,7 @@
       "pctLabel": "Commission %",
       "agendaSection": "Agenda appointments",
       "autoTag": "automatic",
-      "agendaNote": "Counted for pay: CONFIRMED · ARRIVED LATE. Past PENDING ones are shown as control and add no value — the specialist must confirm them in the Agenda. Each appointment value is editable per liquidation (extra charge or discount); the original rate stays as reference and the adjustment only affects this liquidation.",
+      "agendaNote": "Services from this specialist's Agenda within the liquidation period, valued automatically from the rate table. If a service was charged differently, adjust its value here; those still PENDING only show as a reminder until confirmed in the Agenda.",
       "colDate": "Date",
       "colClient": "Client",
       "colService": "Service",

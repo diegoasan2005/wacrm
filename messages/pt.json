@@ -3136,7 +3136,7 @@
       "pctLabel": "% de comissão",
       "agendaSection": "Atendimentos da agenda",
       "autoTag": "automático",
-      "agendaNote": ", A PENDENTE passada aparece como controle e não soma valor — a responsável deve confirmá-la na Agenda. O valor de cada atendimento é editável por liquidação (cobrança extra ou desconto); a tarifa original fica como referência e o ajuste afeta só esta liquidação.",
+      "agendaNote": "Serviços da Agenda desta especialista dentro do período da liquidação, valorados automaticamente pelo tarifário. Se um serviço foi cobrado diferente, ajuste aqui o seu valor; os que ainda estão PENDENTES aparecem só como lembrete até serem confirmados na Agenda.",
       "colDate": "Data",
       "colClient": "Cliente",
       "colService": "Serviço",
