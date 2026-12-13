@@ -21,6 +21,7 @@ import {
   RefreshCcw,
   ShieldCheck,
   X,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -69,6 +70,8 @@ interface DashboardData {
   cards: {
     count: number;
     review_count: number;
+    rejected_count: number;
+    rejected: Record<string, number>;
     detected: Record<string, number>;
     verified: Record<string, number>;
     pending_verification: Record<string, number>;
@@ -425,6 +428,8 @@ export function TransactionsDashboard() {
         <Card label={t("cards.pendingReconciliation")} value={firstAmount(dashboard?.cards.pending_reconciliation ?? {})} icon={<Link2 className="h-4 w-4" />} />
         <Card label={t("cards.count")} value={String(dashboard?.cards.count ?? 0)} icon={<CircleDollarSign className="h-4 w-4" />} />
         <Card label={t("cards.review")} value={String(dashboard?.cards.review_count ?? 0)} icon={<Clock3 className="h-4 w-4" />} tone={dashboard?.cards.review_count ? "amber" : undefined} />
+        <Card label={t("cards.rejected")} value={String(dashboard?.cards.rejected_count ?? 0)} icon={<XCircle className="h-4 w-4" />} tone={dashboard?.cards.rejected_count ? "amber" : undefined} />
+        <Card label={t("cards.rejectedAmount")} value={firstAmount(dashboard?.cards.rejected ?? {})} icon={<CircleDollarSign className="h-4 w-4" />} />
         {Object.entries(dashboard?.cards.by_type ?? {}).filter(([, m]) => Object.keys(m).length > 0).slice(0, 3).map(([type, m]) => (
           <Card key={type} label={tMov(type)} value={firstAmount(m)} icon={<CircleDollarSign className="h-4 w-4" />} />
         ))}

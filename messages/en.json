@@ -3753,7 +3753,9 @@
       "conciliated": "Reconciled",
       "pendingReconciliation": "Pending reconciliation",
       "count": "Transactions",
-      "review": "Pending review"
+      "review": "Pending review",
+      "rejected": "Rejected",
+      "rejectedAmount": "Rejected amount"
     },
     "charts": {
       "byDay": "Income by day",

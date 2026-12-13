@@ -3753,7 +3753,9 @@
       "conciliated": "정산됨",
       "pendingReconciliation": "정산 대기",
       "count": "거래 수",
-      "review": "검토 대기"
+      "review": "검토 대기",
+      "rejected": "거부됨",
+      "rejectedAmount": "거부 금액"
     },
     "charts": {
       "byDay": "일별 수입",

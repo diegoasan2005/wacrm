@@ -97,6 +97,7 @@ export async function GET(request: Request) {
     const byType: Record<string, Map<string, number>> = {};
     const conciliated = new Map<string, number>();
     const pendingConciliation = new Map<string, number>();
+    const rejected = new Map<string, number>();
     const byDay = new Map<string, number>();
     const byBank = new Map<string, Map<string, number>>();
     const byAccount = new Map<string, Map<string, number>>();
@@ -104,6 +105,7 @@ export async function GET(request: Request) {
     const byReconciliation = new Map<string, number>();
     let count = 0;
     let reviewCount = 0;
+    let rejectedCount = 0;
 
     for (const r of rows ?? []) {
       const amount = Number(r.amount);
@@ -123,6 +125,10 @@ export async function GET(request: Request) {
         byAccount.set(r.bank_account_id ?? "none", acctMap);
       }
       if (r.verification_status === "VERIFIED") addCents(verified, r.currency, amount);
+      if (isRejected) {
+        addCents(rejected, r.currency, amount);
+        rejectedCount++;
+      }
       if (r.verification_status === "DETECTED" || r.verification_status === "PENDING_VERIFICATION") {
         addCents(pendingVerification, r.currency, amount);
       }
@@ -161,6 +167,8 @@ export async function GET(request: Request) {
       cards: {
         count,
         review_count: reviewCount,
+        rejected_count: rejectedCount,
+        rejected: toAmounts(rejected),
         detected: toAmounts(detected),
         verified: toAmounts(verified),
         pending_verification: toAmounts(pendingVerification),
