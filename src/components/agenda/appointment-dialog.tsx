@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { contactSearchParts } from '@/lib/contacts/search';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, UserPlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -306,7 +307,8 @@ export function AppointmentDialog({
       const supabase = createClient();
       const like = `%${term}%`;
       const digits = term.replace(/\D/g, '');
-      const parts = [`name.ilike.${like}`, `identification.ilike.${like}`];
+      // Multi-word aware — "monica diaz" matches name+last_name.
+      const parts = [...contactSearchParts(term), `identification.ilike.${like}`];
       if (digits.length >= 3) parts.push(`phone.ilike.%${digits}%`);
       const { data } = await supabase
         .from('contacts')

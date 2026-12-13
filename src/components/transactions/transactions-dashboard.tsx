@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { createClient } from "@/lib/supabase/client";
+import { contactSearchParts } from "@/lib/contacts/search";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -778,11 +779,17 @@ function MovementDetailDialog({
     }
     // Direct RLS-scoped query — the same pattern the contacts page uses.
     const supabase = createClient();
-    const needle = `%${q.replace(/[%_]/g, "")}%`;
+    const safe = q.replace(/[%_]/g, "");
     const { data } = await supabase
       .from("contacts")
       .select("id, name, last_name, identification, phone")
-      .or(`name.ilike.${needle},identification.ilike.${needle},phone.ilike.${needle}`)
+      .or(
+        [
+          ...contactSearchParts(safe),
+          `identification.ilike.%${safe}%`,
+          `phone.ilike.%${safe}%`,
+        ].join(",")
+      )
       .limit(25);
     setContacts((data as Array<{ id: string; name: string; last_name: string | null; identification: string | null; phone: string }>) ?? []);
   };

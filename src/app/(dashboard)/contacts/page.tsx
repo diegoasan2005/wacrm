@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { contactSearchParts } from '@/lib/contacts/search';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -194,9 +195,13 @@ export default function ContactsPage() {
         .order('id', { ascending: true });
 
       if (term) {
-        const like = `%${term}%`;
         query = query.or(
-          `name.ilike.${like},last_name.ilike.${like},identification.ilike.${like},phone.ilike.${like},email.ilike.${like}`
+          [
+            ...contactSearchParts(term),
+            `identification.ilike.%${term}%`,
+            `phone.ilike.%${term}%`,
+            `email.ilike.%${term}%`,
+          ].join(",")
         );
       }
 
