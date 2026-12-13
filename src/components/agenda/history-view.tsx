@@ -814,10 +814,17 @@ export function HistoryView() {
                   <TableCell>
                     {row.last_visit ? statusChip(row.last_visit.status) : '—'}
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden text-xs md:table-cell">
-                    {row.last_visit
-                      ? specialistName(row.last_visit.specialist)
-                      : '—'}
+                  <TableCell className="text-muted-foreground hidden text-[11px] leading-tight md:table-cell">
+                    {/* Fuente pequeña + ancho tope: los nombres largos
+                        del especialista ocupan hasta dos filas y se
+                        ve más información sin engordar la columna. */}
+                    {row.last_visit ? (
+                      <span className="block max-w-24 break-words">
+                        {specialistName(row.last_visit.specialist)}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
                   </TableCell>
                   <TableCell>
                     {isContactablePhone(row.phone) ? (
