@@ -12,10 +12,12 @@ const t = getT("Api");
 //      ?date_from&date_to&assigned_user_id?
 //
 // Análisis financiero de servicios (opción "Agenda Detalle"):
-// citas CONFIRMADA/LLEGA TARDE dentro del rango, valoradas con el
-// cobro registrado al confirmar o, en su ausencia, el tarifario.
-// Devuelve filas para el detalle + agregados por especialista y por
-// servicio. Solo admin+/owner.
+// citas CONFIRMADA/LLEGA TARDE dentro del rango, valoradas SOLO con
+// lo asignado — 1) línea de liquidación (el valor que la persona
+// puso), 2) cobro registrado al confirmar, 3) 0. SIN tarifario
+// (owner request 2026-12-14: "no traer información que no
+// corresponde"). Devuelve filas para el detalle + agregados por
+// especialista y por servicio. Solo admin+/owner.
 // ============================================================
 
 export async function GET(request: Request) {
@@ -75,43 +77,32 @@ export async function GET(request: Request) {
       (profilesRes.data ?? []).map((p) => [p.user_id, p.full_name || p.user_id.slice(0, 8)]),
     );
 
-    // Valores: cobro registrado → tarifario (override → general) → 0.
-    const serviceIds = new Set<string>();
-    for (const a of apptsRes.data ?? []) {
-      if (a.service_id) serviceIds.add(a.service_id);
+    // Valores: SOLO los asignados — sin tarifario (owner request
+    // 2026-12-14: "de resto no ponemos datos, lo dejamos en cero").
+    // 1) Línea de liquidación (el valor que la persona asignó al
+    //    generarla), 2) cobro registrado en la cita al confirmar,
+    // 3) 0.
+    const appointmentIds = (apptsRes.data ?? []).map((a) => a.id);
+    const lineValueByAppointment = new Map<string, number>();
+    if (appointmentIds.length > 0) {
+      const { data: lineRows, error: lineError } = await ctx.supabase
+        .from("payroll_period_lines")
+        .select("appointment_id, value")
+        .eq("account_id", ctx.accountId)
+        .in("appointment_id", appointmentIds);
+      if (lineError) {
+        console.error("[GET /api/payroll/service-analysis] lines error:", lineError);
+        return NextResponse.json({ error: lineError.message }, { status: 500 });
+      }
+      for (const l of lineRows ?? []) {
+        if (l.appointment_id) {
+          lineValueByAppointment.set(
+            l.appointment_id,
+            Number(l.value) || 0,
+          );
+        }
+      }
     }
-    const [baseRes, overRes] = await Promise.all([
-      ctx.supabase
-        .from("payroll_rates")
-        .select("service_id, value")
-        .eq("account_id", ctx.accountId),
-      ctx.supabase
-        .from("payroll_rate_overrides")
-        .select("service_id, assigned_user_id, value")
-        .eq("account_id", ctx.accountId),
-    ]);
-    if (baseRes.error || overRes.error) {
-      const err = baseRes.error ?? overRes.error;
-      console.error("[GET /api/payroll/service-analysis] rates error:", err);
-      return NextResponse.json(
-        { error: t("agenda.appointmentLoadFailed") },
-        { status: 500 },
-      );
-    }
-    const baseRates = new Map<string, number>();
-    for (const r of baseRes.data ?? []) {
-      baseRates.set(r.service_id, Number(r.value) || 0);
-    }
-    const overrideRates = new Map<string, number>();
-    for (const r of overRes.data ?? []) {
-      overrideRates.set(`${r.service_id}|${r.assigned_user_id}`, Number(r.value) || 0);
-    }
-    const rateFor = (serviceId: string | null, userId: string): number => {
-      if (!serviceId) return 0;
-      const ov = overrideRates.get(`${serviceId}|${userId}`);
-      if (ov != null) return ov;
-      return baseRates.get(serviceId) ?? 0;
-    };
 
     const rows = (apptsRes.data ?? []).map((a) => {
       const contact = (
@@ -119,7 +110,9 @@ export async function GET(request: Request) {
       ) ?? null;
       const client = [contact?.name, contact?.last_name].filter(Boolean).join(" ");
       const charged = a.charged_value != null ? Number(a.charged_value) : null;
-      const value = charged != null ? charged : rateFor(a.service_id, a.assigned_user_id);
+      const lineValue = lineValueByAppointment.get(a.id);
+      const value =
+        lineValue != null ? lineValue : charged != null ? charged : 0;
       return {
         id: a.id,
         starts_at: a.starts_at,
