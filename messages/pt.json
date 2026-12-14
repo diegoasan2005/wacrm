@@ -2853,7 +2853,9 @@
       "specialistRequired": "Selecione o especialista",
       "dateInvalid": "Data ou hora inválida",
       "durationInvalid": "Duração inválida",
-      "statusInvalid": "Estado inválido",
+      
+      "chargedValueRequired": "O valor do serviço é obrigatório quando o atendimento está CONFIRMADA ou LLEGA TARDE",
+"statusInvalid": "Estado inválido",
       "identificationRequired": "A identificação é obrigatória",
       "nameRequired": "O nome é obrigatório",
       "lastNameRequired": "O sobrenome é obrigatório",
@@ -3035,6 +3037,9 @@
     },
     "dialog": {
         "outOfHoursConfirm": "Este atendimento ficou entre as 22 h e as 5 h — tem certeza de que é o horário certo? Confira AM/PM.",
+        "chargedValueLabel": "Valor do serviço",
+        "chargedValueRequired": "O valor do serviço é obrigatório quando o atendimento está CONFIRMADA ou LLEGA TARDE",
+        "chargedValueHint": "Controle do que será pago à especialista por este serviço.",
       "createTitle": "Novo agendamento",
       "editTitle": "Editar agendamento",
       "clientSection": "Informações do Cliente",

@@ -38,6 +38,7 @@ export async function PATCH(
           starts_at?: unknown;
           duration_minutes?: unknown;
           notes?: unknown;
+          charged_value?: unknown;
         }
       | null;
     if (!body) {
@@ -64,6 +65,63 @@ export async function PATCH(
 
     const notes =
       typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) || null : null;
+
+    // --- valor del servicio cobrado: OBLIGATORIO cuando la cita
+    // queda CONFIRMADA o LLEGA TARDE (owner request 2026-12-14) —
+    // control de lo que se le paga a la especialista; alimenta
+    // Liquidaciones por encima del tarifario. NULL en los demás
+    // estados.
+    let chargedValueInput: number | null | undefined; // undefined = no tocar
+    if (body.charged_value !== undefined && body.charged_value !== null) {
+      chargedValueInput = Math.max(0, Number(body.charged_value) || 0);
+      if (!Number.isFinite(chargedValueInput)) {
+        return NextResponse.json({ error: t("agenda.chargedValueRequired") }, { status: 400 });
+      }
+    }
+
+    const { data: currentRow, error: currentError } = await ctx.supabase
+      .from("appointments")
+      .select("status, charged_value")
+      .eq("id", id)
+      .eq("account_id", ctx.accountId)
+      .maybeSingle();
+    // Pre-migración 078 la columna no existe (42703): leer solo status.
+    let currentStatus: string | null = null;
+    let currentCharged: number | null = null;
+    if (currentError && currentError.code === "42703") {
+      const { data: fallbackRow, error: fallbackError } = await ctx.supabase
+        .from("appointments")
+        .select("status")
+        .eq("id", id)
+        .eq("account_id", ctx.accountId)
+        .maybeSingle();
+      if (fallbackError) {
+        console.error("[PATCH /api/appointments/[id]] current fetch error:", fallbackError);
+        return NextResponse.json({ error: t("agenda.appointmentLoadFailed") }, { status: 500 });
+      }
+      currentStatus = (fallbackRow as { status: string } | null)?.status ?? null;
+    } else if (currentError) {
+      console.error("[PATCH /api/appointments/[id]] current fetch error:", currentError);
+      return NextResponse.json({ error: t("agenda.appointmentLoadFailed") }, { status: 500 });
+    } else if (currentRow) {
+      const cr = currentRow as { status: string; charged_value: string | number | null };
+      currentStatus = cr.status;
+      currentCharged = cr.charged_value != null ? Number(cr.charged_value) || 0 : null;
+    }
+    const targetStatus =
+      typeof body.status === "string" && APPOINTMENT_STATUSES.includes(body.status as AppointmentStatus)
+        ? (body.status as AppointmentStatus)
+        : currentStatus;
+    const payable = targetStatus === "CONFIRMADA" || targetStatus === "LLEGA TARDE";
+    const effectiveCharged =
+      chargedValueInput !== undefined
+        ? chargedValueInput
+        : currentCharged != null
+          ? currentCharged
+          : null;
+    if (payable && (effectiveCharged === null || effectiveCharged < 0)) {
+      return NextResponse.json({ error: t("agenda.chargedValueRequired") }, { status: 400 });
+    }
 
     const hasFieldEdit =
       startsAtIso !== null ||
@@ -113,26 +171,55 @@ export async function PATCH(
         return NextResponse.json({ error: t("agenda.appointmentSaveFailed") }, { status: 500 });
       }
       row = data as Record<string, unknown>;
+
+      // Guardar el valor cobrado (fuera del RPC — la función no lo
+      // lleva). Solo cuando se envió explícitamente. Pre-migración
+      // 078 (42703 columna inexistente) se omite sin fallar.
+      if (chargedValueInput !== undefined) {
+        const { error: chargedError } = await ctx.supabase
+          .from("appointments")
+          .update({ charged_value: chargedValueInput })
+          .eq("id", id)
+          .eq("account_id", ctx.accountId);
+        if (chargedError && chargedError.code !== "42703") {
+          console.error("[PATCH /api/appointments/[id]] charged_value error:", chargedError);
+          return NextResponse.json({ error: chargedError.message }, { status: 500 });
+        }
+      }
     }
 
     // --- status change: direct update; the DB trigger enforces the
     // transition map and stamps cancelled_at/cancelled_by. Skipped
     // when the status didn't actually change (avoids a redundant
-    // audit entry).
+    // audit entry). En payable lleva también el valor cobrado.
     if (typeof body.status === "string") {
       if (!APPOINTMENT_STATUSES.includes(body.status as AppointmentStatus)) {
         return NextResponse.json({ error: t("agenda.statusInvalid") }, { status: 400 });
       }
       const current = row as { status?: string } | null;
       if (!hasFieldEdit || !current || current.status !== body.status) {
-        const { data, error } = await ctx.supabase
+        const updates: Record<string, unknown> = { status: body.status };
+        if (payable) updates.charged_value = effectiveCharged;
+        let { data, error } = await ctx.supabase
           .from("appointments")
-          .update({ status: body.status })
+          .update(updates)
           .eq("id", id)
           .eq("account_id", ctx.accountId)
           .select("*")
           .single();
-
+        // Pre-migración 078 (42703 columna inexistente): reintentar
+        // solo con el estado — el valor cobrado se omite sin fallar.
+        if (error && error.code === "42703") {
+          const retry = await ctx.supabase
+            .from("appointments")
+            .update({ status: body.status })
+            .eq("id", id)
+            .eq("account_id", ctx.accountId)
+            .select("*")
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
         if (error) {
           if (error.code === "42501") {
             return NextResponse.json(

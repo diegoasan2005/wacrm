@@ -74,6 +74,9 @@ export interface Appointment {
   updated_at: string;
   cancelled_at?: string | null;
   cancelled_by?: string | null;
+  /** Valor del servicio cobrado — obligatorio al marcar
+   *  CONFIRMADA/LLEGA TARDE; alimenta Liquidaciones (078). */
+  charged_value?: number | null;
   /** Hydrated by agenda queries (`contacts(*)` embed). */
   contact?: ContactSummary | null;
 }

@@ -61,7 +61,11 @@ export async function GET(request: Request) {
       starts_at: a.starts_at,
       client_name: a.client_name,
       service_name: a.service_name,
-      value: rates.get(a.service_id ?? "") ?? 0,
+      // Valor priorizado: cobro registrado al confirmar → tarifario.
+      value:
+        a.charged_value != null
+          ? Number(a.charged_value)
+          : rates.get(a.service_id ?? "") ?? 0,
     });
 
     return NextResponse.json({

@@ -58,6 +58,8 @@ export interface PayrollRangeAppointment {
   client_name: string;
   service_id: string | null;
   service_name: string | null;
+  /** Valor cobrado registrado al confirmar (prioridad sobre tarifario). */
+  charged_value: number | null;
 }
 
 /**
@@ -79,11 +81,18 @@ export async function getRangeAppointments(
   pendingControl: PayrollRangeAppointment[];
 }> {
   const { start, end } = rangeBounds(dateFrom, dateTo, tz);
-  const { data, error } = await supabase
+  // charged_value requiere la migración 078; si aún no está aplicada
+  // (42703 columna inexistente) se reintenta sin ella — el resto del
+  // flujo usa tarifario.
+  const selectWithCharged =
+    "id, starts_at, status, charged_value, service_id, service_name, contact:contacts(name, last_name)";
+  const selectWithoutCharged =
+    "id, starts_at, status, service_id, service_name, contact:contacts(name, last_name)";
+  let data: Array<Record<string, unknown>> | null = null;
+  let error: { code?: string; message: string } | null = null;
+  const resCharged = await supabase
     .from("appointments")
-    .select(
-      "id, starts_at, status, service_id, service_name, contact:contacts(name, last_name)",
-    )
+    .select(selectWithCharged)
     .eq("account_id", accountId)
     .eq("assigned_user_id", assignedUserId)
     .gte("starts_at", start.toISOString())
@@ -92,7 +101,29 @@ export async function getRangeAppointments(
     .in("status", [...PAYABLE_STATUSES, "PENDIENTE"])
     .order("starts_at", { ascending: true })
     .order("id", { ascending: true });
-  if (error) throw error;
+  if (resCharged.error && resCharged.error.code === "42703") {
+    const resPlain = await supabase
+      .from("appointments")
+      .select(selectWithoutCharged)
+      .eq("account_id", accountId)
+      .eq("assigned_user_id", assignedUserId)
+      .gte("starts_at", start.toISOString())
+      .lt("starts_at", end.toISOString())
+      .lte("starts_at", now.toISOString())
+      .in("status", [...PAYABLE_STATUSES, "PENDIENTE"])
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true });
+    data = resPlain.data as Array<Record<string, unknown>> | null;
+    error = resPlain.error
+      ? { code: resPlain.error.code, message: resPlain.error.message }
+      : null;
+  } else {
+    data = resCharged.data as Array<Record<string, unknown>> | null;
+    error = resCharged.error
+      ? { code: resCharged.error.code, message: resCharged.error.message }
+      : null;
+  }
+  if (error) throw new Error(error.message);
   const counted: PayrollRangeAppointment[] = [];
   const pendingControl: PayrollRangeAppointment[] = [];
   for (const a of data ?? []) {
@@ -100,12 +131,13 @@ export async function getRangeAppointments(
       a.contact as unknown as { name: string | null; last_name: string | null } | null
     ) ?? null;
     const row: PayrollRangeAppointment = {
-      id: a.id,
-      starts_at: a.starts_at,
-      status: a.status,
+      id: String(a.id),
+      starts_at: String(a.starts_at),
+      status: String(a.status),
       client_name: [contact?.name, contact?.last_name].filter(Boolean).join(" "),
-      service_id: a.service_id,
-      service_name: a.service_name,
+      service_id: a.service_id != null ? String(a.service_id) : null,
+      service_name: a.service_name != null ? String(a.service_name) : null,
+      charged_value: a.charged_value != null ? Number(a.charged_value) : null,
     };
     if (a.status === "PENDIENTE") pendingControl.push(row);
     else counted.push(row);
@@ -204,18 +236,23 @@ export async function syncDraftPeriodLines(
     period.assigned_user_id,
     missing.map((a) => a.service_id).filter(Boolean) as string[],
   );
-  const payload = missing.map((a) => ({
-    account_id: accountId,
-    period_id: period.id,
-    line_type: "APPOINTMENT",
-    appointment_id: a.id,
-    line_date: utcToDateKey(a.starts_at, tz),
-    starts_at: a.starts_at,
-    client_name: a.client_name,
-    description: a.service_name ?? "",
-    tariff_value: rates.get(a.service_id ?? "") ?? 0,
-    value: rates.get(a.service_id ?? "") ?? 0,
-  }));
+  const payload = missing.map((a) => {
+    // Valor priorizado: cobro registrado al confirmar → tarifario.
+    const value =
+      a.charged_value != null ? a.charged_value : rates.get(a.service_id ?? "") ?? 0;
+    return {
+      account_id: accountId,
+      period_id: period.id,
+      line_type: "APPOINTMENT",
+      appointment_id: a.id,
+      line_date: utcToDateKey(a.starts_at, tz),
+      starts_at: a.starts_at,
+      client_name: a.client_name,
+      description: a.service_name ?? "",
+      tariff_value: rates.get(a.service_id ?? "") ?? 0,
+      value,
+    };
+  });
   const { error } = await supabase.from("payroll_period_lines").insert(payload);
   if (error && error.code !== "23505") throw error;
   return payload.length;

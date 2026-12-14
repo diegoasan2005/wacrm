@@ -53,6 +53,7 @@ import {
   type AgendaRoleContext,
 } from '@/lib/appointments/permissions';
 import { STATUS_META } from '@/lib/appointments/statuses';
+import { MoneyInput } from '@/components/payroll/money-input';
 import { cn } from '@/lib/utils';
 import {
   wallTimeToUtc,
@@ -210,6 +211,10 @@ export function AppointmentDialog({
   const [duration, setDuration] = useState('30');
   const [memberId, setMemberId] = useState(preset?.memberId ?? '');
   const [status, setStatus] = useState<AppointmentStatus>('PENDIENTE');
+  // Valor del servicio cobrado — OBLIGATORIO en CONFIRMADA/LLEGA TARDE
+  // (owner request 2026-12-14); alimenta Liquidaciones por encima del
+  // tarifario. NULL en los demás estados.
+  const [chargedValue, setChargedValue] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -242,6 +247,7 @@ export function AppointmentDialog({
       setDuration(String(appointment.duration_minutes));
       setMemberId(appointment.assigned_user_id);
       setStatus(appointment.status);
+      setChargedValue(appointment.charged_value ?? null);
       setNotes(appointment.notes ?? '');
       setSelectedContact(
         appointment.contact
@@ -263,6 +269,7 @@ export function AppointmentDialog({
       setTimeMinutes(preset.minutes);
       setMemberId(preset.memberId ?? userId ?? '');
       setStatus('PENDIENTE');
+      setChargedValue(null);
       setNotes('');
       setSelectedContact(null);
       setCreatingContact(false);
@@ -441,6 +448,14 @@ export function AppointmentDialog({
       if (!window.confirm(t('outOfHoursConfirm'))) return;
     }
 
+    // Valor del servicio cobrado: OBLIGATORIO en CONFIRMADA/LLEGA TARDE
+    // (owner request 2026-12-14); alimenta Liquidaciones.
+    const payableStatus = status === 'CONFIRMADA' || status === 'LLEGA TARDE';
+    if (payableStatus && chargedValue === null) {
+      toast.error(t('chargedValueRequired'));
+      return;
+    }
+
     setSaving(true);
     try {
       const startsAt = wallTimeToUtc(dateKey, timeMinutes, accountTimezone);
@@ -454,6 +469,9 @@ export function AppointmentDialog({
       // would otherwise route every status-only edit through the
       // field-update path.
       if (notes.trim()) payload.notes = notes;
+      // Valor del servicio: se envía cuando el estado lo pide
+      // (CONFIRMADA/LLEGA TARDE); en los demás estados se limpia.
+      payload.charged_value = payableStatus ? chargedValue : null;
 
       let res: Response;
       if (isEdit && appointment) {
@@ -1036,6 +1054,25 @@ export function AppointmentDialog({
                 </p>
               )}
             </div>
+            {/* Valor del servicio cobrado — obligatorio en
+                CONFIRMADA/LLEGA TARDE; oculto en los demás estados. */}
+            {(status === 'CONFIRMADA' || status === 'LLEGA TARDE') ? (
+              <div className="space-y-1.5">
+                <Label>
+                  {t('chargedValueLabel')}{' '}
+                  <span className="text-destructive">*</span>
+                </Label>
+                <MoneyInput
+                  className="bg-background border-border"
+                  value={chargedValue ?? 0}
+                  onValueChange={(v) => setChargedValue(v > 0 ? v : null)}
+                  aria-label={t('chargedValueLabel')}
+                />
+                <p className="text-muted-foreground text-xs">
+                  {t('chargedValueHint')}
+                </p>
+              </div>
+            ) : null}
             <div className="space-y-1.5 sm:col-span-3">
               <Label htmlFor="appt-notes">{t('notes')}</Label>
               <Input

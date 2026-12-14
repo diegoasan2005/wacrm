@@ -200,8 +200,12 @@ export async function POST(request: Request) {
       starts_at: a.starts_at,
       client_name: a.client_name,
       description: a.service_name ?? "",
+      // Valor priorizado: cobro registrado al confirmar → tarifario.
       tariff_value: rates.get(a.service_id ?? "") ?? 0,
-      value: rates.get(a.service_id ?? "") ?? 0,
+      value:
+        a.charged_value != null
+          ? Number(a.charged_value)
+          : rates.get(a.service_id ?? "") ?? 0,
     }));
 
     // Sobrantes CARRIED de períodos pagados de esta especialista —

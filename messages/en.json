@@ -2853,7 +2853,9 @@
       "specialistRequired": "Select the specialist",
       "dateInvalid": "Invalid date or time",
       "durationInvalid": "Invalid duration",
-      "statusInvalid": "Invalid status",
+      
+      "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
+"statusInvalid": "Invalid status",
       "identificationRequired": "The ID number is required",
       "nameRequired": "The first name is required",
       "lastNameRequired": "The last name is required",
@@ -3035,6 +3037,10 @@
     },
     "dialog": {
         "outOfHoursConfirm": "This appointment falls between 10 p. m. and 5 a. m. — is that really the right time? Check AM/PM.",
+
+        "chargedValueLabel": "Service value",
+        "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
+        "chargedValueHint": "Tracks what the specialist will be paid for this service.",
       "createTitle": "New appointment",
       "editTitle": "Edit appointment",
       "clientSection": "Client information",
