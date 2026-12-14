@@ -395,10 +395,11 @@ export function AgendaView() {
       <div className="flex flex-nowrap items-center gap-x-4 overflow-x-auto pb-1">
         <div className="shrink-0">
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm capitalize text-muted-foreground">{rangeLabel}</p>
+          <p className="text-xs capitalize text-muted-foreground">{rangeLabel}</p>
         </div>
 
-        <div className="flex shrink-0 flex-nowrap items-center gap-2">
+        <div className="flex shrink-0 flex-col gap-1.5">
+          <div className="flex flex-nowrap items-center gap-2">
           {accountRole && canViewAllAgendas(accountRole) && (
             <Popover>
               <PopoverTrigger
@@ -509,7 +510,8 @@ export function AgendaView() {
               </div>
             </PopoverContent>
           </Popover>
-
+          </div>
+          <div className="flex flex-nowrap items-center gap-2">
           <Select
             value={serviceFilter || "all"}
             onValueChange={(v) => setServiceFilter(!v || v === "all" ? "" : v)}
@@ -541,6 +543,7 @@ export function AgendaView() {
             )}
             aria-hidden={!loading}
           />
+        </div>
         </div>
 
         <div className="ml-auto flex shrink-0 flex-nowrap items-center justify-end gap-2">
