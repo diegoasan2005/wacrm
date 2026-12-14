@@ -3073,7 +3073,7 @@
     "dialog": {
         "outOfHoursConfirm": "Esta cita quedó entre las 10 p. m. y las 5 a. m. — ¿seguro que es la hora correcta? Revisa AM/PM.",
 
-        "chargedValueLabel": "Valor del servicio *",
+        "chargedValueLabel": "Valor del servicio",
         "chargedValueRequired": "El valor del servicio es obligatorio cuando la cita está CONFIRMADA o LLEGA TARDE",
         "chargedValueHint": "Valor cobrado al cliente",
       "createTitle": "Nueva cita",
