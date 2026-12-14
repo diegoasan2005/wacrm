@@ -28,15 +28,18 @@ export async function GET(request: Request) {
     const dateFrom = url.searchParams.get("date_from") || "";
     const dateTo = url.searchParams.get("date_to") || "";
     const assignedUser = url.searchParams.get("assigned_user_id") || "";
-    if (!dateFrom || !dateTo || dateTo < dateFrom) {
-      return errorResponse("date_from y date_to (>=) requeridos");
+    // Fechas OPCIONALES: sin rango se analiza todo el historial.
+    if ((dateFrom && !/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) || (dateTo && !/^\d{4}-\d{2}-\d{2}$/.test(dateTo))) {
+      return errorResponse("date_from y date_to deben ser YYYY-MM-DD");
+    }
+    if (dateFrom && dateTo && dateTo < dateFrom) {
+      return errorResponse("date_to debe ser >= date_from");
     }
     const tz = await getAccountTimezone(ctx.supabase, ctx.accountId);
-    const start = `${dateFrom}T05:00:00.000Z`;
-    const endEx = `${dateTo}T05:00:00.000Z`;
-    // end exclusivo: sumar 1 día al date_to.
-    const endDate = new Date(endEx);
-    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const start = dateFrom ? `${dateFrom}T05:00:00.000Z` : null;
+    const endDate = dateTo ? new Date(`${dateTo}T05:00:00.000Z`) : null;
+    // Fin exclusivo: sumar 1 día al date_to.
+    if (endDate) endDate.setUTCDate(endDate.getUTCDate() + 1);
     const now = new Date();
 
     let query = ctx.supabase
@@ -45,11 +48,11 @@ export async function GET(request: Request) {
         "id, starts_at, status, charged_value, service_id, service_name, assigned_user_id, contact:contacts(name, last_name)",
       )
       .eq("account_id", ctx.accountId)
-      .gte("starts_at", start)
-      .lt("starts_at", endDate.toISOString())
       .lte("starts_at", now.toISOString())
       .in("status", ["CONFIRMADA", "LLEGA TARDE"])
       .order("starts_at", { ascending: false });
+    if (start) query = query.gte("starts_at", start);
+    if (endDate) query = query.lt("starts_at", endDate.toISOString());
     if (assignedUser) query = query.eq("assigned_user_id", assignedUser);
 
     const [apptsRes, profilesRes] = await Promise.all([
