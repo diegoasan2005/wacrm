@@ -3075,7 +3075,7 @@
 
         "chargedValueLabel": "Valor del servicio *",
         "chargedValueRequired": "El valor del servicio es obligatorio cuando la cita está CONFIRMADA o LLEGA TARDE",
-        "chargedValueHint": "Control de lo que se le pagará a la especialista por este servicio.",
+        "chargedValueHint": "Valor cobrado al cliente",
       "createTitle": "Nueva cita",
       "editTitle": "Editar cita",
       "clientSection": "Información del Cliente",

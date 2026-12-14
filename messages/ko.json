@@ -3074,7 +3074,7 @@
         "outOfHoursConfirm": "이 예약은 밤 10시부터 새벽 5시 사이입니다 — 시간이 맞습니까? AM/PM을 확인하세요.",
         "chargedValueLabel": "서비스 금액",
         "chargedValueRequired": "CONFIRMADA 또는 LLEGA TARDE 상태에서는 서비스 금액이 필수입니다",
-        "chargedValueHint": "이 서비스에 대해 전문가에게 지급될 금액을 관리합니다.",
+        "chargedValueHint": "고객에게 청구된 금액",
       "createTitle": "새 예약",
       "editTitle": "예약 편집",
       "clientSection": "고객 정보",

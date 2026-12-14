@@ -3074,7 +3074,7 @@
         "outOfHoursConfirm": "Este atendimento ficou entre as 22 h e as 5 h — tem certeza de que é o horário certo? Confira AM/PM.",
         "chargedValueLabel": "Valor do serviço",
         "chargedValueRequired": "O valor do serviço é obrigatório quando o atendimento está CONFIRMADA ou LLEGA TARDE",
-        "chargedValueHint": "Controle do que será pago à especialista por este serviço.",
+        "chargedValueHint": "Valor cobrado do cliente",
       "createTitle": "Novo agendamento",
       "editTitle": "Editar agendamento",
       "clientSection": "Informações do Cliente",

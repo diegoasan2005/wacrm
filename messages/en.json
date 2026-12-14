@@ -3075,7 +3075,7 @@
 
         "chargedValueLabel": "Service value",
         "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
-        "chargedValueHint": "Tracks what the specialist will be paid for this service.",
+        "chargedValueHint": "Value charged to the client",
       "createTitle": "New appointment",
       "editTitle": "Edit appointment",
       "clientSection": "Client information",

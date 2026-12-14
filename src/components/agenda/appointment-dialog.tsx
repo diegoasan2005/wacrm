@@ -1068,7 +1068,7 @@ export function AppointmentDialog({
                   onValueChange={(v) => setChargedValue(v > 0 ? v : null)}
                   aria-label={t('chargedValueLabel')}
                 />
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-[10px]">
                   {t('chargedValueHint')}
                 </p>
               </div>
