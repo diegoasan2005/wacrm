@@ -1063,7 +1063,7 @@ export function AppointmentDialog({
                   <span className="text-destructive">*</span>
                 </Label>
                 <MoneyInput
-                  className="bg-background border-border"
+                  className="bg-background border-border text-right"
                   value={chargedValue ?? 0}
                   onValueChange={(v) => setChargedValue(v > 0 ? v : null)}
                   aria-label={t('chargedValueLabel')}
