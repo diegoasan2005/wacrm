@@ -2969,6 +2969,8 @@
     "filterFrom": "From",
     "filterTo": "To",
     "quickCurrentMonth": "Current month",
+      "quickToday": "Today",
+      "quickToday": "Today",
     "quickPrevMonth": "Previous month",
     "quickClear": "Clear dates",
     "statGeneral": "General total",
@@ -3256,6 +3258,11 @@
       "deductionValueLabel": "Amount to pay"
     },
     "loans": {
+      "quickCurrentMonth": "Current month",
+      "quickToday": "Today",
+      "quickToday": "Today",
+      "quickToday": "Today",
+      "quickPrevMonth": "Previous month",
       "title": "Loans",
       "subtitle": "Loans and payments per specialist — global balance broken down by concept",
       "loadFailed": "Could not load the information",

@@ -2969,6 +2969,7 @@
     "filterFrom": "De",
     "filterTo": "Até",
     "quickCurrentMonth": "Mês atual",
+      "quickToday": "Hoje",
     "quickPrevMonth": "Mês anterior",
     "quickClear": "Limpar datas",
     "statGeneral": "Total geral",
@@ -3255,6 +3256,10 @@
       "deductionValueLabel": "Valor a abonar"
     },
     "loans": {
+      "quickCurrentMonth": "Mês atual",
+      "quickToday": "Hoje",
+      "quickToday": "Hoje",
+      "quickPrevMonth": "Mês anterior",
       "title": "Empréstimos",
       "subtitle": "Empréstimos e abonos por especialista — saldo global discriminado por conceito",
       "loadFailed": "Não foi possível carregar a informação",

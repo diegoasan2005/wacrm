@@ -141,6 +141,13 @@ export function ServiceAnalysisView() {
   const pageSafe = Math.min(page, pages);
   const pageRows = rows.slice((pageSafe - 1) * limit, pageSafe * limit);
 
+  const setToday = () => {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    setFilterFrom(key);
+    setFilterTo(key);
+  };
+
   const setThisMonth = () => {
     const now = new Date();
     setFilterFrom(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`);
@@ -200,6 +207,9 @@ export function ServiceAnalysisView() {
           <Input type="date" className="w-40 bg-card" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} aria-label={t('filterTo')} />
         </div>
         <div className="flex items-center gap-1.5 pb-0.5">
+          <Button variant="outline" size="sm" onClick={setToday}>
+            {t('quickToday')}
+          </Button>
           <Button variant="outline" size="sm" onClick={setThisMonth}>
             {t('quickCurrentMonth')}
           </Button>

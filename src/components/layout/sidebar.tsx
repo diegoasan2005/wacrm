@@ -110,6 +110,7 @@ const navItems: NavItem[] = [
   { href: "/contacts", labelKey: "contacts", icon: Users },
   { href: "/agenda", labelKey: "agenda", icon: CalendarDays },
   { href: "/agenda-historial", labelKey: "agendaHistorial", icon: History },
+  { href: "/agenda-detalle", labelKey: "agendaDetalle", icon: BarChart3 },
   // Transactions module — INDEPENDENT options (spec §4): today view,
   // full-filtered detail view, and its configuration are never nested
   // under a parent.
@@ -122,7 +123,6 @@ const navItems: NavItem[] = [
   { href: "/liquidaciones", labelKey: "liquidaciones", icon: Calculator },
   { href: "/prestamos", labelKey: "prestamos", icon: HandCoins },
   { href: "/tarifarios", labelKey: "tarifarios", icon: ReceiptText },
-  { href: "/agenda-detalle", labelKey: "agendaDetalle", icon: BarChart3 },
   { href: "/services", labelKey: "services", icon: Briefcase },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },

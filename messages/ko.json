@@ -2969,6 +2969,7 @@
     "filterFrom": "부터",
     "filterTo": "까지",
     "quickCurrentMonth": "이번 달",
+      "quickToday": "오늘",
     "quickPrevMonth": "지난달",
     "quickClear": "날짜 지우기",
     "statGeneral": "전체 합계",
@@ -3256,6 +3257,9 @@
       "deductionValueLabel": "납부할 금액"
     },
     "loans": {
+      "quickCurrentMonth": "이번 달",
+      "quickToday": "오늘",
+      "quickPrevMonth": "지난달",
       "title": "대출",
       "subtitle": "전문가별 대출과 납부 — 개념별로 구분된 전체 잔액",
       "loadFailed": "정보를 불러올 수 없습니다",

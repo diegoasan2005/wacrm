@@ -2969,6 +2969,8 @@
     "filterFrom": "Desde",
     "filterTo": "Hasta",
     "quickCurrentMonth": "Mes actual",
+      "quickToday": "Hoy",
+      "quickToday": "Hoy",
     "quickPrevMonth": "Mes anterior",
     "quickClear": "Limpiar fechas",
     "statGeneral": "Total general",
@@ -3256,6 +3258,11 @@
         "quickClear": "Limpiar fechas"
       },
       "loans": {
+        "quickCurrentMonth": "Mes actual",
+      "quickToday": "Hoy",
+      "quickToday": "Hoy",
+        "quickToday": "Hoy",
+        "quickPrevMonth": "Mes anterior",
         "title": "Préstamos",
         "subtitle": "Préstamos y abonos por especialista — saldo global discriminado por concepto",
         "loadFailed": "No se pudo cargar la información",
