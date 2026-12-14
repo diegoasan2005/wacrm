@@ -79,8 +79,11 @@ interface AnalysisData {
 
 export function ServiceAnalysisView() {
   const t = useTranslations('AgendaDetalle');
-  const { accountTimezone } = useAuth();
+  const { accountTimezone, accountRole } = useAuth();
   const tz = accountTimezone || FALLBACK_TIMEZONE;
+  // Filtro de fechas libre SOLO para el propietario — cualquier otro
+  // rol queda fijado al día actual (owner request 2026-12-14).
+  const isOwner = accountRole === 'owner';
 
   const [data, setData] = useState<AnalysisData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -197,37 +200,43 @@ export function ServiceAnalysisView() {
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">{t('filterFrom')}</Label>
-          <Input type="date" className="w-40 bg-card" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} aria-label={t('filterFrom')} />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">{t('filterTo')}</Label>
-          <Input type="date" className="w-40 bg-card" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} aria-label={t('filterTo')} />
-        </div>
-        <div className="flex items-center gap-1.5 pb-0.5">
-          <Button variant="outline" size="sm" onClick={setToday}>
-            {t('quickToday')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={setThisMonth}>
-            {t('quickCurrentMonth')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={setPrevMonth}>
-            {t('quickPrevMonth')}
-          </Button>
-          {filterFrom || filterTo ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setFilterFrom('');
-                setFilterTo('');
-              }}
-            >
-              {t('quickClear')}
-            </Button>
-          ) : null}
-        </div>
+        {/* Fechas y presets: SOLO el propietario filtra libremente —
+            los demás roles quedan fijados al día actual. */}
+        {isOwner ? (
+          <>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">{t('filterFrom')}</Label>
+              <Input type="date" className="w-40 bg-card" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} aria-label={t('filterFrom')} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">{t('filterTo')}</Label>
+              <Input type="date" className="w-40 bg-card" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} aria-label={t('filterTo')} />
+            </div>
+            <div className="flex items-center gap-1.5 pb-0.5">
+              <Button variant="outline" size="sm" onClick={setToday}>
+                {t('quickToday')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={setThisMonth}>
+                {t('quickCurrentMonth')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={setPrevMonth}>
+                {t('quickPrevMonth')}
+              </Button>
+              {filterFrom || filterTo ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setFilterFrom('');
+                    setFilterTo('');
+                  }}
+                >
+                  {t('quickClear')}
+                </Button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
       </div>
 
       {loading ? (
