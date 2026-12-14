@@ -205,10 +205,10 @@ export function errorResponse(message: string, status = 400) {
 }
 
 /**
- * Sincroniza un período en BORRADOR: incorpora como líneas las citas
- * de su rango que aún no estén liquidadas (las que ocurrieron después
- * de crear la liquidación — el borrador queda "abierto" hasta
- * finalizarlo). Devuelve cuántas líneas agregó. Tolera la carrera
+ * Sincroniza un período en BORRADOR ("organizar lo que corresponda"):
+ * AGREGA las citas que cuenten y aún no estén liquidadas; RETIRA las
+ * líneas cuya cita dejó de contar (CANCELADA / NO LLEGA / eliminada).
+ * Devuelve cuántas líneas cambió (altas + bajas). Tolera la carrera
  * 23505 (otra liquidación las liquido primero).
  */
 export async function syncDraftPeriodLines(
@@ -227,33 +227,73 @@ export async function syncDraftPeriodLines(
     tz,
     now,
   );
+
+  // Bajas: líneas de cita de ESTE período cuya cita dejó de contar
+  // (CANCELADA / NO LLEGA) o que fue eliminada — el borrador se
+  // reorganiza solo.
+  const { data: periodLines, error: linesError } = await supabase
+    .from("payroll_period_lines")
+    .select("id, appointment_id")
+    .eq("period_id", period.id)
+    .eq("line_type", "APPOINTMENT");
+  if (linesError) throw new Error(linesError.message);
+  const linedAppointmentIds = (periodLines ?? [])
+    .map((l) => l.appointment_id as string)
+    .filter(Boolean);
+  let removalCount = 0;
+  if (linedAppointmentIds.length > 0) {
+    const { data: apptRows, error: apptError } = await supabase
+      .from("appointments")
+      .select("id, status")
+      .eq("account_id", accountId)
+      .in("id", linedAppointmentIds);
+    if (apptError) throw new Error(apptError.message);
+    const statusById = new Map<string, string>();
+    for (const a of apptRows ?? []) statusById.set(a.id, a.status);
+    const lineByAppointment = new Map<string, string>();
+    for (const l of periodLines ?? []) {
+      if (l.appointment_id) lineByAppointment.set(l.appointment_id, l.id);
+    }
+    const removalLineIds = linedAppointmentIds
+      .filter((id) => {
+        const st = statusById.get(id);
+        return st == null || !PAYABLE_STATUSES.includes(st);
+      })
+      .map((id) => lineByAppointment.get(id))
+      .filter((x): x is string => !!x);
+    if (removalLineIds.length > 0) {
+      const { error } = await supabase
+        .from("payroll_period_lines")
+        .delete()
+        .in("id", removalLineIds);
+      if (error) throw new Error(error.message);
+      removalCount = removalLineIds.length;
+    }
+  }
+
+  // Altas: citas que cuentan y aún no tienen línea.
   const { linedIds } = await getLinedAppointments(supabase, accountId);
   const missing = counted.filter((a) => !linedIds.has(a.id));
-  if (missing.length === 0) return 0;
+  if (missing.length === 0) return removalCount;
   const rates = await resolveRates(
     supabase,
     accountId,
     period.assigned_user_id,
     missing.map((a) => a.service_id).filter(Boolean) as string[],
   );
-  const payload = missing.map((a) => {
-    // Valor priorizado: cobro registrado al confirmar → tarifario.
-    const value =
-      a.charged_value != null ? a.charged_value : rates.get(a.service_id ?? "") ?? 0;
-    return {
-      account_id: accountId,
-      period_id: period.id,
-      line_type: "APPOINTMENT",
-      appointment_id: a.id,
-      line_date: utcToDateKey(a.starts_at, tz),
-      starts_at: a.starts_at,
-      client_name: a.client_name,
-      description: a.service_name ?? "",
-      tariff_value: rates.get(a.service_id ?? "") ?? 0,
-      value,
-    };
-  });
+  const payload = missing.map((a) => ({
+    account_id: accountId,
+    period_id: period.id,
+    line_type: "APPOINTMENT",
+    appointment_id: a.id,
+    line_date: utcToDateKey(a.starts_at, tz),
+    starts_at: a.starts_at,
+    client_name: a.client_name,
+    description: a.service_name ?? "",
+    tariff_value: rates.get(a.service_id ?? "") ?? 0,
+    value: rates.get(a.service_id ?? "") ?? 0,
+  }));
   const { error } = await supabase.from("payroll_period_lines").insert(payload);
   if (error && error.code !== "23505") throw error;
-  return payload.length;
+  return removalCount + payload.length;
 }

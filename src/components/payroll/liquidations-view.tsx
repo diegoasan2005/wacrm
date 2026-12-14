@@ -563,7 +563,16 @@ export function LiquidationsView() {
         ) : detail ? (
           <div className="space-y-4">
             <div>
-              <Button variant="outline" size="sm" onClick={() => setDetail(null)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDetail(null);
+                  // La sincronización del borrador pudo agregar/quitar
+                  // líneas — refrescar los agregados de la lista.
+                  void loadRows();
+                }}
+              >
                 <ArrowLeft className="mr-1 size-4" /> {t('back')}
               </Button>
             </div>
