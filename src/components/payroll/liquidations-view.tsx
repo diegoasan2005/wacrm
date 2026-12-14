@@ -96,6 +96,8 @@ interface DetailLine {
   description: string;
   tariff_value: number;
   value: number;
+  /** Valor cobrado registrado en la cita (referencia bajo el servicio). */
+  charged_value?: number | null;
   surplus: boolean;
   settled_mode: 'PAID_NOW' | 'CARRIED' | null;
 }
@@ -320,6 +322,7 @@ export function LiquidationsView() {
       service: string;
       value: number;
       tarifa: number;
+      chargedValue: number | null;
       pending: boolean;
     }>;
     const appt = detail.lines
@@ -333,6 +336,7 @@ export function LiquidationsView() {
         service: l.description,
         value: l.value,
         tarifa: l.tariff_value,
+        chargedValue: l.charged_value ?? null,
         pending: false,
       }));
     const control = detail.pending_control.map((p) => ({
@@ -344,6 +348,7 @@ export function LiquidationsView() {
       service: p.service_name ?? '',
       value: 0,
       tarifa: 0,
+      chargedValue: null,
       pending: true,
     }));
     return [...appt, ...control].sort((a, b) =>
@@ -677,7 +682,14 @@ export function LiquidationsView() {
                           {r.startsAt ? <span className="block text-[11px] text-muted-foreground">{fmtTime(r.startsAt, tz)}</span> : null}
                         </td>
                         <td className="px-3 py-2 text-foreground">{r.client || '—'}</td>
-                        <td className="px-3 py-2 text-[11px] text-foreground">{r.service || '—'}</td>
+                        <td className="px-3 py-2 text-[11px] text-foreground">
+                          {r.service || '—'}
+                          {r.chargedValue && r.chargedValue > 0 ? (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {t('chargedValueNote', { value: fmt(r.chargedValue) })}
+                            </span>
+                          ) : null}
+                        </td>
                         <td className="px-3 py-2 text-right">
                           {r.pending ? (
                             <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">

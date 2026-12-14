@@ -3210,7 +3210,7 @@
       "colDeductions": "Deduções",
       "colNet": "Total a pagar",
       "refresh": "Atualizar",
-
+      "chargedValueNote": "cobrado: {value}",
       "filterFrom": "De",
       "filterTo": "Até",
       "quickCurrentMonth": "Mês atual",

@@ -114,6 +114,32 @@ export async function GET(
       );
     }
 
+    // Valor cobrado por cita (de appointments) — referencia bajo el
+    // servicio en el detalle.
+    const appointmentIds = (linesRes.data ?? [])
+      .filter((l) => l.line_type === "APPOINTMENT" && l.appointment_id)
+      .map((l) => l.appointment_id as string);
+    const chargedByAppointment = new Map<string, number>();
+    if (appointmentIds.length > 0) {
+      const { data: chargedRows, error: chargedError } = await ctx.supabase
+        .from("appointments")
+        .select("id, charged_value")
+        .eq("account_id", ctx.accountId)
+        .in("id", appointmentIds);
+      if (chargedError) {
+        console.error(
+          "[GET /api/payroll/liquidations/:id] charged fetch error:",
+          chargedError,
+        );
+      } else {
+        for (const c of chargedRows ?? []) {
+          if (c.charged_value != null) {
+            chargedByAppointment.set(c.id, Number(c.charged_value) || 0);
+          }
+        }
+      }
+    }
+
     const lines = (linesRes.data ?? []).map((l) => ({
       id: l.id,
       line_type: l.line_type,
@@ -123,6 +149,10 @@ export async function GET(
       description: l.description,
       tariff_value: Number(l.tariff_value) || 0,
       value: Number(l.value) || 0,
+      charged_value:
+        l.appointment_id != null
+          ? (chargedByAppointment.get(l.appointment_id) ?? null)
+          : null,
       surplus: !!l.surplus,
       settled_mode: l.settled_mode ?? null,
     }));
