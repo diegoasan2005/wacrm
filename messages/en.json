@@ -52,7 +52,8 @@
     "configuracionTransacciones": "Transaction settings",
     "liquidaciones": "Liquidations",
     "prestamos": "Loans",
-    "tarifarios": "Rate tables"
+    "tarifarios": "Rate tables",
+    "agendaDetalle": "Agenda Detail"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -2135,6 +2136,7 @@
         "liquidaciones": "Liquidations",
         "prestamos": "Loans",
         "tarifarios": "Rate tables",
+        "agendaDetalle": "Agenda Detail",
         "services": "Services",
         "pipelines": "Pipelines",
         "broadcasts": "Broadcasts",
@@ -2956,6 +2958,39 @@
     },
     "membersAll": "All members",
     "membersCount": "{count} member(s)"
+  },
+  "AgendaDetalle": {
+    "title": "Agenda Detail",
+    "subtitle": "Financial analysis of services: values per specialist, per service and detail of each appointment",
+    "loadFailed": "Could not load the analysis",
+    "networkError": "Connection error",
+    "filterSpecialist": "Specialist",
+    "filterAll": "All",
+    "filterFrom": "From",
+    "filterTo": "To",
+    "quickCurrentMonth": "Current month",
+    "quickPrevMonth": "Previous month",
+    "quickClear": "Clear dates",
+    "statGeneral": "General total",
+    "statServices": "Services",
+    "statSpecialists": "Specialists",
+    "statClients": "Clients",
+    "bySpecialistTitle": "Total per specialist",
+    "byServiceTitle": "Total per service",
+    "detailTitle": "Service detail",
+    "colSpecialist": "Specialist",
+    "colClient": "Client",
+    "colService": "Service",
+    "colDate": "Date",
+    "colValue": "Value",
+    "colCount": "Appointments",
+    "colTotal": "Total",
+    "empty": "No services in this range",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "perPage": "Per page",
+    "all": "All"
   },
   "Agenda": {
     "dayList": {

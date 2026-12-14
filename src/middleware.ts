@@ -97,6 +97,7 @@ export async function middleware(request: NextRequest) {
     '/liquidaciones',
     '/prestamos',
     '/tarifarios',
+    '/agenda-detalle',
     '/services',
     '/pipelines',
     '/broadcasts',

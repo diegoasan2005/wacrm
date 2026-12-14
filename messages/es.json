@@ -52,7 +52,8 @@
     "configuracionTransacciones": "Config. transacciones",
     "liquidaciones": "Liquidaciones",
     "prestamos": "Préstamos",
-    "tarifarios": "Tarifarios"
+    "tarifarios": "Tarifarios",
+    "agendaDetalle": "Agenda Detalle"
   },
   "Header": {
     "dashboard": "Panel",
@@ -2135,6 +2136,7 @@
         "liquidaciones": "Liquidaciones",
         "prestamos": "Préstamos",
         "tarifarios": "Tarifarios",
+        "agendaDetalle": "Agenda Detalle",
         "services": "Servicios",
         "pipelines": "Pipelines",
         "broadcasts": "Difusiones",
@@ -2956,6 +2958,39 @@
     },
     "membersAll": "Todos los miembros",
     "membersCount": "{count} miembro(s)"
+  },
+  "AgendaDetalle": {
+    "title": "Agenda Detalle",
+    "subtitle": "Análisis financiero de los servicios: valores por especialista, por servicio y detalle de cada cita",
+    "loadFailed": "No se pudo cargar el análisis",
+    "networkError": "Error de conexión",
+    "filterSpecialist": "Especialista",
+    "filterAll": "Todas",
+    "filterFrom": "Desde",
+    "filterTo": "Hasta",
+    "quickCurrentMonth": "Mes actual",
+    "quickPrevMonth": "Mes anterior",
+    "quickClear": "Limpiar fechas",
+    "statGeneral": "Total general",
+    "statServices": "Servicios",
+    "statSpecialists": "Especialistas",
+    "statClients": "Clientes",
+    "bySpecialistTitle": "Total por especialista",
+    "byServiceTitle": "Total por servicio",
+    "detailTitle": "Detalle de servicios",
+    "colSpecialist": "Especialista",
+    "colClient": "Cliente",
+    "colService": "Servicio",
+    "colDate": "Fecha",
+    "colValue": "Valor",
+    "colCount": "Citas",
+    "colTotal": "Total",
+    "empty": "Sin servicios en este rango",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {pages}",
+    "perPage": "Por página",
+    "all": "Todos"
   },
   "Agenda": {
     "dayList": {

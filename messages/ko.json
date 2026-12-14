@@ -52,7 +52,8 @@
     "configuracionTransacciones": "거래 설정",
     "liquidaciones": "정산",
     "prestamos": "대출",
-    "tarifarios": "요율표"
+    "tarifarios": "요율표",
+    "agendaDetalle": "일정 상세"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -2135,6 +2136,7 @@
         "liquidaciones": "정산",
         "prestamos": "대출",
         "tarifarios": "요율표",
+        "agendaDetalle": "일정 상세",
         "services": "서비스",
         "pipelines": "파이프라인",
         "broadcasts": "브로드캐스트",
@@ -2956,6 +2958,39 @@
     },
     "membersAll": "모든 멤버",
     "membersCount": "{count}명"
+  },
+  "AgendaDetalle": {
+    "title": "일정 상세",
+    "subtitle": "서비스 재무 분석: 전문가별·서비스별 금액과 각 예약의 상세",
+    "loadFailed": "분석을 불러올 수 없습니다",
+    "networkError": "연결 오류",
+    "filterSpecialist": "전문가",
+    "filterAll": "전체",
+    "filterFrom": "부터",
+    "filterTo": "까지",
+    "quickCurrentMonth": "이번 달",
+    "quickPrevMonth": "지난달",
+    "quickClear": "날짜 지우기",
+    "statGeneral": "전체 합계",
+    "statServices": "서비스",
+    "statSpecialists": "전문가",
+    "statClients": "고객",
+    "bySpecialistTitle": "전문가별 합계",
+    "byServiceTitle": "서비스별 합계",
+    "detailTitle": "서비스 상세",
+    "colSpecialist": "전문가",
+    "colClient": "고객",
+    "colService": "서비스",
+    "colDate": "날짜",
+    "colValue": "금액",
+    "colCount": "예약",
+    "colTotal": "합계",
+    "empty": "해당 기간에 서비스가 없습니다",
+    "prev": "이전",
+    "next": "다음",
+    "pageOf": "{page} / {pages} 페이지",
+    "perPage": "페이지당",
+    "all": "전체"
   },
   "Agenda": {
     "dayList": {

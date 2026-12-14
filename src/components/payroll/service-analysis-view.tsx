@@ -1,0 +1,384 @@
+'use client';
+
+// ============================================================
+// ServiceAnalysisView — "Agenda Detalle": análisis financiero de
+// los servicios. Tarjetas de totales, totales por especialista y
+// por servicio, y detalle paginado de cada cita con su valor
+// (cobro registrado al confirmar, o tarifario si no hay cobro).
+//
+// Solo admin+/owner (la página y el API lo refuerzan).
+// ============================================================
+
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useAuth } from '@/hooks/use-auth';
+import { fetchAccountMembers } from '@/lib/account/members';
+import { hasMinRole } from '@/lib/auth/roles';
+import { FALLBACK_TIMEZONE } from '@/lib/appointments/constants';
+import { STATUS_META } from '@/lib/appointments/statuses';
+import type { AppointmentStatus } from '@/types/appointments';
+import { cn } from '@/lib/utils';
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function fechaFull(iso: string): string {
+  if (!iso) return '';
+  const p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return `${Number(p[2])} de ${MESES[Number(p[1]) - 1]} de ${p[0]}`;
+}
+
+function fmtHora(iso: string, tz: string): string {
+  const d = new Date(new Date(iso).toLocaleString('en-US', { timeZone: tz }));
+  const h24 = d.getHours();
+  const period = h24 < 12 ? 'a. m.' : 'p. m.';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(d.getMinutes()).padStart(2, '0')} ${period}`;
+}
+
+const fmt = (n: number) => '$ ' + Math.round(n).toLocaleString('es-CO');
+
+interface AnalysisRow {
+  id: string;
+  starts_at: string;
+  line_date: string;
+  client: string;
+  specialist: string;
+  assigned_user_id: string;
+  service_name: string;
+  status: string;
+  charged_value: number | null;
+  value: number;
+}
+
+interface AnalysisData {
+  rows: AnalysisRow[];
+  totals: { general: number; count: number; clients: number; specialists: number };
+  by_specialist: Array<{ user_id: string; name: string; count: number; total: number }>;
+  by_service: Array<{ name: string; count: number; total: number }>;
+}
+
+export function ServiceAnalysisView() {
+  const t = useTranslations('AgendaDetalle');
+  const { accountTimezone } = useAuth();
+  const tz = accountTimezone || FALLBACK_TIMEZONE;
+
+  const [data, setData] = useState<AnalysisData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [filterFrom, setFilterFrom] = useState('');
+  const [filterTo, setFilterTo] = useState('');
+  const [filterSpecialist, setFilterSpecialist] = useState('');
+  const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
+  const [pageSize, setPageSize] = useState<number | 'all'>(25);
+  const [page, setPage] = useState(1);
+
+  const loadAnalysis = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (filterFrom) params.set('date_from', filterFrom);
+      if (filterTo) params.set('date_to', filterTo);
+      if (filterSpecialist) params.set('assigned_user_id', filterSpecialist);
+      const res = await fetch(`/api/payroll/service-analysis?${params}`, { cache: 'no-store' });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string } & AnalysisData;
+      if (!res.ok) {
+        toast.error(payload.error || t('loadFailed'));
+        setData(null);
+        return;
+      }
+      setData(payload);
+    } catch {
+      toast.error(t('networkError'));
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [filterFrom, filterTo, filterSpecialist, t]);
+
+  useEffect(() => {
+    void loadAnalysis();
+    void fetchAccountMembers().then((list) =>
+      setMembers(
+        list
+          .filter((m) => m.show_in_agenda ?? true)
+          .map((m) => ({ user_id: m.user_id, name: m.full_name || m.email || m.user_id }))
+      )
+    );
+  }, [loadAnalysis]);
+
+  // Cambiar filtros o tamaño de página vuelve a la página 1.
+  useEffect(() => {
+    setPage(1);
+  }, [filterFrom, filterTo, filterSpecialist, pageSize]);
+
+  const rows = data?.rows ?? [];
+  const limit = pageSize === 'all' ? Math.max(1, rows.length) : pageSize;
+  const pages = Math.max(1, Math.ceil(rows.length / limit));
+  const pageSafe = Math.min(page, pages);
+  const pageRows = rows.slice((pageSafe - 1) * limit, pageSafe * limit);
+
+  const setThisMonth = () => {
+    const now = new Date();
+    setFilterFrom(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`);
+    setFilterTo(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`);
+  };
+
+  const setPrevMonth = () => {
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    setFilterFrom(`${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-01`);
+    setFilterTo(`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+      </div>
+
+      {/* Filtros */}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">{t('filterSpecialist')}</Label>
+          <Select
+            items={[
+              { value: 'all', label: t('filterAll') },
+              ...members.map((m) => ({ value: m.user_id, label: m.name })),
+            ]}
+            value={filterSpecialist || 'all'}
+            onValueChange={(v) => setFilterSpecialist(!v || v === 'all' ? '' : v)}
+          >
+            <SelectTrigger className="w-52 bg-card">
+              <SelectValue>
+                {filterSpecialist
+                  ? (members.find((m) => m.user_id === filterSpecialist)?.name ?? t('filterAll'))
+                  : t('filterAll')}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('filterAll')}</SelectItem>
+              {members.map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>
+                  {m.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">{t('filterFrom')}</Label>
+          <Input type="date" className="w-40 bg-card" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} aria-label={t('filterFrom')} />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">{t('filterTo')}</Label>
+          <Input type="date" className="w-40 bg-card" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} aria-label={t('filterTo')} />
+        </div>
+        <div className="flex items-center gap-1.5 pb-0.5">
+          <Button variant="outline" size="sm" onClick={setThisMonth}>
+            {t('quickCurrentMonth')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={setPrevMonth}>
+            {t('quickPrevMonth')}
+          </Button>
+          {filterFrom || filterTo ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setFilterFrom('');
+                setFilterTo('');
+              }}
+            >
+              {t('quickClear')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {loading ? (
+        <Loader2 className="text-muted-foreground mx-auto my-10 size-6 animate-spin" />
+      ) : (
+        <>
+          {/* Tarjetas de totales */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+              <p className="text-xs font-semibold text-muted-foreground">{t('statGeneral')}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.general ?? 0)}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs font-semibold text-muted-foreground">{t('statServices')}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.count ?? 0)}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs font-semibold text-muted-foreground">{t('statSpecialists')}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.specialists ?? 0)}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs font-semibold text-muted-foreground">{t('statClients')}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.clients ?? 0)}</p>
+            </div>
+          </div>
+
+          {/* Totales por especialista */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <h2 className="mb-2 text-sm font-medium text-foreground">{t('bySpecialistTitle')}</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-2 py-1.5 font-medium">{t('colSpecialist')}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.by_specialist ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                  </tr>
+                ) : (
+                  (data?.by_specialist ?? []).map((s) => (
+                    <tr key={s.user_id} className="border-b last:border-b-0">
+                      <td className="px-2 py-1.5 text-foreground">{s.name}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
+                      <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Totales por servicio */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <h2 className="mb-2 text-sm font-medium text-foreground">{t('byServiceTitle')}</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.by_service ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                  </tr>
+                ) : (
+                  (data?.by_service ?? []).map((s) => (
+                    <tr key={s.name} className="border-b last:border-b-0">
+                      <td className="px-2 py-1.5 text-foreground">{s.name}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
+                      <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Detalle */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium text-foreground">{t('detailTitle')}</h2>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{t('perPage')}</span>
+                <Select
+                  items={[
+                    { value: '10', label: '10' },
+                    { value: '25', label: '25' },
+                    { value: '50', label: '50' },
+                    { value: '100', label: '100' },
+                    { value: 'all', label: t('all') },
+                  ]}
+                  value={pageSize === 'all' ? 'all' : String(pageSize)}
+                  onValueChange={(v) => setPageSize(v === 'all' ? 'all' : Number(v) || 25)}
+                >
+                  <SelectTrigger className="h-7 w-24 bg-muted text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {['10', '25', '50', '100', 'all'].map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s === 'all' ? t('all') : s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-2 py-1.5 font-medium">{t('colDate')}</th>
+                  <th className="px-2 py-1.5 font-medium">{t('colClient')}</th>
+                  <th className="px-2 py-1.5 font-medium">{t('colSpecialist')}</th>
+                  <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
+                  <th className="px-2 py-1.5 text-right font-medium">{t('colValue')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                  </tr>
+                ) : (
+                  pageRows.map((r) => {
+                    const meta = STATUS_META[r.status as AppointmentStatus];
+                    return (
+                      <tr key={r.id} className="border-b last:border-b-0">
+                        <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">
+                          {fechaFull(r.line_date)}
+                          <span className="block text-muted-foreground">{fmtHora(r.starts_at, tz)}</span>
+                        </td>
+                        <td className="px-2 py-1.5 text-foreground">{r.client || '—'}</td>
+                        <td className="px-2 py-1.5 text-foreground">{r.specialist}</td>
+                        <td className="px-2 py-1.5 text-[11px] text-foreground">{r.service_name || '—'}</td>
+                        <td className="px-2 py-1.5 text-right">
+                          <span className="inline-flex flex-col items-end">
+                            <span className="whitespace-nowrap font-medium tabular-nums text-foreground">{fmt(r.value)}</span>
+                            {meta ? (
+                              <span className={cn('text-[10px] font-semibold', meta.textClass)}>
+                                {t(`statuses.${meta.labelKey}`)}
+                              </span>
+                            ) : null}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>{t('pageOf', { page: pageSafe, pages })}</span>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" disabled={pageSafe <= 1} onClick={() => setPage(pageSafe - 1)}>
+                  {t('prev')}
+                </Button>
+                <Button variant="outline" size="sm" disabled={pageSafe >= pages} onClick={() => setPage(pageSafe + 1)}>
+                  {t('next')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

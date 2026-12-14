@@ -34,6 +34,7 @@ import {
   Calculator,
   HandCoins,
   ReceiptText,
+  BarChart3,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 import {
@@ -121,6 +122,7 @@ const navItems: NavItem[] = [
   { href: "/liquidaciones", labelKey: "liquidaciones", icon: Calculator },
   { href: "/prestamos", labelKey: "prestamos", icon: HandCoins },
   { href: "/tarifarios", labelKey: "tarifarios", icon: ReceiptText },
+  { href: "/agenda-detalle", labelKey: "agendaDetalle", icon: BarChart3 },
   { href: "/services", labelKey: "services", icon: Briefcase },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },

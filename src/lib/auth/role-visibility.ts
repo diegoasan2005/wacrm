@@ -30,6 +30,7 @@ export const NAV_KEYS = [
   "liquidaciones",
   "prestamos",
   "tarifarios",
+  "agenda-detalle",
   "services",
   "pipelines",
   "broadcasts",
