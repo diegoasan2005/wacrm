@@ -3210,6 +3210,7 @@
       "colDeductions": "공제",
       "colNet": "지급 총액",
       "refresh": "새로고침",
+      "chargedValueNote": "청구: {value}",
 
       "filterFrom": "부터",
       "filterTo": "까지",
