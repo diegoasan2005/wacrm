@@ -57,12 +57,26 @@ export async function GET(request: Request) {
     if (endDate) query = query.lt("starts_at", endDate.toISOString());
     if (assignedUser) query = query.eq("assigned_user_id", assignedUser);
 
-    const [apptsRes, profilesRes] = await Promise.all([
+    // Pendientes del rango: citas PENDIENTE ya iniciadas — control de
+    // las que la responsable debe confirmar (no suman pago). Respeta
+    // el filtro de especialista.
+    let pendingQuery = ctx.supabase
+      .from("appointments")
+      .select("id", { count: "exact", head: true })
+      .eq("account_id", ctx.accountId)
+      .gte("starts_at", start)
+      .lt("starts_at", endDate ? endDate.toISOString() : now.toISOString())
+      .lte("starts_at", now.toISOString())
+      .eq("status", "PENDIENTE");
+    if (assignedUser) pendingQuery = pendingQuery.eq("assigned_user_id", assignedUser);
+
+    const [apptsRes, profilesRes, pendingRes] = await Promise.all([
       query,
       ctx.supabase
         .from("profiles")
         .select("user_id, full_name")
         .eq("account_id", ctx.accountId),
+      pendingQuery,
     ]);
     if (apptsRes.error || profilesRes.error) {
       const err = apptsRes.error ?? profilesRes.error;
@@ -162,6 +176,7 @@ export async function GET(request: Request) {
         count: rows.length,
         clients: clientNames.size,
         specialists: specialists.length,
+        pending: pendingRes.count ?? 0,
       },
       by_specialist: specialists,
       by_service: services,

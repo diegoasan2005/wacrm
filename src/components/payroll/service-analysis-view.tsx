@@ -66,7 +66,13 @@ interface AnalysisRow {
 
 interface AnalysisData {
   rows: AnalysisRow[];
-  totals: { general: number; count: number; clients: number; specialists: number };
+  totals: {
+    general: number;
+    count: number;
+    clients: number;
+    specialists: number;
+    pending: number;
+  };
   by_specialist: Array<{ user_id: string; name: string; count: number; total: number }>;
   by_service: Array<{ name: string; count: number; total: number }>;
 }
@@ -228,23 +234,27 @@ export function ServiceAnalysisView() {
         <Loader2 className="text-muted-foreground mx-auto my-10 size-6 animate-spin" />
       ) : (
         <>
-          {/* Tarjetas de totales */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Tarjetas de totales — contadores sin signo de peso */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
               <p className="text-xs font-semibold text-muted-foreground">{t('statGeneral')}</p>
               <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.general ?? 0)}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs font-semibold text-muted-foreground">{t('statServices')}</p>
-              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.count ?? 0)}</p>
+              <p className="text-lg font-semibold tabular-nums text-foreground">{fmt(data?.totals.count ?? 0).replace('$ ', '')}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs font-semibold text-muted-foreground">{t('statSpecialists')}</p>
-              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.specialists ?? 0)}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.specialists ?? 0).replace('$ ', '')}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs font-semibold text-muted-foreground">{t('statClients')}</p>
-              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.clients ?? 0)}</p>
+              <p className="text-lg font-semibold text-foreground">{fmt(data?.totals.clients ?? 0).replace('$ ', '')}</p>
+            </div>
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+              <p className="text-xs font-semibold text-muted-foreground">{t('statPending')}</p>
+              <p className="text-lg font-semibold tabular-nums text-amber-600 dark:text-amber-300">{fmt(data?.totals.pending ?? 0).replace('$ ', '')}</p>
             </div>
           </div>
 

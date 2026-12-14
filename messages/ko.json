@@ -2976,6 +2976,7 @@
     "statServices": "서비스",
     "statSpecialists": "전문가",
     "statClients": "고객",
+      "statPending": "대기",
     "bySpecialistTitle": "전문가별 합계",
     "byServiceTitle": "서비스별 합계",
     "detailTitle": "서비스 상세",

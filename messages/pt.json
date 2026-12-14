@@ -2976,6 +2976,7 @@
     "statServices": "Atendimentos",
     "statSpecialists": "Especialistas",
     "statClients": "Clientes",
+      "statPending": "Pendentes",
     "bySpecialistTitle": "Total por especialista",
     "byServiceTitle": "Total por serviço",
     "detailTitle": "Detalhe de serviços",
