@@ -166,6 +166,8 @@ export function LiquidationsView() {
   const [manualDeds, setManualDeds] = useState<Array<{ description: string; value: number }>>([]);
   const [pctDraft, setPctDraft] = useState(50);
   const [finalizing, setFinalizing] = useState(false);
+  // Fila cuyo campo de valor tiene el foco — resaltado tenue.
+  const [focusedLineId, setFocusedLineId] = useState<string | null>(null);
   // Candado síncrono anti doble-clic para las mutaciones con dinero.
   const opRef = useRef(false);
 
@@ -662,7 +664,14 @@ export function LiquidationsView() {
                         (badge, sin valor — NO LLEGA y CANCELADA no se
                         muestran). Ordenadas por fecha/hora juntas. */}
                     {agendaRows.map((r) => (
-                      <tr key={r.key} className={cn('border-b last:border-b-0', r.pending && 'bg-amber-500/5')}>
+                      <tr
+                        key={r.key}
+                        className={cn(
+                          'border-b transition-colors last:border-b-0',
+                          r.pending && 'bg-amber-500/5',
+                          !r.pending && focusedLineId === r.lineId && 'bg-violet-500/5'
+                        )}
+                      >
                         <td className="px-3 py-2">
                           <span className="block text-[11px] text-foreground">{fechaFull(r.lineDate)}</span>
                           {r.startsAt ? <span className="block text-[11px] text-muted-foreground">{fmtTime(r.startsAt, tz)}</span> : null}
@@ -680,6 +689,11 @@ export function LiquidationsView() {
                                 className="h-7 w-28 bg-muted text-right"
                                 value={r.value}
                                 aria-label={`${t('colValue')} — ${r.client}`}
+                                onFocus={() => setFocusedLineId(r.lineId)}
+                                onBlur={() => {
+                                  setFocusedLineId(null);
+                                  if (r.lineId) void adjustLine(r.lineId, r.value);
+                                }}
                                 onValueChange={(v) => {
                                   setDetail((cur) =>
                                     cur
@@ -690,7 +704,6 @@ export function LiquidationsView() {
                                       : cur
                                   );
                                 }}
-                                onBlur={() => r.lineId && void adjustLine(r.lineId, r.value)}
                               />
                               {r.value !== r.tarifa ? (
                                 <span className="mt-0.5 text-[10px] text-muted-foreground">
