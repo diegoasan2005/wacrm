@@ -9,7 +9,7 @@
 // Solo admin+/owner (la página y el API lo refuerzan).
 // ============================================================
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -78,19 +78,12 @@ export function ServiceAnalysisView() {
 
   const [data, setData] = useState<AnalysisData | null>(null);
   const [loading, setLoading] = useState(true);
-  // Por defecto: el MES ACTUAL (el API también acepta rango vacío =
-  // todo el historial, vía el botón "Limpiar fechas").
-  const initialRange = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    return {
-      from: `${y}-${String(m + 1).padStart(2, '0')}-01`,
-      to: `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, '0')}`,
-    };
-  }, []);
-  const [filterFrom, setFilterFrom] = useState(initialRange.from);
-  const [filterTo, setFilterTo] = useState(initialRange.to);
+  // Por defecto: HOY filtrado (owner request — "se muestre de
+  // inmediato lo del día de hoy"). El API acepta rango vacío =
+  // todo el historial, vía el botón "Limpiar fechas".
+  const todayKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+  const [filterFrom, setFilterFrom] = useState(todayKey);
+  const [filterTo, setFilterTo] = useState(todayKey);
   const [filterSpecialist, setFilterSpecialist] = useState('');
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
   const [pageSize, setPageSize] = useState<number | 'all'>(25);

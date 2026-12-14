@@ -2988,6 +2988,13 @@
     "colCount": "Citas",
     "colTotal": "Total",
     "empty": "Sin servicios en este rango",
+    "statuses": {
+      "pendiente": "Pendiente",
+      "confirmada": "Confirmada",
+      "llegaTarde": "Llega tarde",
+      "noLlega": "No llega",
+      "cancelada": "Cancelada"
+    },
     "prev": "Anterior",
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}",
