@@ -2987,6 +2987,13 @@
     "colCount": "Atendimentos",
     "colTotal": "Total",
     "empty": "Sem serviços neste intervalo",
+    "statuses": {
+      "pendiente": "Pendente",
+      "confirmada": "Confirmada",
+      "llegaTarde": "Chegou tarde",
+      "noLlega": "Não compareceu",
+      "cancelada": "Cancelada"
+    },
     "prev": "Anterior",
     "next": "Próxima",
     "pageOf": "Página {page} de {pages}",
