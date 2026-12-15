@@ -3258,6 +3258,8 @@
       "colNet": "Total a pagar",
       "refresh": "Atualizar",
       "chargedValueNote": "cobrado: {value}",
+      "stampCreated": "criada: {date}, {time}",
+      "stampModified": "modificada: {date}, {time}",
       "filterFrom": "De",
       "filterTo": "Até",
       "quickCurrentMonth": "Mês atual",

@@ -3258,6 +3258,8 @@
       "colNet": "지급 총액",
       "refresh": "새로고침",
       "chargedValueNote": "청구: {value}",
+      "stampCreated": "생성: {date}, {time}",
+      "stampModified": "수정: {date}, {time}",
       "filterFrom": "부터",
       "filterTo": "까지",
       "quickCurrentMonth": "이번 달",

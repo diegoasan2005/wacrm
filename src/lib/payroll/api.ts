@@ -60,6 +60,10 @@ export interface PayrollRangeAppointment {
   service_name: string | null;
   /** Valor cobrado registrado al confirmar (prioridad sobre tarifario). */
   charged_value: number | null;
+  /** Huella de auditoría — marca violeta "creada/modificada" cuando el
+   *  día difiere del día del servicio. */
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 /**
@@ -85,9 +89,9 @@ export async function getRangeAppointments(
   // (42703 columna inexistente) se reintenta sin ella — el resto del
   // flujo usa tarifario.
   const selectWithCharged =
-    "id, starts_at, status, charged_value, service_id, service_name, contact:contacts(name, last_name)";
+    "id, starts_at, status, charged_value, created_at, updated_at, service_id, service_name, contact:contacts(name, last_name)";
   const selectWithoutCharged =
-    "id, starts_at, status, service_id, service_name, contact:contacts(name, last_name)";
+    "id, starts_at, status, created_at, updated_at, service_id, service_name, contact:contacts(name, last_name)";
   let data: Array<Record<string, unknown>> | null = null;
   let error: { code?: string; message: string } | null = null;
   const resCharged = await supabase
@@ -138,6 +142,8 @@ export async function getRangeAppointments(
       service_id: a.service_id != null ? String(a.service_id) : null,
       service_name: a.service_name != null ? String(a.service_name) : null,
       charged_value: a.charged_value != null ? Number(a.charged_value) : null,
+      created_at: a.created_at != null ? String(a.created_at) : null,
+      updated_at: a.updated_at != null ? String(a.updated_at) : null,
     };
     if (a.status === "PENDIENTE") pendingControl.push(row);
     else counted.push(row);

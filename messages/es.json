@@ -3258,6 +3258,8 @@
       "colNet": "Total a pagar",
       "refresh": "Refrescar",
       "chargedValueNote": "cobrado: {value}",
+      "stampCreated": "creada: {date}, {time}",
+      "stampModified": "modificada: {date}, {time}",
       "chipPendingNoPay": "PENDIENTE — no suma",
       "deductionValueLabel": "Valor a abonar",
       "filterFrom": "Desde",

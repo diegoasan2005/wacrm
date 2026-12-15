@@ -114,16 +114,21 @@ export async function GET(
       );
     }
 
-    // Valor cobrado por cita (de appointments) — referencia bajo el
-    // servicio en el detalle.
+    // Valor cobrado + huella de auditoría por cita (de appointments) —
+    // referencia bajo el servicio en el detalle. created_at/updated_at
+    // alimentan la marca violeta "creada/modificada fuera de fecha".
     const appointmentIds = (linesRes.data ?? [])
       .filter((l) => l.line_type === "APPOINTMENT" && l.appointment_id)
       .map((l) => l.appointment_id as string);
     const chargedByAppointment = new Map<string, number>();
+    const auditByAppointment = new Map<
+      string,
+      { created_at: string | null; updated_at: string | null }
+    >();
     if (appointmentIds.length > 0) {
       const { data: chargedRows, error: chargedError } = await ctx.supabase
         .from("appointments")
-        .select("id, charged_value")
+        .select("id, charged_value, created_at, updated_at")
         .eq("account_id", ctx.accountId)
         .in("id", appointmentIds);
       if (chargedError) {
@@ -136,6 +141,10 @@ export async function GET(
           if (c.charged_value != null) {
             chargedByAppointment.set(c.id, Number(c.charged_value) || 0);
           }
+          auditByAppointment.set(c.id, {
+            created_at: c.created_at != null ? String(c.created_at) : null,
+            updated_at: c.updated_at != null ? String(c.updated_at) : null,
+          });
         }
       }
     }
@@ -153,6 +162,14 @@ export async function GET(
         l.appointment_id != null
           ? (chargedByAppointment.get(l.appointment_id) ?? null)
           : null,
+      appointment_created_at:
+        l.appointment_id != null
+          ? (auditByAppointment.get(l.appointment_id)?.created_at ?? null)
+          : null,
+      appointment_updated_at:
+        l.appointment_id != null
+          ? (auditByAppointment.get(l.appointment_id)?.updated_at ?? null)
+          : null,
       surplus: !!l.surplus,
       settled_mode: l.settled_mode ?? null,
     }));
@@ -164,6 +181,8 @@ export async function GET(
       starts_at: string;
       client_name: string;
       service_name: string | null;
+      created_at: string | null;
+      updated_at: string | null;
     }> = [];
     if (p.status === "DRAFT") {
       const { pendingControl } = await getRangeAppointments(
@@ -192,6 +211,8 @@ export async function GET(
           starts_at: a.starts_at,
           client_name: a.client_name,
           service_name: a.service_name,
+          created_at: a.created_at,
+          updated_at: a.updated_at,
         }));
     }
 

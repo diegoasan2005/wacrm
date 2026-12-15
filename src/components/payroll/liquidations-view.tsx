@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Plus, RefreshCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Loader2, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -67,6 +67,28 @@ function fmtTime(iso: string, tz: string): string {
   return `${h12}:${String(d.getMinutes()).padStart(2, '0')} ${period}`;
 }
 
+/** Stamps "creada / modificada" cuando el día (tz de la cuenta) en que
+ *  se registró o tocó por última vez la cita difiere del día del
+ *  servicio — owner request: ver de un vistazo cuáles se procesaron
+ *  fuera de fecha. Cambios del mismo día del servicio no marcan. */
+function lateStamps(
+  r: { startsAt: string | null; createdAt: string | null; updatedAt: string | null },
+  tz: string
+): Array<{ kind: 'created' | 'modified'; date: string; time: string }> {
+  if (!r.startsAt) return [];
+  const apptKey = utcToDateKey(r.startsAt, tz);
+  const out: Array<{ kind: 'created' | 'modified'; date: string; time: string }> = [];
+  if (r.createdAt) {
+    const key = utcToDateKey(r.createdAt, tz);
+    if (key !== apptKey) out.push({ kind: 'created', date: fechaFull(key), time: fmtTime(r.createdAt, tz) });
+  }
+  if (r.updatedAt) {
+    const key = utcToDateKey(r.updatedAt, tz);
+    if (key !== apptKey) out.push({ kind: 'modified', date: fechaFull(key), time: fmtTime(r.updatedAt, tz) });
+  }
+  return out;
+}
+
 const fmt = (n: number) => '$ ' + Math.round(n).toLocaleString('es-CO');
 
 interface LiqRow {
@@ -98,6 +120,10 @@ interface DetailLine {
   value: number;
   /** Valor cobrado registrado en la cita (referencia bajo el servicio). */
   charged_value?: number | null;
+  /** Huella de la cita — marca violeta cuando se creó/modificó en
+   *  fecha distinta a la del servicio. */
+  appointment_created_at?: string | null;
+  appointment_updated_at?: string | null;
   surplus: boolean;
   settled_mode: 'PAID_NOW' | 'CARRIED' | null;
 }
@@ -115,6 +141,9 @@ interface CoverageLine {
   client_name: string;
   service_name: string | null;
   value: number;
+  /** Presente solo en pending_control del detalle (marca violeta). */
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 interface Coverage {
@@ -323,6 +352,8 @@ export function LiquidationsView() {
       value: number;
       tarifa: number;
       chargedValue: number | null;
+      createdAt: string | null;
+      updatedAt: string | null;
       pending: boolean;
     }>;
     const appt = detail.lines
@@ -337,6 +368,8 @@ export function LiquidationsView() {
         value: l.value,
         tarifa: l.tariff_value,
         chargedValue: l.charged_value ?? null,
+        createdAt: l.appointment_created_at ?? null,
+        updatedAt: l.appointment_updated_at ?? null,
         pending: false,
       }));
     const control = detail.pending_control.map((p) => ({
@@ -349,6 +382,8 @@ export function LiquidationsView() {
       value: 0,
       tarifa: 0,
       chargedValue: null,
+      createdAt: p.created_at ?? null,
+      updatedAt: p.updated_at ?? null,
       pending: true,
     }));
     return [...appt, ...control].sort((a, b) =>
@@ -698,6 +733,23 @@ export function LiquidationsView() {
                               {t('chargedValueNote', { value: fmt(r.chargedValue) })}
                             </span>
                           ) : null}
+                          {/* Marca violeta: cita creada o modificada en
+                              fecha distinta a la del servicio. */}
+                          {lateStamps(r, tz).map((s) => (
+                            <span
+                              key={s.kind}
+                              className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-violet-600 dark:text-violet-400"
+                            >
+                              {s.kind === 'created' ? (
+                                <CalendarPlus className="size-3 shrink-0" aria-hidden />
+                              ) : (
+                                <Pencil className="size-3 shrink-0" aria-hidden />
+                              )}
+                              {s.kind === 'created'
+                                ? t('stampCreated', { date: s.date, time: s.time })
+                                : t('stampModified', { date: s.date, time: s.time })}
+                            </span>
+                          ))}
                         </td>
                         <td className="px-3 py-2 text-right">
                           {r.pending ? (
