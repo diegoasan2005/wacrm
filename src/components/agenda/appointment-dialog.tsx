@@ -170,12 +170,21 @@ export function AppointmentDialog({
   );
 
   const isEdit = !!appointment;
+  // 079: past-dated appointments are owner-frozen — any other role
+  // (admin/agent/viewer) opens them read-only.
+  const todayKey = utcToDateKey(new Date().toISOString(), accountTimezone);
+  const appointmentPast =
+    isEdit && appointment
+      ? utcToDateKey(appointment.starts_at, accountTimezone) < todayKey
+      : false;
   const canWrite =
     !!roleCtx && isEdit
-      ? canEditAppointment(roleCtx, appointment)
+      ? canEditAppointment(roleCtx, appointment) &&
+        (canBookPastDates(roleCtx.role) || !appointmentPast)
       : !!roleCtx && canCreateAppointments(roleCtx);
   const canReassign = !!accountRole && canReassignAppointments(accountRole);
-  // Read-only mode: viewers inspecting an appointment.
+  // Read-only mode: viewers inspecting an appointment, or any
+  // non-owner opening a past-dated one (079).
   const readOnly = isEdit && !canWrite;
 
   // --- client section state
@@ -424,8 +433,9 @@ export function AppointmentDialog({
       return;
     }
 
-    // Los agentes no registran ni mueven citas a fechas anteriores a
-    // hoy (en la zona horaria de la cuenta); propietario/admin sí.
+    // Los roles distintos al propietario no registran ni mueven
+    // citas a fechas anteriores a hoy (en la zona horaria de la
+    // cuenta); solo el propietario conserva esa corrección (079).
     if (
       roleCtx &&
       !canBookPastDates(roleCtx.role) &&
@@ -599,6 +609,13 @@ export function AppointmentDialog({
             {isEdit ? t('editTitle') : t('createTitle')}
           </DialogTitle>
         </DialogHeader>
+
+        {isEdit && readOnly && appointmentPast && (
+          <div className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {t('pastFrozenNotice')}
+          </div>
+        )}
 
         <div className="space-y-3">
           <h3 className="text-primary text-sm font-semibold">

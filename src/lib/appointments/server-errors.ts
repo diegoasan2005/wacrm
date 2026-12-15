@@ -78,6 +78,14 @@ const RULES: Rule[] = [
     re: /Agents cannot change appointment statuses/i,
     key: 'agentStatusLocked',
   },
+  {
+    re: /Only the owner can modify appointments in the past/i,
+    key: 'ownerPastEdit',
+  },
+  {
+    re: /Only the owner can register appointments in the past/i,
+    key: 'ownerPastCreate',
+  },
 ];
 
 /** Translate a DB error message if it's a known one; passthrough otherwise. */

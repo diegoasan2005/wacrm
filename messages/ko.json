@@ -2855,9 +2855,8 @@
       "specialistRequired": "전문가를 선택하세요",
       "dateInvalid": "날짜 또는 시간이 잘못되었습니다",
       "durationInvalid": "잘못된 소요 시간입니다",
-      
       "chargedValueRequired": "CONFIRMADA 또는 LLEGA TARDE 상태에서는 서비스 금액이 필수입니다",
-"statusInvalid": "잘못된 상태입니다",
+      "statusInvalid": "잘못된 상태입니다",
       "identificationRequired": "신분증 번호는 필수입니다",
       "nameRequired": "이름은 필수입니다",
       "lastNameRequired": "성은 필수입니다",
@@ -2887,7 +2886,10 @@
       "agentTransition": "에이전트는 {from} → {to} 상태 전환을 할 수 없습니다",
       "agentPastCreate": "에이전트는 오늘 이전 날짜로 예약을 등록할 수 없습니다.",
       "agentPastMove": "에이전트는 예약을 오늘 이전 날짜로 이동할 수 없습니다.",
-      "agentStatusLocked": "등록된 예약의 상태는 소유자 또는 관리자만 변경할 수 있습니다."
+      "agentStatusLocked": "등록된 예약의 상태는 소유자 또는 관리자만 변경할 수 있습니다.",
+      "ownerPastEdit": "과거 날짜의 예약은 소유자만 수정할 수 있습니다.",
+      "ownerPastCreate": "과거 날짜로 예약을 등록할 수 있는 사람은 소유자뿐입니다.",
+      "pastDateForbidden": "오늘 이전 날짜로 예약을 등록하거나 이동할 수 없습니다. 소유자만 가능합니다."
     }
   },
   "Services": {
@@ -2969,14 +2971,14 @@
     "filterFrom": "부터",
     "filterTo": "까지",
     "quickCurrentMonth": "이번 달",
-      "quickToday": "오늘",
+    "quickToday": "오늘",
     "quickPrevMonth": "지난달",
     "quickClear": "날짜 지우기",
     "statGeneral": "전체 합계",
     "statServices": "서비스",
     "statSpecialists": "전문가",
     "statClients": "고객",
-      "statPending": "대기",
+    "statPending": "대기",
     "bySpecialistTitle": "전문가별 합계",
     "byServiceTitle": "서비스별 합계",
     "detailTitle": "서비스 상세",
@@ -3080,10 +3082,10 @@
       "status": "상태"
     },
     "dialog": {
-        "outOfHoursConfirm": "이 예약은 밤 10시부터 새벽 5시 사이입니다 — 시간이 맞습니까? AM/PM을 확인하세요.",
-        "chargedValueLabel": "서비스 금액",
-        "chargedValueRequired": "CONFIRMADA 또는 LLEGA TARDE 상태에서는 서비스 금액이 필수입니다",
-        "chargedValueHint": "고객에게 청구된 금액",
+      "outOfHoursConfirm": "이 예약은 밤 10시부터 새벽 5시 사이입니다 — 시간이 맞습니까? AM/PM을 확인하세요.",
+      "chargedValueLabel": "서비스 금액",
+      "chargedValueRequired": "CONFIRMADA 또는 LLEGA TARDE 상태에서는 서비스 금액이 필수입니다",
+      "chargedValueHint": "고객에게 청구된 금액",
       "createTitle": "새 예약",
       "editTitle": "예약 편집",
       "clientSection": "고객 정보",
@@ -3134,6 +3136,7 @@
       "phoneSaveFailed": "휴대전화를 저장하지 못했습니다 — 다른 연락처가 이미 사용 중일 수 있습니다",
       "phoneInvalid": "국가 코드를 포함해 주세요 — 번호는 +로 시작해야 합니다 (예: +5215512345678)",
       "pastDateForbidden": "에이전트는 오늘 이전 날짜로 예약을 등록할 수 없습니다.",
+      "pastFrozenNotice": "과거 날짜의 예약은 소유자만 수정할 수 있습니다. 정보는 조회할 수 있지만 편집할 수 없습니다.",
       "statusAgentLocked": "등록된 예약의 상태는 소유자 또는 관리자만 변경할 수 있습니다."
     },
     "visibilityOwner": "소유자로서 모든 멤버의 일정을 볼 수 있고 누구에게나 예약을 등록할 수 있습니다.",
@@ -3255,7 +3258,6 @@
       "colNet": "지급 총액",
       "refresh": "새로고침",
       "chargedValueNote": "청구: {value}",
-
       "filterFrom": "부터",
       "filterTo": "까지",
       "quickCurrentMonth": "이번 달",
@@ -3535,8 +3537,8 @@
       "credentials": "앱 자격 증명",
       "secretState": "자격 증명 상태",
       "secretConfigured": "자격 증명 구성됨",
-        "secretSet": "자격 증명 구성됨",
-        "secretMissing": "Client Secret 없음",
+      "secretSet": "자격 증명 구성됨",
+      "secretMissing": "Client Secret 없음",
       "secretNone": "자격 증명 없음",
       "secretExpires": "시크릿 만료일",
       "daysLeft": "{days}일 남음",
@@ -3611,7 +3613,7 @@
       "incompletePolicy": "불완전한 정보",
       "policyReview": "검토로 보내기",
       "policySkip": "무시",
-        "policyIgnore": "무시",
+      "policyIgnore": "무시",
       "storeCandidateContent": "처리된 이메일 내용 저장",
       "storeCandidateHint": "기본값은 메타데이터만 저장",
       "excludedNeverStored": "제외된 이메일의 내용은 절대 저장되지 않습니다."
@@ -3670,7 +3672,7 @@
       "lastSync": "마지막 동기화",
       "neverSynced": "동기화된 적 없음",
       "syncDone": "동기화 완료",
-        "syncNow": "지금 동기화",
+      "syncNow": "지금 동기화",
       "rereadFolder": "폴더 전체 다시 읽기",
       "rereadHint": "폴더 처음부터 읽기를 다시 시작합니다: 처리 시작일 기준으로 메일을 재처리하며 이미 등록된 것은 건너뜁니다",
       "rereadConfirm": "{email}의 전체 폴더 읽기가 다시 시작됩니다: 이미 등록된 메일은 건너뛰고 나머지는 처리 시작일 기준으로 처리됩니다. 계속할까요?",
@@ -3842,7 +3844,7 @@
       "versionsTitle": "«{name}»의 버전",
       "noVersions": "게시된 버전이 없습니다.",
       "restoreConfirm": "이 버전을 복원할까요? 템플릿은 초안으로 돌아가며 다시 게시해야 합니다.",
-        "restore": "복원",
+      "restore": "복원",
       "restored": "버전이 초안으로 복원되었습니다"
     },
     "sync": {
@@ -3862,39 +3864,39 @@
       "audit": "감사",
       "runsEmpty": "기록된 실행이 없습니다.",
       "messagesEmpty": "처리된 메시지가 없습니다.",
-    "runStatus": {
-      "RUNNING": "실행 중",
-      "SUCCESS": "성공",
-      "PARTIAL": "오류 있음",
-      "ERROR": "실패"
-    },
-    "results": {
-      "PROCESSED": "처리됨",
-      "REVIEW_REQUIRED": "검토 대기",
-      "IGNORED": "무시됨",
-      "EXCLUDED": "제외됨",
-      "DUPLICATE": "이미 등록됨",
-      "ERROR": "오류",
-      "PENDING": "대기"
-    },
-    "reasons": {
-      "NO_MATCHING_TEMPLATE": "일치하는 템플릿 없음",
-      "NO_MATCHING_RULE": "일치하는 규칙 없음",
-      "REQUIRED_FIELD_MISSING": "필수 필드 누락",
-      "BANK_ACCOUNT_NOT_MATCHED": "은행 계좌 미식별",
-      "INVALID_AMOUNT": "잘못된 금액",
-      "AMBIGUOUS_EXTRACTION": "모호한 추출",
-      "INVALID_REGEX": "잘못된 정규식",
-      "UNAUTHORIZED_SENDER": "허용되지 않은 발신인",
-      "EXCLUDED_EMAIL": "제외된 이메일",
-      "EXCLUDED_DOMAIN": "제외된 도메인",
-      "EXCLUDED_SUBJECT": "제외된 제목",
-      "EXCLUDED_CONTENT": "제외된 내용",
-      "POSSIBLE_DUPLICATE": "중복 가능성",
-      "DUPLICATE": "이미 등록됨",
-      "PROCESSED": "처리됨",
-      "AUTHENTICATION_REVIEW_REQUIRED": "진위 검토 필요"
-    },
+      "runStatus": {
+        "RUNNING": "실행 중",
+        "SUCCESS": "성공",
+        "PARTIAL": "오류 있음",
+        "ERROR": "실패"
+      },
+      "results": {
+        "PROCESSED": "처리됨",
+        "REVIEW_REQUIRED": "검토 대기",
+        "IGNORED": "무시됨",
+        "EXCLUDED": "제외됨",
+        "DUPLICATE": "이미 등록됨",
+        "ERROR": "오류",
+        "PENDING": "대기"
+      },
+      "reasons": {
+        "NO_MATCHING_TEMPLATE": "일치하는 템플릿 없음",
+        "NO_MATCHING_RULE": "일치하는 규칙 없음",
+        "REQUIRED_FIELD_MISSING": "필수 필드 누락",
+        "BANK_ACCOUNT_NOT_MATCHED": "은행 계좌 미식별",
+        "INVALID_AMOUNT": "잘못된 금액",
+        "AMBIGUOUS_EXTRACTION": "모호한 추출",
+        "INVALID_REGEX": "잘못된 정규식",
+        "UNAUTHORIZED_SENDER": "허용되지 않은 발신인",
+        "EXCLUDED_EMAIL": "제외된 이메일",
+        "EXCLUDED_DOMAIN": "제외된 도메인",
+        "EXCLUDED_SUBJECT": "제외된 제목",
+        "EXCLUDED_CONTENT": "제외된 내용",
+        "POSSIBLE_DUPLICATE": "중복 가능성",
+        "DUPLICATE": "이미 등록됨",
+        "PROCESSED": "처리됨",
+        "AUTHENTICATION_REVIEW_REQUIRED": "진위 검토 필요"
+      },
       "auditEmpty": "감사 기록이 없습니다.",
       "runStats": "조회 {consulted} · 후보 {candidates} · 기록 {created} · 중복 {dupes} · 검토 {review} · 오류 {errors}",
       "errorDetail": "메시지별 오류 보기"
@@ -3912,23 +3914,23 @@
       "bodyPlaceholder": "여기에 알림 내용을 붙여넣으세요…",
       "extracted": "추출된 값",
       "trace": "엔진 추적",
-    "fields": {
-      "AMOUNT": "금액",
-      "CURRENCY": "통화",
-      "DATE": "날짜",
-      "TIME": "시간",
-      "MOVEMENT_TYPE": "거래 유형",
-      "DEST_ACCOUNT": "대상 계좌",
-      "LAST_DIGITS": "끝 자리",
-      "PAYER_NAME": "보낸 사람 이름",
-      "PAYER_DOCUMENT": "보낸 사람 ID",
-      "ORIGIN_BANK": "원본 은행",
-      "ORIGIN_ACCOUNT": "원본 계좌",
-      "REFERENCE": "참조",
-      "RECEIPT_NUMBER": "거래 번호",
-      "AUTH_NUMBER": "승인 번호",
-      "DESCRIPTION": "설명"
-    }
+      "fields": {
+        "AMOUNT": "금액",
+        "CURRENCY": "통화",
+        "DATE": "날짜",
+        "TIME": "시간",
+        "MOVEMENT_TYPE": "거래 유형",
+        "DEST_ACCOUNT": "대상 계좌",
+        "LAST_DIGITS": "끝 자리",
+        "PAYER_NAME": "보낸 사람 이름",
+        "PAYER_DOCUMENT": "보낸 사람 ID",
+        "ORIGIN_BANK": "원본 은행",
+        "ORIGIN_ACCOUNT": "원본 계좌",
+        "REFERENCE": "참조",
+        "RECEIPT_NUMBER": "거래 번호",
+        "AUTH_NUMBER": "승인 번호",
+        "DESCRIPTION": "설명"
+      }
     }
   },
   "TxDashboard": {
@@ -3998,15 +4000,15 @@
     "verificationLabel": "검증",
     "reconciliationLabel": "정산",
     "integration": {
-    "NOT_CONFIGURED": "통합 미설정",
-    "PENDING_VALIDATION": "검증 대기",
-    "ACTIVE": "통합 활성",
-    "INVALID_CONFIGURATION": "잘못된 구성",
-    "SECRET_EXPIRING": "시크릿 만료 임박",
-    "SECRET_EXPIRED": "시크릿 만료",
-    "DISABLED": "통합 비활성",
-    "ERROR": "통합 오류"
-  },
+      "NOT_CONFIGURED": "통합 미설정",
+      "PENDING_VALIDATION": "검증 대기",
+      "ACTIVE": "통합 활성",
+      "INVALID_CONFIGURATION": "잘못된 구성",
+      "SECRET_EXPIRING": "시크릿 만료 임박",
+      "SECRET_EXPIRED": "시크릿 만료",
+      "DISABLED": "통합 비활성",
+      "ERROR": "통합 오류"
+    },
     "cards": {
       "detected": "감지된 수입",
       "verified": "검증된 수입",

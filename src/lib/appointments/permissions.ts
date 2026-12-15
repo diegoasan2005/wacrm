@@ -81,11 +81,13 @@ export function isEligibleSpecialist(role: AccountRole): boolean {
 }
 
 /** Can this role register or move appointments into PAST dates?
- *  Agents can only book from today forward; admin+ keep the
- *  correction path for backdating (late data entry, wrong-time
- *  fixes). The DB trigger (060) enforces the same split. */
+ *  Owner-only per account policy (079): every other role books and
+ *  edits from today forward; past-dated appointments are frozen
+ *  for them (no edits, no status changes, no moves into the past).
+ *  The DB (migration 079) enforces the same split in the RPCs and
+ *  the update trigger. */
 export function canBookPastDates(role: AccountRole): boolean {
-  return hasMinRole(role, 'admin');
+  return role === 'owner';
 }
 
 /**

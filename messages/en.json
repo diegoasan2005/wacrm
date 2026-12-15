@@ -2855,9 +2855,8 @@
       "specialistRequired": "Select the specialist",
       "dateInvalid": "Invalid date or time",
       "durationInvalid": "Invalid duration",
-      
       "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
-"statusInvalid": "Invalid status",
+      "statusInvalid": "Invalid status",
       "identificationRequired": "The ID number is required",
       "nameRequired": "The first name is required",
       "lastNameRequired": "The last name is required",
@@ -2887,7 +2886,10 @@
       "agentTransition": "Status transition {from} → {to} is not allowed for agents",
       "agentPastCreate": "As an agent you cannot book appointments on dates before today.",
       "agentPastMove": "As an agent you cannot move an appointment to a date before today.",
-      "agentStatusLocked": "Only the owner or an administrator can change the status of a registered appointment."
+      "agentStatusLocked": "Only the owner or an administrator can change the status of a registered appointment.",
+      "ownerPastEdit": "Only the owner can modify appointments from past dates.",
+      "ownerPastCreate": "Only the owner can book appointments on past dates.",
+      "pastDateForbidden": "You cannot book or move appointments to dates before today. Only the owner can do that."
     }
   },
   "Services": {
@@ -2969,15 +2971,14 @@
     "filterFrom": "From",
     "filterTo": "To",
     "quickCurrentMonth": "Current month",
-      "quickToday": "Today",
-      "quickToday": "Today",
+    "quickToday": "Today",
     "quickPrevMonth": "Previous month",
     "quickClear": "Clear dates",
     "statGeneral": "General total",
     "statServices": "Services",
     "statSpecialists": "Specialists",
     "statClients": "Clients",
-      "statPending": "Pending",
+    "statPending": "Pending",
     "bySpecialistTitle": "Total per specialist",
     "byServiceTitle": "Total per service",
     "detailTitle": "Service detail",
@@ -3081,11 +3082,10 @@
       "status": "Status"
     },
     "dialog": {
-        "outOfHoursConfirm": "This appointment falls between 10 p. m. and 5 a. m. — is that really the right time? Check AM/PM.",
-
-        "chargedValueLabel": "Service value",
-        "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
-        "chargedValueHint": "Value charged to the client",
+      "outOfHoursConfirm": "This appointment falls between 10 p. m. and 5 a. m. — is that really the right time? Check AM/PM.",
+      "chargedValueLabel": "Service value",
+      "chargedValueRequired": "Service value is required when the appointment is CONFIRMADA or ARRIVED LATE",
+      "chargedValueHint": "Value charged to the client",
       "createTitle": "New appointment",
       "editTitle": "Edit appointment",
       "clientSection": "Client information",
@@ -3136,6 +3136,7 @@
       "phoneSaveFailed": "Could not save the phone — another contact may already have it",
       "phoneInvalid": "Include the country code — the number must start with + (e.g. +5215512345678)",
       "pastDateForbidden": "As an agent you cannot book appointments on dates before today.",
+      "pastFrozenNotice": "Appointments on past dates can only be modified by the owner. You can view the details but not edit them.",
       "statusAgentLocked": "Only the owner or an administrator can change the status of a registered appointment."
     },
     "visibilityOwner": "As owner you see every member's agenda and can book appointments for any of them.",
@@ -3267,8 +3268,6 @@
     },
     "loans": {
       "quickCurrentMonth": "Current month",
-      "quickToday": "Today",
-      "quickToday": "Today",
       "quickToday": "Today",
       "quickPrevMonth": "Previous month",
       "title": "Loans",
@@ -3538,8 +3537,8 @@
       "credentials": "App credentials",
       "secretState": "Credential state",
       "secretConfigured": "Credential configured",
-        "secretSet": "Credential configured",
-        "secretMissing": "Client Secret missing",
+      "secretSet": "Credential configured",
+      "secretMissing": "Client Secret missing",
       "secretNone": "No credential",
       "secretExpires": "Secret expiry",
       "daysLeft": "{days} days left",
@@ -3614,7 +3613,7 @@
       "incompletePolicy": "Incomplete information",
       "policyReview": "Send to review",
       "policySkip": "Ignore",
-        "policyIgnore": "Ignore",
+      "policyIgnore": "Ignore",
       "storeCandidateContent": "Store processed email content",
       "storeCandidateHint": "Only metadata is stored by default",
       "excludedNeverStored": "Excluded email content is never stored."
@@ -3673,7 +3672,7 @@
       "lastSync": "Last sync",
       "neverSynced": "never synced",
       "syncDone": "Sync completed",
-        "syncNow": "Sync now",
+      "syncNow": "Sync now",
       "rereadFolder": "Re-read entire folder",
       "rereadHint": "Restarts reading from the beginning of the folder: re-processes emails per the Process-from date; already-registered ones are skipped",
       "rereadConfirm": "Reading of the ENTIRE folder of {email} will restart: already-registered emails are skipped and the rest are processed per the «Process from» date. Continue?",
@@ -3845,7 +3844,7 @@
       "versionsTitle": "Versions of “{name}”",
       "noVersions": "No published versions.",
       "restoreConfirm": "Restore this version? The template goes back to draft and must be published again.",
-        "restore": "Restore",
+      "restore": "Restore",
       "restored": "Version restored as draft"
     },
     "sync": {
@@ -3865,39 +3864,39 @@
       "audit": "Audit",
       "runsEmpty": "No runs recorded.",
       "messagesEmpty": "No processed messages.",
-    "runStatus": {
-      "RUNNING": "Running",
-      "SUCCESS": "Success",
-      "PARTIAL": "With errors",
-      "ERROR": "Failed"
-    },
-    "results": {
-      "PROCESSED": "Processed",
-      "REVIEW_REQUIRED": "In review",
-      "IGNORED": "Ignored",
-      "EXCLUDED": "Excluded",
-      "DUPLICATE": "Already registered",
-      "ERROR": "Error",
-      "PENDING": "Pending"
-    },
-    "reasons": {
-      "NO_MATCHING_TEMPLATE": "No matching template",
-      "NO_MATCHING_RULE": "No matching rule",
-      "REQUIRED_FIELD_MISSING": "Required field missing",
-      "BANK_ACCOUNT_NOT_MATCHED": "Bank account not identified",
-      "INVALID_AMOUNT": "Invalid amount",
-      "AMBIGUOUS_EXTRACTION": "Ambiguous extraction",
-      "INVALID_REGEX": "Invalid regex",
-      "UNAUTHORIZED_SENDER": "Unauthorized sender",
-      "EXCLUDED_EMAIL": "Email excluded",
-      "EXCLUDED_DOMAIN": "Domain excluded",
-      "EXCLUDED_SUBJECT": "Subject excluded",
-      "EXCLUDED_CONTENT": "Content excluded",
-      "POSSIBLE_DUPLICATE": "Possible duplicate",
-      "DUPLICATE": "Already registered",
-      "PROCESSED": "Processed",
-      "AUTHENTICATION_REVIEW_REQUIRED": "Authenticity review required"
-    },
+      "runStatus": {
+        "RUNNING": "Running",
+        "SUCCESS": "Success",
+        "PARTIAL": "With errors",
+        "ERROR": "Failed"
+      },
+      "results": {
+        "PROCESSED": "Processed",
+        "REVIEW_REQUIRED": "In review",
+        "IGNORED": "Ignored",
+        "EXCLUDED": "Excluded",
+        "DUPLICATE": "Already registered",
+        "ERROR": "Error",
+        "PENDING": "Pending"
+      },
+      "reasons": {
+        "NO_MATCHING_TEMPLATE": "No matching template",
+        "NO_MATCHING_RULE": "No matching rule",
+        "REQUIRED_FIELD_MISSING": "Required field missing",
+        "BANK_ACCOUNT_NOT_MATCHED": "Bank account not identified",
+        "INVALID_AMOUNT": "Invalid amount",
+        "AMBIGUOUS_EXTRACTION": "Ambiguous extraction",
+        "INVALID_REGEX": "Invalid regex",
+        "UNAUTHORIZED_SENDER": "Unauthorized sender",
+        "EXCLUDED_EMAIL": "Email excluded",
+        "EXCLUDED_DOMAIN": "Domain excluded",
+        "EXCLUDED_SUBJECT": "Subject excluded",
+        "EXCLUDED_CONTENT": "Content excluded",
+        "POSSIBLE_DUPLICATE": "Possible duplicate",
+        "DUPLICATE": "Already registered",
+        "PROCESSED": "Processed",
+        "AUTHENTICATION_REVIEW_REQUIRED": "Authenticity review required"
+      },
       "auditEmpty": "No audit entries.",
       "runStats": "Consulted {consulted} · candidates {candidates} · created {created} · duplicates {dupes} · review {review} · errors {errors}",
       "errorDetail": "See per-message errors"
@@ -3915,23 +3914,23 @@
       "bodyPlaceholder": "Paste the notification content here…",
       "extracted": "Extracted values",
       "trace": "Engine trace",
-    "fields": {
-      "AMOUNT": "Amount",
-      "CURRENCY": "Currency",
-      "DATE": "Date",
-      "TIME": "Time",
-      "MOVEMENT_TYPE": "Movement type",
-      "DEST_ACCOUNT": "Destination account",
-      "LAST_DIGITS": "Last digits",
-      "PAYER_NAME": "Payer name",
-      "PAYER_DOCUMENT": "Payer ID",
-      "ORIGIN_BANK": "Origin bank",
-      "ORIGIN_ACCOUNT": "Origin account",
-      "REFERENCE": "Reference",
-      "RECEIPT_NUMBER": "Receipt",
-      "AUTH_NUMBER": "Authorization",
-      "DESCRIPTION": "Description"
-    }
+      "fields": {
+        "AMOUNT": "Amount",
+        "CURRENCY": "Currency",
+        "DATE": "Date",
+        "TIME": "Time",
+        "MOVEMENT_TYPE": "Movement type",
+        "DEST_ACCOUNT": "Destination account",
+        "LAST_DIGITS": "Last digits",
+        "PAYER_NAME": "Payer name",
+        "PAYER_DOCUMENT": "Payer ID",
+        "ORIGIN_BANK": "Origin bank",
+        "ORIGIN_ACCOUNT": "Origin account",
+        "REFERENCE": "Reference",
+        "RECEIPT_NUMBER": "Receipt",
+        "AUTH_NUMBER": "Authorization",
+        "DESCRIPTION": "Description"
+      }
     }
   },
   "TxDashboard": {
@@ -4001,15 +4000,15 @@
     "verificationLabel": "Verification",
     "reconciliationLabel": "Reconciliation",
     "integration": {
-    "NOT_CONFIGURED": "Integration not configured",
-    "PENDING_VALIDATION": "Pending validation",
-    "ACTIVE": "Integration active",
-    "INVALID_CONFIGURATION": "Invalid configuration",
-    "SECRET_EXPIRING": "Secret expiring soon",
-    "SECRET_EXPIRED": "Secret expired",
-    "DISABLED": "Integration disabled",
-    "ERROR": "Integration error"
-  },
+      "NOT_CONFIGURED": "Integration not configured",
+      "PENDING_VALIDATION": "Pending validation",
+      "ACTIVE": "Integration active",
+      "INVALID_CONFIGURATION": "Invalid configuration",
+      "SECRET_EXPIRING": "Secret expiring soon",
+      "SECRET_EXPIRED": "Secret expired",
+      "DISABLED": "Integration disabled",
+      "ERROR": "Integration error"
+    },
     "cards": {
       "detected": "Detected income",
       "verified": "Verified income",

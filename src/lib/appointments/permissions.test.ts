@@ -105,9 +105,9 @@ describe('status transitions', () => {
 });
 
 describe('past-date booking', () => {
-  it('admin+ can backdate, everyone else cannot', () => {
+  it('owner-only can backdate, everyone else cannot (079)', () => {
     expect(canBookPastDates('owner')).toBe(true);
-    expect(canBookPastDates('admin')).toBe(true);
+    expect(canBookPastDates('admin')).toBe(false);
     expect(canBookPastDates('agent')).toBe(false);
     expect(canBookPastDates('viewer')).toBe(false);
   });
