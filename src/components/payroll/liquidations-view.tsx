@@ -67,10 +67,12 @@ function fmtTime(iso: string, tz: string): string {
   return `${h12}:${String(d.getMinutes()).padStart(2, '0')} ${period}`;
 }
 
-/** Stamps "creada / modificada" cuando el día (tz de la cuenta) en que
- *  se registró o tocó por última vez la cita difiere del día del
- *  servicio — owner request: ver de un vistazo cuáles se procesaron
- *  fuera de fecha. Cambios del mismo día del servicio no marcan. */
+/** Stamps "creada / modificada" SOLO cuando el día (tz de la cuenta) en
+ *  que se registró o tocó por última vez la cita es POSTERIOR al día del
+ *  servicio — crearon o modificaron "desde el futuro" algo que ya pasó
+ *  (ej. hoy 14 tocaron algo del 4). Reservar para una fecha futura
+ *  (creada ANTES del servicio) es comportamiento normal y no marca;
+ *  cambios del mismo día del servicio tampoco. */
 function lateStamps(
   r: { startsAt: string | null; createdAt: string | null; updatedAt: string | null },
   tz: string
@@ -80,11 +82,11 @@ function lateStamps(
   const out: Array<{ kind: 'created' | 'modified'; date: string; time: string }> = [];
   if (r.createdAt) {
     const key = utcToDateKey(r.createdAt, tz);
-    if (key !== apptKey) out.push({ kind: 'created', date: fechaFull(key), time: fmtTime(r.createdAt, tz) });
+    if (key > apptKey) out.push({ kind: 'created', date: fechaFull(key), time: fmtTime(r.createdAt, tz) });
   }
   if (r.updatedAt) {
     const key = utcToDateKey(r.updatedAt, tz);
-    if (key !== apptKey) out.push({ kind: 'modified', date: fechaFull(key), time: fmtTime(r.updatedAt, tz) });
+    if (key > apptKey) out.push({ kind: 'modified', date: fechaFull(key), time: fmtTime(r.updatedAt, tz) });
   }
   return out;
 }
