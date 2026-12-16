@@ -12,12 +12,14 @@ const t = getT("Api");
 //      ?date_from&date_to&assigned_user_id?
 //
 // Análisis financiero de servicios (opción "Agenda Detalle"):
-// citas CONFIRMADA/LLEGA TARDE dentro del rango, valoradas SOLO con
-// lo asignado — 1) línea de liquidación (el valor que la persona
-// puso), 2) cobro registrado al confirmar, 3) 0. SIN tarifario
-// (owner request 2026-12-14: "no traer información que no
-// corresponde"). Devuelve filas para el detalle + agregados por
-// especialista y por servicio. Solo admin+/owner.
+// citas CONFIRMADA/LLEGA TARDE dentro del rango, valoradas con la
+// prioridad del owner (2026-12-16): 1) cobro registrado al confirmar
+// (charged_value), 2) línea de liquidación (el valor de la línea — si
+// el encargado lo ajustó es el suyo; el auto por defecto es el de
+// tarifa igualmente), 3) tarifa (override especialista → tarifa base)
+// SOLO cuando no existe ni cobrado ni liquidación — el valor base de
+// la tarifa nunca se antepone a un valor real. Devuelve filas para el
+// detalle + agregados por especialista y por servicio. Solo admin+/owner.
 // ============================================================
 
 export async function GET(request: Request) {
@@ -91,11 +93,10 @@ export async function GET(request: Request) {
       (profilesRes.data ?? []).map((p) => [p.user_id, p.full_name || p.user_id.slice(0, 8)]),
     );
 
-    // Valores: SOLO los asignados — sin tarifario (owner request
-    // 2026-12-14: "de resto no ponemos datos, lo dejamos en cero").
-    // 1) Línea de liquidación (el valor que la persona asignó al
-    //    generarla), 2) cobro registrado en la cita al confirmar,
-    // 3) 0.
+    // Valores con la prioridad del owner (2026-12-16): 1) cobro
+    // registrado en la cita al confirmar, 2) línea de liquidación,
+    // 3) tarifa como ÚLTIMO recurso (override → base → 0) solo para
+    // citas sin cobrado ni línea — nunca se antepone a un valor real.
     const appointmentIds = (apptsRes.data ?? []).map((a) => a.id);
     const lineValueByAppointment = new Map<string, number>();
     if (appointmentIds.length > 0) {
@@ -118,6 +119,50 @@ export async function GET(request: Request) {
       }
     }
 
+    // Tarifa de respaldo (batch: base + overrides de los especialistas
+    // con citas en el caso) solo para las que no tienen ninguna de las
+    // dos fuentes reales.
+    const fallbackAppointments = (apptsRes.data ?? []).filter((a) => {
+      const charged = a.charged_value != null ? Number(a.charged_value) : null;
+      return !(charged != null && charged > 0) && !lineValueByAppointment.has(a.id);
+    });
+    const baseByService = new Map<string, number>();
+    const overrideByPair = new Map<string, number>();
+    if (fallbackAppointments.length > 0) {
+      const serviceIds = [
+        ...new Set(fallbackAppointments.map((a) => a.service_id).filter(Boolean)),
+      ];
+      const specialistIds = [
+        ...new Set(fallbackAppointments.map((a) => a.assigned_user_id)),
+      ];
+      if (serviceIds.length > 0) {
+        const [baseRes, overRes] = await Promise.all([
+          ctx.supabase
+            .from("payroll_rates")
+            .select("service_id, value")
+            .eq("account_id", ctx.accountId)
+            .in("service_id", serviceIds),
+          ctx.supabase
+            .from("payroll_rate_overrides")
+            .select("assigned_user_id, service_id, value")
+            .eq("account_id", ctx.accountId)
+            .in("assigned_user_id", specialistIds)
+            .in("service_id", serviceIds),
+        ]);
+        if (baseRes.error || overRes.error) {
+          const err = baseRes.error ?? overRes.error;
+          console.error("[GET /api/payroll/service-analysis] rates error:", err);
+          return NextResponse.json({ error: err?.message ?? "rates" }, { status: 500 });
+        }
+        for (const r of baseRes.data ?? []) {
+          baseByService.set(r.service_id, Number(r.value) || 0);
+        }
+        for (const r of overRes.data ?? []) {
+          overrideByPair.set(`${r.assigned_user_id}:${r.service_id}`, Number(r.value) || 0);
+        }
+      }
+    }
+
     const rows = (apptsRes.data ?? []).map((a) => {
       const contact = (
         a.contact as unknown as { name: string | null; last_name: string | null } | null
@@ -126,7 +171,13 @@ export async function GET(request: Request) {
       const charged = a.charged_value != null ? Number(a.charged_value) : null;
       const lineValue = lineValueByAppointment.get(a.id);
       const value =
-        lineValue != null ? lineValue : charged != null ? charged : 0;
+        charged != null && charged > 0
+          ? charged
+          : lineValue != null
+            ? lineValue
+            : overrideByPair.get(`${a.assigned_user_id}:${a.service_id}`) ??
+              baseByService.get(a.service_id ?? "") ??
+              0;
       return {
         id: a.id,
         starts_at: a.starts_at,

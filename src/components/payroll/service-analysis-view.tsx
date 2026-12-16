@@ -4,7 +4,9 @@
 // ServiceAnalysisView — "Agenda Detalle": análisis financiero de
 // los servicios. Tarjetas de totales, totales por especialista y
 // por servicio, y detalle paginado de cada cita con su valor
-// (cobro registrado al confirmar, o tarifario si no hay cobro).
+// (prioridad del owner 2026-12-16: cobro registrado al confirmar →
+// línea de liquidación → tarifa solo si no existe ninguna de las
+// dos; el API lo computa).
 //
 // Solo admin+/owner (la página y el API lo refuerzan).
 // ============================================================
