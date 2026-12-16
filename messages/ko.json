@@ -2989,6 +2989,7 @@
     "colValue": "금액",
     "colCount": "예약",
     "colTotal": "합계",
+    "colInvoiced": "청구됨",
     "empty": "해당 기간에 서비스가 없습니다",
     "statuses": {
       "pendiente": "대기",

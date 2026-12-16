@@ -81,7 +81,7 @@ interface AnalysisData {
     pending: number;
   };
   by_specialist: Array<{ user_id: string; name: string; count: number; total: number }>;
-  by_service: Array<{ name: string; count: number; total: number }>;
+  by_service: Array<{ name: string; count: number; total: number; invoiced?: boolean }>;
 }
 
 export function ServiceAnalysisView() {
@@ -202,6 +202,46 @@ export function ServiceAnalysisView() {
     setFilterFrom(`${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-01`);
     setFilterTo(`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`);
   };
+
+  // Flag "Facturado" por servicio (owner request 2026-12-16): marca/
+  // desmarca en línea con actualización optimista y reversión si el
+  // API falla. Cualquier usuario con acceso a la opción puede hacerlo.
+  const [savingInvoiceFor, setSavingInvoiceFor] = useState<string | null>(null);
+  const toggleInvoiced = useCallback(
+    async (serviceName: string, invoiced: boolean) => {
+      setSavingInvoiceFor(serviceName);
+      const apply = (value: boolean) =>
+        setData((cur) =>
+          cur
+            ? {
+                ...cur,
+                by_service: cur.by_service.map((s) =>
+                  s.name === serviceName ? { ...s, invoiced: value } : s,
+                ),
+              }
+            : cur,
+        );
+      apply(invoiced);
+      try {
+        const res = await fetch('/api/payroll/service-analysis/invoiced', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_name: serviceName, invoiced }),
+        });
+        if (!res.ok) {
+          const payload = (await res.json().catch(() => ({}))) as { error?: string };
+          toast.error(payload.error || t('loadFailed'));
+          apply(!invoiced);
+        }
+      } catch {
+        toast.error(t('networkError'));
+        apply(!invoiced);
+      } finally {
+        setSavingInvoiceFor(null);
+      }
+    },
+    [t],
+  );
 
   return (
     <div className="space-y-4">
@@ -344,12 +384,13 @@ export function ServiceAnalysisView() {
                   <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
                   <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
                   <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
+                  <th className="px-2 py-1.5 text-center font-medium">{t('colInvoiced')}</th>
                 </tr>
               </thead>
               <tbody>
                 {(data?.by_service ?? []).length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                    <td colSpan={4} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
                   </tr>
                 ) : (
                   (data?.by_service ?? []).map((s) => (
@@ -357,6 +398,16 @@ export function ServiceAnalysisView() {
                       <td className="px-2 py-1.5 text-foreground">{s.name}</td>
                       <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
                       <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                      <td className="px-2 py-1.5 text-center">
+                        <input
+                          type="checkbox"
+                          className="size-4 cursor-pointer accent-[#FC0178]"
+                          checked={!!s.invoiced}
+                          disabled={savingInvoiceFor === s.name}
+                          onChange={() => void toggleInvoiced(s.name, !s.invoiced)}
+                          aria-label={`${t('colInvoiced')} — ${s.name}`}
+                        />
+                      </td>
                     </tr>
                   ))
                 )}

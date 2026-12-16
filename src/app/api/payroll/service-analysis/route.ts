@@ -163,6 +163,24 @@ export async function GET(request: Request) {
       }
     }
 
+    // Flag "Facturado" por servicio (migración 080). Si la tabla aún
+    // no existe (42P01, migración sin aplicar) se continúa sin flags.
+    const invoicedByService = new Map<string, boolean>();
+    const billingRes = await ctx.supabase
+      .from("agenda_detail_service_billing")
+      .select("service_name, invoiced")
+      .eq("account_id", ctx.accountId);
+    if (billingRes.error) {
+      if (billingRes.error.code !== "42P01") {
+        console.error("[GET /api/payroll/service-analysis] billing error:", billingRes.error);
+        return NextResponse.json({ error: billingRes.error.message }, { status: 500 });
+      }
+    } else {
+      for (const b of billingRes.data ?? []) {
+        invoicedByService.set(String(b.service_name), !!b.invoiced);
+      }
+    }
+
     const rows = (apptsRes.data ?? []).map((a) => {
       const contact = (
         a.contact as unknown as { name: string | null; last_name: string | null } | null
@@ -216,7 +234,7 @@ export async function GET(request: Request) {
       .map(([user_id, v]) => ({ user_id, name: v.name, count: v.count, total: v.total }))
       .sort((a, b) => b.total - a.total);
     const services = [...byService.entries()]
-      .map(([name, v]) => ({ name, count: v.count, total: v.total }))
+      .map(([name, v]) => ({ name, count: v.count, total: v.total, invoiced: invoicedByService.get(name) ?? false }))
       .sort((a, b) => b.total - a.total);
     const clientNames = new Set(rows.map((r) => r.client).filter(Boolean));
 

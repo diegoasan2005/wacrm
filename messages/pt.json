@@ -2989,6 +2989,7 @@
     "colValue": "Valor",
     "colCount": "Atendimentos",
     "colTotal": "Total",
+    "colInvoiced": "Faturado",
     "empty": "Sem serviços neste intervalo",
     "statuses": {
       "pendiente": "Pendente",

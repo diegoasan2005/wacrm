@@ -2989,6 +2989,7 @@
     "colValue": "Valor",
     "colCount": "Citas",
     "colTotal": "Total",
+    "colInvoiced": "Facturado",
     "empty": "Sin servicios en este rango",
     "statuses": {
       "pendiente": "Pendiente",

@@ -2989,6 +2989,7 @@
     "colValue": "Value",
     "colCount": "Appointments",
     "colTotal": "Total",
+    "colInvoiced": "Invoiced",
     "empty": "No services in this range",
     "statuses": {
       "pendiente": "Pending",
