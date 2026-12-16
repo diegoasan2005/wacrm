@@ -31,11 +31,21 @@ export async function POST(
 
     const { data: movement } = await ctx.supabase
       .from("transaction_movements")
-      .select("id, verification_status, reconciled_amount, amount, payer_name")
+      .select("id, verification_status, reconciled_amount, amount, payer_name, contact_id")
       .eq("id", id)
       .eq("account_id", ctx.accountId)
       .maybeSingle();
     if (!movement) return NextResponse.json({ error: "Movimiento no encontrado" }, { status: 404 });
+
+    // Verificar exige cliente asignado; rechazar NO lo requiere — la
+    // idea de rechazar es precisamente esa transacción (owner request
+    // 2026-12-16). El cliente también lo exige la UI; esto blinda la API.
+    if (status === "VERIFIED" && !movement.contact_id) {
+      return NextResponse.json(
+        { error: "Asigna un cliente al movimiento antes de verificarlo" },
+        { status: 400 },
+      );
+    }
 
     // A verified movement with reconciliations cannot be rejected —
     // cancel the reconciliations first (spec §82).

@@ -4072,6 +4072,7 @@
       "evidencePlaceholder": "Evidence (bank ref.)",
       "verify": "Verify",
       "reject": "Reject",
+      "verifyNeedsClient": "Assign a client to verify; rejecting does not require one.",
       "reconcileAmount": "Amount",
       "reconcile": "Reconcile",
       "reprocess": "Reprocess",

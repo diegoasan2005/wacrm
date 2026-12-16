@@ -922,7 +922,12 @@ function MovementDetailDialog({
               </div>
               <div className="flex flex-wrap gap-2">
                 {movement.verification_status !== "VERIFIED" ? (
-                  <Button size="sm" onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "VERIFIED", notes, evidence })} disabled={busy}>
+                  <Button
+                    size="sm"
+                    onClick={() => act(`/api/transactions/movements/${movement.id}/verify`, { status: "VERIFIED", notes, evidence })}
+                    disabled={busy || !movement.contact}
+                    title={!movement.contact ? t("verifyNeedsClient") : undefined}
+                  >
                     <BadgeCheck className="mr-1 h-4 w-4" /> {t("verify")}
                   </Button>
                 ) : null}
@@ -937,6 +942,11 @@ function MovementDetailDialog({
                   </Button>
                 ) : null}
               </div>
+              {/* Verificar exige cliente asignado; rechazar no lo
+                  requiere — la idea de rechazar es esa transacción. */}
+              {!movement.contact && movement.verification_status !== "VERIFIED" ? (
+                <p className="text-xs text-amber-600 dark:text-amber-400">{t("verifyNeedsClient")}</p>
+              ) : null}
               {movement.verification_status === "VERIFIED" && available > 0 ? (
                 <div className="flex items-center gap-1.5">
                   <Input

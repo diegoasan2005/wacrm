@@ -4072,6 +4072,7 @@
       "evidencePlaceholder": "증빙 (은행 참조)",
       "verify": "검증",
       "reject": "거부",
+      "verifyNeedsClient": "확인하려면 고객을 지정하세요. 거부에는 필요하지 않습니다.",
       "reconcileAmount": "금액",
       "reconcile": "정산",
       "reprocess": "재처리",
