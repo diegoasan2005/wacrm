@@ -11,9 +11,9 @@
 // Solo admin+/owner (la página y el API lo refuerzan).
 // ============================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,11 @@ interface AnalysisRow {
   value: number;
 }
 
+/** Columnas por las que se puede ordenar el detalle (clic en el
+ *  encabezado; por defecto ascendente por fecha/hora — owner request
+ *  2026-12-16). */
+type DetailSortKey = 'starts_at' | 'client' | 'specialist' | 'service' | 'value';
+
 interface AnalysisData {
   rows: AnalysisRow[];
   totals: {
@@ -99,6 +104,10 @@ export function ServiceAnalysisView() {
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
   const [pageSize, setPageSize] = useState<number | 'all'>(25);
   const [page, setPage] = useState(1);
+  // Orden del detalle: ascendente por fecha/hora por defecto; cada
+  // encabezado alterna la columna y la dirección al hacer clic.
+  const [sortKey, setSortKey] = useState<DetailSortKey>('starts_at');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
   const loadAnalysis = useCallback(async () => {
     setLoading(true);
@@ -139,11 +148,39 @@ export function ServiceAnalysisView() {
     setPage(1);
   }, [filterFrom, filterTo, filterSpecialist, pageSize]);
 
-  const rows = data?.rows ?? [];
-  const limit = pageSize === 'all' ? Math.max(1, rows.length) : pageSize;
-  const pages = Math.max(1, Math.ceil(rows.length / limit));
+  const rows = useMemo(() => data?.rows ?? [], [data]);
+
+  // Orden del detalle en cliente (las filas ya vienen completas del
+  // API; la paginación es local). Desempate siempre por fecha/hora.
+  const sortedRows = useMemo(() => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    const collator = new Intl.Collator('es', { sensitivity: 'base' });
+    return [...rows].sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'starts_at') cmp = a.starts_at.localeCompare(b.starts_at);
+      else if (sortKey === 'client') cmp = collator.compare(a.client || '', b.client || '');
+      else if (sortKey === 'specialist') cmp = collator.compare(a.specialist, b.specialist);
+      else if (sortKey === 'service') cmp = collator.compare(a.service_name || '', b.service_name || '');
+      else cmp = a.value - b.value;
+      if (cmp === 0) cmp = a.starts_at.localeCompare(b.starts_at);
+      return cmp * dir;
+    });
+  }, [rows, sortKey, sortDir]);
+
+  const toggleSort = (key: DetailSortKey) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+    setPage(1);
+  };
+
+  const limit = pageSize === 'all' ? Math.max(1, sortedRows.length) : pageSize;
+  const pages = Math.max(1, Math.ceil(sortedRows.length / limit));
   const pageSafe = Math.min(page, pages);
-  const pageRows = rows.slice((pageSafe - 1) * limit, pageSafe * limit);
+  const pageRows = sortedRows.slice((pageSafe - 1) * limit, pageSafe * limit);
 
   const setToday = () => {
     const now = new Date();
@@ -360,11 +397,47 @@ export function ServiceAnalysisView() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 font-medium">{t('colDate')}</th>
-                  <th className="px-2 py-1.5 font-medium">{t('colClient')}</th>
-                  <th className="px-2 py-1.5 font-medium">{t('colSpecialist')}</th>
-                  <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">{t('colValue')}</th>
+                  {(
+                    [
+                      { key: 'starts_at', label: t('colDate'), right: false },
+                      { key: 'client', label: t('colClient'), right: false },
+                      { key: 'specialist', label: t('colSpecialist'), right: false },
+                      { key: 'service', label: t('colService'), right: false },
+                      { key: 'value', label: t('colValue'), right: true },
+                    ] as Array<{ key: DetailSortKey; label: string; right: boolean }>
+                  ).map((col) => (
+                    <th
+                      key={col.key}
+                      className={cn('px-2 py-1.5 font-medium', col.right && 'text-right')}
+                      aria-sort={
+                        sortKey === col.key
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(col.key)}
+                        className={cn(
+                          'inline-flex items-center gap-1 transition-colors hover:text-foreground',
+                          sortKey === col.key && 'font-semibold text-foreground',
+                        )}
+                      >
+                        {col.label}
+                        {sortKey === col.key ? (
+                          sortDir === 'asc' ? (
+                            <ArrowUp className="size-3" aria-hidden />
+                          ) : (
+                            <ArrowDown className="size-3" aria-hidden />
+                          )
+                        ) : (
+                          <ArrowUpDown className="size-3 opacity-40" aria-hidden />
+                        )}
+                      </button>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
