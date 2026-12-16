@@ -46,18 +46,37 @@ export async function GET(request: Request) {
     if (endDate) endDate.setUTCDate(endDate.getUTCDate() + 1);
     const now = new Date();
 
-    let query = ctx.supabase
-      .from("appointments")
-      .select(
-        "id, starts_at, status, charged_value, service_id, service_name, assigned_user_id, contact:contacts(name, last_name)",
-      )
-      .eq("account_id", ctx.accountId)
-      .lte("starts_at", now.toISOString())
-      .in("status", ["CONFIRMADA", "LLEGA TARDE"])
-      .order("starts_at", { ascending: false });
-    if (start) query = query.gte("starts_at", start);
-    if (endDate) query = query.lt("starts_at", endDate.toISOString());
-    if (assignedUser) query = query.eq("assigned_user_id", assignedUser);
+    // invoiced requiere la migración 081; si aún no está aplicada
+    // (42703) se reintenta sin la columna.
+    const selectWithInvoiced =
+      "id, starts_at, status, charged_value, invoiced, service_id, service_name, assigned_user_id, contact:contacts(name, last_name)";
+    const selectWithoutInvoiced =
+      "id, starts_at, status, charged_value, service_id, service_name, assigned_user_id, contact:contacts(name, last_name)";
+    const runQuery = async (
+      select: string,
+    ): Promise<{
+      data: Array<Record<string, unknown>> | null;
+      error: { code?: string; message: string } | null;
+    }> => {
+      let q = ctx.supabase.from("appointments").select(select);
+      q = q.eq("account_id", ctx.accountId);
+      q = q.lte("starts_at", now.toISOString());
+      q = q.in("status", ["CONFIRMADA", "LLEGA TARDE"]);
+      q = q.order("starts_at", { ascending: false });
+      if (start) q = q.gte("starts_at", start);
+      if (endDate) q = q.lt("starts_at", endDate.toISOString());
+      if (assignedUser) q = q.eq("assigned_user_id", assignedUser);
+      const res = await q;
+      return {
+        data: res.data as Array<Record<string, unknown>> | null,
+        error: res.error ? { code: res.error.code, message: res.error.message } : null,
+      };
+    };
+
+    let apptsData = await runQuery(selectWithInvoiced);
+    if (apptsData.error?.code === "42703") {
+      apptsData = await runQuery(selectWithoutInvoiced);
+    }
 
     // Pendientes del rango: citas PENDIENTE ya iniciadas — control de
     // las que la responsable debe confirmar (no suman pago). Respeta
@@ -72,16 +91,15 @@ export async function GET(request: Request) {
       .eq("status", "PENDIENTE");
     if (assignedUser) pendingQuery = pendingQuery.eq("assigned_user_id", assignedUser);
 
-    const [apptsRes, profilesRes, pendingRes] = await Promise.all([
-      query,
+    const [profilesRes, pendingRes] = await Promise.all([
       ctx.supabase
         .from("profiles")
         .select("user_id, full_name")
         .eq("account_id", ctx.accountId),
       pendingQuery,
     ]);
-    if (apptsRes.error || profilesRes.error) {
-      const err = apptsRes.error ?? profilesRes.error;
+    if (apptsData.error || profilesRes.error) {
+      const err = apptsData.error ?? profilesRes.error;
       console.error("[GET /api/payroll/service-analysis] fetch error:", err);
       return NextResponse.json(
         { error: t("agenda.appointmentLoadFailed") },
@@ -97,7 +115,7 @@ export async function GET(request: Request) {
     // registrado en la cita al confirmar, 2) línea de liquidación,
     // 3) tarifa como ÚLTIMO recurso (override → base → 0) solo para
     // citas sin cobrado ni línea — nunca se antepone a un valor real.
-    const appointmentIds = (apptsRes.data ?? []).map((a) => a.id);
+    const appointmentIds = (apptsData.data ?? []).map((a) => String(a.id));
     const lineValueByAppointment = new Map<string, number>();
     if (appointmentIds.length > 0) {
       const { data: lineRows, error: lineError } = await ctx.supabase
@@ -122,18 +140,18 @@ export async function GET(request: Request) {
     // Tarifa de respaldo (batch: base + overrides de los especialistas
     // con citas en el caso) solo para las que no tienen ninguna de las
     // dos fuentes reales.
-    const fallbackAppointments = (apptsRes.data ?? []).filter((a) => {
+    const fallbackAppointments = (apptsData.data ?? []).filter((a) => {
       const charged = a.charged_value != null ? Number(a.charged_value) : null;
-      return !(charged != null && charged > 0) && !lineValueByAppointment.has(a.id);
+      return !(charged != null && charged > 0) && !lineValueByAppointment.has(String(a.id));
     });
     const baseByService = new Map<string, number>();
     const overrideByPair = new Map<string, number>();
     if (fallbackAppointments.length > 0) {
       const serviceIds = [
-        ...new Set(fallbackAppointments.map((a) => a.service_id).filter(Boolean)),
+        ...new Set(fallbackAppointments.map((a) => String(a.service_id)).filter(Boolean)),
       ];
       const specialistIds = [
-        ...new Set(fallbackAppointments.map((a) => a.assigned_user_id)),
+        ...new Set(fallbackAppointments.map((a) => String(a.assigned_user_id))),
       ];
       if (serviceIds.length > 0) {
         const [baseRes, overRes] = await Promise.all([
@@ -163,50 +181,41 @@ export async function GET(request: Request) {
       }
     }
 
-    // Flag "Facturado" por servicio (migración 080). Si la tabla aún
-    // no existe (42P01, migración sin aplicar) se continúa sin flags.
-    const invoicedByService = new Map<string, boolean>();
-    const billingRes = await ctx.supabase
-      .from("agenda_detail_service_billing")
-      .select("service_name, invoiced")
-      .eq("account_id", ctx.accountId);
-    if (billingRes.error) {
-      if (billingRes.error.code !== "42P01") {
-        console.error("[GET /api/payroll/service-analysis] billing error:", billingRes.error);
-        return NextResponse.json({ error: billingRes.error.message }, { status: 500 });
-      }
-    } else {
-      for (const b of billingRes.data ?? []) {
-        invoicedByService.set(String(b.service_name), !!b.invoiced);
-      }
-    }
-
-    const rows = (apptsRes.data ?? []).map((a) => {
+    // Flag "Facturado" por CITA (owner request 2026-12-16: el control
+    // va en el detalle, uno a uno con la agenda). Columna
+    // appointments.invoiced (migración 081); si 081 no está aplicada
+    // el fallback 42703 arriba la deja undefined → false.
+    const rows = (apptsData.data ?? []).map((a) => {
       const contact = (
         a.contact as unknown as { name: string | null; last_name: string | null } | null
       ) ?? null;
       const client = [contact?.name, contact?.last_name].filter(Boolean).join(" ");
       const charged = a.charged_value != null ? Number(a.charged_value) : null;
-      const lineValue = lineValueByAppointment.get(a.id);
+      const lineValue = lineValueByAppointment.get(String(a.id));
+      const id = String(a.id);
+      const startsAt = String(a.starts_at);
+      const assignedUserId = String(a.assigned_user_id);
+      const serviceId = a.service_id != null ? String(a.service_id) : null;
       const value =
         charged != null && charged > 0
           ? charged
           : lineValue != null
             ? lineValue
-            : overrideByPair.get(`${a.assigned_user_id}:${a.service_id}`) ??
-              baseByService.get(a.service_id ?? "") ??
+            : overrideByPair.get(`${assignedUserId}:${serviceId}`) ??
+              baseByService.get(serviceId ?? "") ??
               0;
       return {
-        id: a.id,
-        starts_at: a.starts_at,
-        line_date: utcToDateKey(a.starts_at, tz),
+        id,
+        starts_at: startsAt,
+        line_date: utcToDateKey(startsAt, tz),
         client,
-        specialist: nameOf.get(a.assigned_user_id) ?? a.assigned_user_id.slice(0, 8),
-        assigned_user_id: a.assigned_user_id,
-        service_name: a.service_name ?? "",
-        status: a.status,
+        specialist: nameOf.get(assignedUserId) ?? assignedUserId.slice(0, 8),
+        assigned_user_id: assignedUserId,
+        service_name: a.service_name != null ? String(a.service_name) : "",
+        status: String(a.status),
         charged_value: charged,
         value,
+        invoiced: !!a.invoiced,
       };
     });
 
@@ -234,7 +243,7 @@ export async function GET(request: Request) {
       .map(([user_id, v]) => ({ user_id, name: v.name, count: v.count, total: v.total }))
       .sort((a, b) => b.total - a.total);
     const services = [...byService.entries()]
-      .map(([name, v]) => ({ name, count: v.count, total: v.total, invoiced: invoicedByService.get(name) ?? false }))
+      .map(([name, v]) => ({ name, count: v.count, total: v.total }))
       .sort((a, b) => b.total - a.total);
     const clientNames = new Set(rows.map((r) => r.client).filter(Boolean));
 

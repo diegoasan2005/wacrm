@@ -64,6 +64,8 @@ interface AnalysisRow {
   status: string;
   charged_value: number | null;
   value: number;
+  /** Flag "Facturado" por CITA (migración 081). */
+  invoiced: boolean;
 }
 
 /** Columnas por las que se puede ordenar el detalle (clic en el
@@ -81,7 +83,7 @@ interface AnalysisData {
     pending: number;
   };
   by_specialist: Array<{ user_id: string; name: string; count: number; total: number }>;
-  by_service: Array<{ name: string; count: number; total: number; invoiced?: boolean }>;
+  by_service: Array<{ name: string; count: number; total: number }>;
 }
 
 export function ServiceAnalysisView() {
@@ -203,20 +205,20 @@ export function ServiceAnalysisView() {
     setFilterTo(`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`);
   };
 
-  // Flag "Facturado" por servicio (owner request 2026-12-16): marca/
-  // desmarca en línea con actualización optimista y reversión si el
-  // API falla. Cualquier usuario con acceso a la opción puede hacerlo.
+  // Flag "Facturado" por CITA en el detalle (owner request 2026-12-16:
+  // uno a uno con la agenda, no por servicio). Actualización optimista
+  // con reversión si el API falla; cualquier admin+ puede togglear.
   const [savingInvoiceFor, setSavingInvoiceFor] = useState<string | null>(null);
   const toggleInvoiced = useCallback(
-    async (serviceName: string, invoiced: boolean) => {
-      setSavingInvoiceFor(serviceName);
+    async (appointmentId: string, invoiced: boolean) => {
+      setSavingInvoiceFor(appointmentId);
       const apply = (value: boolean) =>
         setData((cur) =>
           cur
             ? {
                 ...cur,
-                by_service: cur.by_service.map((s) =>
-                  s.name === serviceName ? { ...s, invoiced: value } : s,
+                rows: cur.rows.map((r) =>
+                  r.id === appointmentId ? { ...r, invoiced: value } : r,
                 ),
               }
             : cur,
@@ -226,7 +228,7 @@ export function ServiceAnalysisView() {
         const res = await fetch('/api/payroll/service-analysis/invoiced', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service_name: serviceName, invoiced }),
+          body: JSON.stringify({ appointment_id: appointmentId, invoiced }),
         });
         if (!res.ok) {
           const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -384,19 +386,18 @@ export function ServiceAnalysisView() {
             <h2 className="mb-2 text-sm font-medium text-foreground">{t('byServiceTitle')}</h2>
             {/* Responsive: scroll horizontal en celular. */}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[400px] text-sm">
+              <table className="w-full min-w-[340px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
                     <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
                     <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
-                    <th className="px-2 py-1.5 text-center font-medium">{t('colInvoiced')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(data?.by_service ?? []).length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                      <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
                     </tr>
                   ) : (
                     (data?.by_service ?? []).map((s) => (
@@ -404,16 +405,6 @@ export function ServiceAnalysisView() {
                         <td className="whitespace-nowrap px-2 py-1.5 text-foreground">{s.name}</td>
                         <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
-                        <td className="px-2 py-1.5 text-center">
-                          <input
-                            type="checkbox"
-                            className="size-4 cursor-pointer accent-[#FC0178]"
-                            checked={!!s.invoiced}
-                            disabled={savingInvoiceFor === s.name}
-                            onChange={() => void toggleInvoiced(s.name, !s.invoiced)}
-                            aria-label={`${t('colInvoiced')} — ${s.name}`}
-                          />
-                        </td>
                       </tr>
                     ))
                   )}
@@ -452,10 +443,10 @@ export function ServiceAnalysisView() {
                 </Select>
               </div>
             </div>
-            {/* Responsive: scroll horizontal en celular (5 columnas
+            {/* Responsive: scroll horizontal en celular (6 columnas
                 no caben en ~360px — mejor deslizar que aplastar). */}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[580px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     {(
@@ -499,12 +490,13 @@ export function ServiceAnalysisView() {
                         </button>
                       </th>
                     ))}
+                    <th className="px-2 py-1.5 text-center font-medium">{t('colInvoiced')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageRows.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                      <td colSpan={6} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
                     </tr>
                   ) : (
                     pageRows.map((r) => {
@@ -527,6 +519,16 @@ export function ServiceAnalysisView() {
                                 </span>
                               ) : null}
                             </span>
+                          </td>
+                          <td className="px-2 py-1.5 text-center">
+                            <input
+                              type="checkbox"
+                              className="size-4 cursor-pointer accent-[#FC0178]"
+                              checked={r.invoiced}
+                              disabled={savingInvoiceFor === r.id}
+                              onChange={() => void toggleInvoiced(r.id, !r.invoiced)}
+                              aria-label={`${t('colInvoiced')} — ${r.client} · ${r.service_name}`}
+                            />
                           </td>
                         </tr>
                       );

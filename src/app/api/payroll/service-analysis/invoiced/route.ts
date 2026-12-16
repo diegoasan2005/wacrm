@@ -5,12 +5,12 @@ import { errorResponse, isPayrollAdmin } from "@/lib/payroll/api";
 
 // ============================================================
 // POST /api/payroll/service-analysis/invoiced
-//   { service_name: string, invoiced: boolean }
+//   { appointment_id: string, invoiced: boolean }
 //
-// Flag "Facturado" por servicio de la tabla "Totales por servicio"
-// de Agenda Detalle (owner request 2026-12-16: marcar/desmarcar
-// cualquier usuario con acceso a la opción = admin+). Upsert por
-// (account_id, service_name) — migración 080.
+// Flag "Facturado" por CITA en el detalle de Agenda Detalle (owner
+// request 2026-12-16: el control va uno a uno con la agenda, no por
+// servicio). Cualquier usuario con acceso a la opción (admin+) lo
+// marca/desmarca. Columna appointments.invoiced — migración 081.
 // ============================================================
 
 export async function POST(request: Request) {
@@ -20,38 +20,37 @@ export async function POST(request: Request) {
       return errorResponse("Solo administradores", 403);
     }
     const body = (await request.json().catch(() => ({}))) as {
-      service_name?: unknown;
+      appointment_id?: unknown;
       invoiced?: unknown;
     };
-    const serviceName =
-      typeof body.service_name === "string" ? body.service_name.trim().slice(0, 200) : "";
-    if (!serviceName) {
-      return errorResponse("service_name requerido");
+    const appointmentId =
+      typeof body.appointment_id === "string" ? body.appointment_id : "";
+    if (!appointmentId) {
+      return errorResponse("appointment_id requerido");
     }
     if (typeof body.invoiced !== "boolean") {
       return errorResponse("invoiced debe ser boolean");
     }
 
-    const { error } = await ctx.supabase
-      .from("agenda_detail_service_billing")
-      .upsert(
-        {
-          account_id: ctx.accountId,
-          service_name: serviceName,
-          invoiced: body.invoiced,
-          updated_by: ctx.userId,
-        },
-        { onConflict: "account_id,service_name" },
-      );
+    const { data, error } = await ctx.supabase
+      .from("appointments")
+      .update({ invoiced: body.invoiced })
+      .eq("id", appointmentId)
+      .eq("account_id", ctx.accountId)
+      .select("id")
+      .maybeSingle();
     if (error) {
-      if (error.code === "42P01") {
+      if (error.code === "42703") {
         return errorResponse(
-          "Aplica la migración 080 (agenda_detail_service_billing) para usar este control",
+          "Aplica la migración 081 (appointments.invoiced) para usar este control",
           400,
         );
       }
       console.error("[POST service-analysis/invoiced]", error);
       return errorResponse(error.message, 500);
+    }
+    if (!data) {
+      return errorResponse("Cita no encontrada", 404);
     }
 
     return NextResponse.json({ ok: true });
