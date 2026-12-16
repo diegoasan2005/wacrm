@@ -349,70 +349,77 @@ export function ServiceAnalysisView() {
           {/* Totales por especialista */}
           <div className="rounded-lg border border-border bg-card p-3">
             <h2 className="mb-2 text-sm font-medium text-foreground">{t('bySpecialistTitle')}</h2>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 font-medium">{t('colSpecialist')}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.by_specialist ?? []).length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+            {/* Responsive: scroll horizontal en celular en vez de
+                aplastar las columnas. */}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[320px] text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="px-2 py-1.5 font-medium">{t('colSpecialist')}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
                   </tr>
-                ) : (
-                  (data?.by_specialist ?? []).map((s) => (
-                    <tr key={s.user_id} className="border-b last:border-b-0">
-                      <td className="px-2 py-1.5 text-foreground">{s.name}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
-                      <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                </thead>
+                <tbody>
+                  {(data?.by_specialist ?? []).length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    (data?.by_specialist ?? []).map((s) => (
+                      <tr key={s.user_id} className="border-b last:border-b-0">
+                        <td className="whitespace-nowrap px-2 py-1.5 text-foreground">{s.name}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Totales por servicio */}
           <div className="rounded-lg border border-border bg-card p-3">
             <h2 className="mb-2 text-sm font-medium text-foreground">{t('byServiceTitle')}</h2>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
-                  <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
-                  <th className="px-2 py-1.5 text-center font-medium">{t('colInvoiced')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.by_service ?? []).length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+            {/* Responsive: scroll horizontal en celular. */}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[400px] text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="px-2 py-1.5 font-medium">{t('colService')}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{t('colCount')}</th>
+                    <th className="px-2 py-1.5 text-right font-medium">{t('colTotal')}</th>
+                    <th className="px-2 py-1.5 text-center font-medium">{t('colInvoiced')}</th>
                   </tr>
-                ) : (
-                  (data?.by_service ?? []).map((s) => (
-                    <tr key={s.name} className="border-b last:border-b-0">
-                      <td className="px-2 py-1.5 text-foreground">{s.name}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
-                      <td className="px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
-                      <td className="px-2 py-1.5 text-center">
-                        <input
-                          type="checkbox"
-                          className="size-4 cursor-pointer accent-[#FC0178]"
-                          checked={!!s.invoiced}
-                          disabled={savingInvoiceFor === s.name}
-                          onChange={() => void toggleInvoiced(s.name, !s.invoiced)}
-                          aria-label={`${t('colInvoiced')} — ${s.name}`}
-                        />
-                      </td>
+                </thead>
+                <tbody>
+                  {(data?.by_service ?? []).length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    (data?.by_service ?? []).map((s) => (
+                      <tr key={s.name} className="border-b last:border-b-0">
+                        <td className="whitespace-nowrap px-2 py-1.5 text-foreground">{s.name}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums text-foreground">{s.count}</td>
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right font-medium tabular-nums text-foreground">{fmt(s.total)}</td>
+                        <td className="px-2 py-1.5 text-center">
+                          <input
+                            type="checkbox"
+                            className="size-4 cursor-pointer accent-[#FC0178]"
+                            checked={!!s.invoiced}
+                            disabled={savingInvoiceFor === s.name}
+                            onChange={() => void toggleInvoiced(s.name, !s.invoiced)}
+                            aria-label={`${t('colInvoiced')} — ${s.name}`}
+                          />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Detalle */}
@@ -445,85 +452,89 @@ export function ServiceAnalysisView() {
                 </Select>
               </div>
             </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  {(
-                    [
-                      { key: 'starts_at', label: t('colDate'), right: false },
-                      { key: 'client', label: t('colClient'), right: false },
-                      { key: 'specialist', label: t('colSpecialist'), right: false },
-                      { key: 'service', label: t('colService'), right: false },
-                      { key: 'value', label: t('colValue'), right: true },
-                    ] as Array<{ key: DetailSortKey; label: string; right: boolean }>
-                  ).map((col) => (
-                    <th
-                      key={col.key}
-                      className={cn('px-2 py-1.5 font-medium', col.right && 'text-right')}
-                      aria-sort={
-                        sortKey === col.key
-                          ? sortDir === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none'
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(col.key)}
-                        className={cn(
-                          'inline-flex items-center gap-1 transition-colors hover:text-foreground',
-                          sortKey === col.key && 'font-semibold text-foreground',
-                        )}
+            {/* Responsive: scroll horizontal en celular (5 columnas
+                no caben en ~360px — mejor deslizar que aplastar). */}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    {(
+                      [
+                        { key: 'starts_at', label: t('colDate'), right: false },
+                        { key: 'client', label: t('colClient'), right: false },
+                        { key: 'specialist', label: t('colSpecialist'), right: false },
+                        { key: 'service', label: t('colService'), right: false },
+                        { key: 'value', label: t('colValue'), right: true },
+                      ] as Array<{ key: DetailSortKey; label: string; right: boolean }>
+                    ).map((col) => (
+                      <th
+                        key={col.key}
+                        className={cn('px-2 py-1.5 font-medium', col.right && 'text-right')}
+                        aria-sort={
+                          sortKey === col.key
+                            ? sortDir === 'asc'
+                              ? 'ascending'
+                              : 'descending'
+                            : 'none'
+                        }
                       >
-                        {col.label}
-                        {sortKey === col.key ? (
-                          sortDir === 'asc' ? (
-                            <ArrowUp className="size-3" aria-hidden />
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(col.key)}
+                          className={cn(
+                            'inline-flex items-center gap-1 transition-colors hover:text-foreground',
+                            sortKey === col.key && 'font-semibold text-foreground',
+                          )}
+                        >
+                          {col.label}
+                          {sortKey === col.key ? (
+                            sortDir === 'asc' ? (
+                              <ArrowUp className="size-3" aria-hidden />
+                            ) : (
+                              <ArrowDown className="size-3" aria-hidden />
+                            )
                           ) : (
-                            <ArrowDown className="size-3" aria-hidden />
-                          )
-                        ) : (
-                          <ArrowUpDown className="size-3 opacity-40" aria-hidden />
-                        )}
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                            <ArrowUpDown className="size-3 opacity-40" aria-hidden />
+                          )}
+                        </button>
+                      </th>
+                    ))}
                   </tr>
-                ) : (
-                  pageRows.map((r) => {
-                    const meta = STATUS_META[r.status as AppointmentStatus];
-                    return (
-                      <tr key={r.id} className="border-b last:border-b-0">
-                        <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">
-                          {fechaFull(r.line_date)}
-                          <span className="block text-muted-foreground">{fmtHora(r.starts_at, tz)}</span>
-                        </td>
-                        <td className="px-2 py-1.5 text-foreground">{r.client || '—'}</td>
-                        <td className="px-2 py-1.5 text-foreground">{r.specialist}</td>
-                        <td className="px-2 py-1.5 text-[11px] text-foreground">{r.service_name || '—'}</td>
-                        <td className="px-2 py-1.5 text-right">
-                          <span className="inline-flex flex-col items-end">
-                            <span className="whitespace-nowrap font-medium tabular-nums text-foreground">{fmt(r.value)}</span>
-                            {meta ? (
-                              <span className={cn('text-[10px] font-semibold', meta.textClass)}>
-                                {t(`statuses.${meta.labelKey}`)}
-                              </span>
-                            ) : null}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {pageRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-2 py-4 text-center text-xs text-muted-foreground">{t('empty')}</td>
+                    </tr>
+                  ) : (
+                    pageRows.map((r) => {
+                      const meta = STATUS_META[r.status as AppointmentStatus];
+                      return (
+                        <tr key={r.id} className="border-b last:border-b-0">
+                          <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">
+                            {fechaFull(r.line_date)}
+                            <span className="block text-muted-foreground">{fmtHora(r.starts_at, tz)}</span>
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-foreground">{r.client || '—'}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-foreground">{r.specialist}</td>
+                          <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-foreground">{r.service_name || '—'}</td>
+                          <td className="px-2 py-1.5 text-right">
+                            <span className="inline-flex flex-col items-end">
+                              <span className="whitespace-nowrap font-medium tabular-nums text-foreground">{fmt(r.value)}</span>
+                              {meta ? (
+                                <span className={cn('text-[10px] font-semibold', meta.textClass)}>
+                                  {t(`statuses.${meta.labelKey}`)}
+                                </span>
+                              ) : null}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{t('pageOf', { page: pageSafe, pages })}</span>
               <div className="flex items-center gap-2">
