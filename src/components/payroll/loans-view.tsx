@@ -335,7 +335,7 @@ export function LoansView() {
               </Select>
             </div>
             <Input type="date" className="w-40 bg-muted" value={loanForm.date} onChange={(e) => setLoanForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('loanDate')} />
-            <MoneyInput className="w-32 bg-muted" placeholder={t('loanValue')} value={loanForm.value} onValueChange={(v) => setLoanForm((f) => ({ ...f, value: v }))} aria-label={t('loanValue')} />
+            <MoneyInput className="w-32 bg-muted text-right" placeholder={t('loanValue')} value={loanForm.value} onValueChange={(v) => setLoanForm((f) => ({ ...f, value: v }))} aria-label={t('loanValue')} />
             <Input className="w-56 bg-muted" placeholder={t('loanDesc')} value={loanForm.description} onChange={(e) => setLoanForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('loanDesc')} />
             <Button onClick={() => void addLoan()} disabled={savingLoan || !loanForm.assigned || !loanForm.date || !(loanForm.value > 0)}>
               {savingLoan ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Plus className="mr-1 size-4" />} {t('loanAdd')}
@@ -565,7 +565,7 @@ export function LoansView() {
                   <>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Input type="date" className="w-40 bg-muted" value={paymentForm.date} onChange={(e) => setPaymentForm((f) => ({ ...f, date: e.target.value }))} aria-label={t('paymentDate')} />
-                      <MoneyInput className="w-32 bg-muted" placeholder={t('paymentValue')} value={paymentForm.value} onValueChange={(v) => setPaymentForm((f) => ({ ...f, value: v }))} aria-label={t('paymentValue')} />
+                      <MoneyInput className="w-32 bg-muted text-right" placeholder={t('paymentValue')} value={paymentForm.value} onValueChange={(v) => setPaymentForm((f) => ({ ...f, value: v }))} aria-label={t('paymentValue')} />
                       <Input className="w-44 bg-muted" placeholder={t('paymentDesc')} value={paymentForm.description} onChange={(e) => setPaymentForm((f) => ({ ...f, description: e.target.value }))} aria-label={t('paymentDesc')} />
                       <div className="w-56">
                         <Select

@@ -1276,7 +1276,7 @@ function ManualLineForm({ onAdd }: { onAdd: (date: string, description: string, 
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <Input type="date" className="w-40 bg-muted" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('manualDate')} />
       <Input className="w-56 bg-muted" placeholder={t('manualDesc')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={t('manualDesc')} />
-      <MoneyInput className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
+      <MoneyInput className="w-32 bg-muted text-right" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
       <Button
         variant="outline"
         size="sm"
@@ -1306,7 +1306,7 @@ function ManualDeductionsForm({
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2">
         <Input className="w-48 bg-muted" placeholder={t('deductionManualDesc')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label={t('deductionManualDesc')} />
-        <MoneyInput className="w-32 bg-muted" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
+        <MoneyInput className="w-32 bg-muted text-right" placeholder={t('manualValue')} value={value} onValueChange={setValue} aria-label={t('manualValue')} />
         <Button
           variant="outline"
           size="sm"
