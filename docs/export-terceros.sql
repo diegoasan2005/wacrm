@@ -29,6 +29,12 @@
 --
 -- Solo lectura. El filtro de cuenta usa el nombre de la cuenta;
 -- quítalo si quieres exportar todas.
+--
+-- OMITE (para no duplicar al hacer el insert en el otro sistema):
+--   1. Contactos SIN identificación (no se pueden importar).
+--   2. Los ya registrados en el otro sistema — lista `excluir`
+--      con las identificaciones que trajiste en tu reporte; cada
+--      vez que importes una tanda, agrega esas cédulas a la lista.
 -- ============================================================
 
 WITH params AS (
@@ -53,6 +59,34 @@ WITH params AS (
     'A'    AS estado,
     'A'    AS relacion,
     'S'    AS cliente_paga
+),
+-- ─────────────────────────────────────────────────────────────
+-- Terceros YA registrados en el otro sistema: los OMITE para que
+-- el insert no los duplique (owner request 2026-12-23). AGREGA
+-- aquí las identificaciones nuevas cada vez que importes una tanda.
+-- La comparación ignora ceros a la izquierda ("05798…" = "5798…").
+-- ─────────────────────────────────────────────────────────────
+excluir AS (
+  SELECT btrim(x) AS identificacion
+  FROM unnest(ARRAY[
+    '0',           -- CONSUMIDOR FINAL
+    '057985245',   -- SANCHEZ DIEGO
+    '1088267022',  -- JIMENEZ LUZ
+    '1088303033',  -- CASTAÑEDA ADRIANA
+    '1088299492',  -- RAMIREZ JULIANA
+    '1089333602',  -- PEREZ NICOLL
+    '1093227217',  -- CARDONA VALENTINA
+    '1088344652',  -- SERNA YULISSA
+    '816002019',   -- ENERGIA DE PEREIRA
+    '900276962',   -- D1 SAS
+    '10006898',    -- DISTRIBUIDORA GUADALUPE
+    '108257132',   -- DANAS DISTRIBUIDORA BELLEZA
+    '108284689',   -- LÓPEZ MICHELLE
+    '830037946',   -- PANAMERICANA
+    '900505989',   -- GLOBUS SISTEMAS SAS
+    '42064766',    -- VARELA GLORIA
+    '42071968'     -- HURTADO DIANA
+  ]) AS x
 )
 SELECT
   NULL::BIGINT                        AS "TER_ID",                    -- lo asigna tu plataforma al importar
@@ -104,6 +138,14 @@ SELECT
 FROM contacts c
 CROSS JOIN params p
 WHERE c.account_id = p.account_id
-  -- Si solo quieres las que tienen cédula, descomenta:
-  -- AND NULLIF(btrim(c.identification), '') IS NOT NULL
+  -- Sin documento no se puede importar como tercero: se omiten.
+  AND NULLIF(btrim(c.identification), '') IS NOT NULL
+  -- Omite los YA registrados en el otro sistema (lista `excluir`,
+  -- comparando también sin ceros a la izquierda).
+  AND NOT EXISTS (
+    SELECT 1 FROM excluir e
+    WHERE btrim(c.identification) = e.identificacion
+       OR regexp_replace(btrim(c.identification), '^0+', '') =
+          regexp_replace(e.identificacion, '^0+', '')
+  )
 ORDER BY UPPER(btrim(concat_ws(' ', c.last_name, c.name))), c.created_at;
