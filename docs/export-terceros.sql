@@ -115,7 +115,7 @@ base AS (
     p.departamento::TEXT AS departamento,
     p.codigo_pais AS codigo_pais,
     p.codigo_moneda AS codigo_moneda,
-    p.responsabilidad_fiscal AS responsabilidad_fiscal,
+    p.responsabilidad_fiscal::TEXT AS responsabilidad_fiscal,
     p.estado AS estado,
     p.relacion AS relacion,
     p.cliente_paga AS cliente_paga
