@@ -104,7 +104,7 @@ export function ServiceAnalysisView() {
   const [filterTo, setFilterTo] = useState(todayKey);
   const [filterSpecialist, setFilterSpecialist] = useState('');
   const [members, setMembers] = useState<Array<{ user_id: string; name: string }>>([]);
-  const [pageSize, setPageSize] = useState<number | 'all'>(25);
+  const [pageSize, setPageSize] = useState<number | 'all'>(100);
   const [page, setPage] = useState(1);
   // Orden del detalle: ascendente por fecha/hora por defecto; cada
   // encabezado alterna la columna y la dirección al hacer clic.
@@ -538,7 +538,15 @@ export function ServiceAnalysisView() {
               </table>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>{t('pageOf', { page: pageSafe, pages })}</span>
+              <span>
+                {t('showingOf', {
+                  from: sortedRows.length === 0 ? 0 : (pageSafe - 1) * limit + 1,
+                  to: Math.min(pageSafe * limit, sortedRows.length),
+                  total: sortedRows.length,
+                })}
+                {' · '}
+                {t('pageOf', { page: pageSafe, pages })}
+              </span>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" disabled={pageSafe <= 1} onClick={() => setPage(pageSafe - 1)}>
                   {t('prev')}

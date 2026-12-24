@@ -3001,6 +3001,7 @@
     "prev": "이전",
     "next": "다음",
     "pageOf": "{page} / {pages} 페이지",
+    "showingOf": "{total}개 중 {from}–{to}개 표시",
     "perPage": "페이지당",
     "all": "전체"
   },

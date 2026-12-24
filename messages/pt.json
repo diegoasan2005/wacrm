@@ -3001,6 +3001,7 @@
     "prev": "Anterior",
     "next": "Próxima",
     "pageOf": "Página {page} de {pages}",
+    "showingOf": "Mostrando {from}–{to} de {total} registros",
     "perPage": "Por página",
     "all": "Todos"
   },
