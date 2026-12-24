@@ -657,26 +657,17 @@ export function AppointmentDialog({
           {isEdit ? (
             <>
               <div className="border-border bg-muted/40 rounded-md border px-3 py-2 text-sm">
-                {/* Nombre con los botones de copiar EN LA MISMA LÍNEA
-                    (sin generar fila adicional — owner request). */}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {/* Info del cliente a la izquierda y botones de copiar
+                    empujados al borde derecho con separación
+                    (apellidos primero — owner request 2026-12-23). */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <p className="text-foreground font-medium">
                     {[selectedContact?.name, selectedContact?.last_name]
                       .filter(Boolean)
                       .join(' ') || t('unnamedContact')}
                   </p>
                   {selectedContact ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={copyNames}
-                        className={COPY_PILL_CLASSES}
-                        title={t('copyNames')}
-                        aria-label={t('copyNames')}
-                      >
-                        <Copy className="size-3" aria-hidden />
-                        {t('copyNames')}
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={copyLastNames}
@@ -687,15 +678,91 @@ export function AppointmentDialog({
                         <Copy className="size-3" aria-hidden />
                         {t('copyLastNames')}
                       </button>
-                    </>
+                      <button
+                        type="button"
+                        onClick={copyNames}
+                        className={COPY_PILL_CLASSES}
+                        title={t('copyNames')}
+                        aria-label={t('copyNames')}
+                      >
+                        <Copy className="size-3" aria-hidden />
+                        {t('copyNames')}
+                      </button>
+                    </div>
                   ) : null}
                 </div>
-                <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs">
-                  {contactPhone || '—'}
+                <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+                  <span className="flex items-center gap-1">
+                    {contactPhone || '—'}
+                    {selectedContact?.identification ? (
+                      <>
+                        {' · '}
+                        <span>{selectedContact.identification}</span>
+                      </>
+                    ) : null}
+                  </span>
                   {selectedContact?.identification ? (
-                    <>
-                      {' · '}
-                      <span>{selectedContact.identification}</span>
+                    <button
+                      type="button"
+                      onClick={copyIdentification}
+                      className={COPY_PILL_CLASSES}
+                      title={t('copyIdentification')}
+                      aria-label={t('copyIdentification')}
+                    >
+                      <Copy className="size-3" aria-hidden />
+                      {t('copyIdentification')}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              {noPhoneBlock}
+            </>
+          ) : selectedContact ? (
+            <>
+              <div className="flex items-center justify-between rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">
+                <div className="min-w-0 flex-1">
+                  {/* Info a la izquierda, botones al borde derecho con
+                      separación (apellidos primero). */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <p className="text-foreground font-medium">
+                      {[selectedContact.name, selectedContact.last_name]
+                        .filter(Boolean)
+                        .join(' ')}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={copyLastNames}
+                        className={COPY_PILL_CLASSES}
+                        title={t('copyLastNames')}
+                        aria-label={t('copyLastNames')}
+                      >
+                        <Copy className="size-3" aria-hidden />
+                        {t('copyLastNames')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={copyNames}
+                        className={COPY_PILL_CLASSES}
+                        title={t('copyNames')}
+                        aria-label={t('copyNames')}
+                      >
+                        <Copy className="size-3" aria-hidden />
+                        {t('copyNames')}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+                    <span className="flex items-center gap-1">
+                      {contactPhone || '—'}
+                      {selectedContact.identification ? (
+                        <>
+                          {' · '}
+                          <span>{selectedContact.identification}</span>
+                        </>
+                      ) : null}
+                    </span>
+                    {selectedContact.identification ? (
                       <button
                         type="button"
                         onClick={copyIdentification}
@@ -706,64 +773,8 @@ export function AppointmentDialog({
                         <Copy className="size-3" aria-hidden />
                         {t('copyIdentification')}
                       </button>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-              {noPhoneBlock}
-            </>
-          ) : selectedContact ? (
-            <>
-              <div className="flex items-center justify-between rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">
-                <div>
-                  {/* Nombre + botones en la misma línea (como en modo
-                      editar — sin fila adicional). */}
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-foreground font-medium">
-                      {[selectedContact.name, selectedContact.last_name]
-                        .filter(Boolean)
-                        .join(' ')}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={copyNames}
-                      className={COPY_PILL_CLASSES}
-                      title={t('copyNames')}
-                      aria-label={t('copyNames')}
-                    >
-                      <Copy className="size-3" aria-hidden />
-                      {t('copyNames')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={copyLastNames}
-                      className={COPY_PILL_CLASSES}
-                      title={t('copyLastNames')}
-                      aria-label={t('copyLastNames')}
-                    >
-                      <Copy className="size-3" aria-hidden />
-                      {t('copyLastNames')}
-                    </button>
-                  </div>
-                  <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs">
-                    {contactPhone || '—'}
-                    {selectedContact.identification ? (
-                      <>
-                        {' · '}
-                        <span>{selectedContact.identification}</span>
-                        <button
-                          type="button"
-                          onClick={copyIdentification}
-                          className={COPY_PILL_CLASSES}
-                          title={t('copyIdentification')}
-                          aria-label={t('copyIdentification')}
-                        >
-                          <Copy className="size-3" aria-hidden />
-                          {t('copyIdentification')}
-                        </button>
-                      </>
                     ) : null}
-                  </p>
+                  </div>
                 </div>
                 <Button
                   variant="ghost"
