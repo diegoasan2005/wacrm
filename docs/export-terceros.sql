@@ -1,46 +1,37 @@
 -- ============================================================
--- EXPORT DE TERCEROS — clientes de la agenda → estructura TER_*
--- (formato de la plataforma de facturación).
+-- GENERADOR DE INSERTS — clientes de la agenda → [dbo].[TBL_TERCEROS]
+-- (SQL Server de la plataforma de facturación).
 --
--- CÓMO USARLO: pegar en el SQL Editor de Supabase y ejecutar. La
--- grilla resultante tiene EXACTAMENTE las columnas TER_* en orden;
--- copiarla a Excel (o al importador de la plataforma).
+-- CÓMO USARLO:
+--   1. Pegar este script en el SQL Editor de Supabase y ejecutar.
+--   2. La grilla devuelve UNA FILA POR CLIENTE; cada fila es un
+--      INSERT completo de T-SQL listo para ejecutar.
+--   3. Copie TODA la columna "insert_sql" y péguela en SSMS /
+--      su SQL Server, y ejecútela allí.
 --
--- QUÉ MAPEA (de la tabla contacts de la agenda):
---   TER_IDENTIFICACION ← identification
---   TER_NOMBRE         ← APELLIDO + ' ' + NOMBRES (mayúsculas)
---   TER_NOMBRE1        ← name completo (aunque tenga 2 palabras)
---   TER_APELLIDO1      ← last_name completo (aunque tenga 2 palabras)
---   TER_EMAIL          ← email
---   TER_CELULAR        ← phone (los teléfonos de la agenda son
---                        celulares con indicativo 57…; si tu
---                        plataforma lo espera en TER_TELEFONO,
---                        mueve la columna en el SELECT final)
---   TER_FECHACUMPLE    ← birth_month + birth_day con año 1900
---                        provisional (la agenda no guarda el año;
---                        ajusta el año o deja que la plataforma lo
---                        pida aparte)
+-- SEGURIDAD CONTRA DUPLICADOS: cada INSERT va protegido con
+-- IF NOT EXISTS por TER_IDENTIFICACION — si el tercero ya existe en
+-- la otra base, esa fila se omite sin error (puede re-ejecutar el
+-- lote completo sin riesgo). Si prefiere INSERT "pelados", borre la
+-- primera línea de cada statement.
 --
--- LOS CÓDIGOS NUMÉRICOS (ciudad 828, clase documento 1204, país
--- 1117, etc.) son de TU plataforma — tomados de tu ejemplo
--- (HURTADO DIANA). Están en el CTE `params`: cámbialos ahí una sola
--- vez si difieren. La agenda NO guarda dirección/ciudad/género:
--- esas columnas salen vacías.
---
--- Solo lectura. El filtro de cuenta usa el nombre de la cuenta;
--- quítalo si quieres exportar todas.
---
--- OMITE (para no duplicar al hacer el insert en el otro sistema):
+-- OMITE (owner request 2026-12-23):
 --   1. Contactos SIN identificación (no se pueden importar).
---   2. Los ya registrados en el otro sistema — lista `excluir`
---      con las identificaciones que trajiste en tu reporte; cada
---      vez que importes una tanda, agrega esas cédulas a la lista.
+--   2. Los ya registrados en el otro sistema — lista `excluir`;
+--      agregue ahí las cédulas de cada tanda importada.
 --
--- SIN NULLS ni TER_ID (owner request 2026-12-23): la consulta NO
--- incluye TER_ID (es el identity de la otra tabla — el sistema lo
--- asigna al importar) y ningún valor sale NULL: los string salen ''
--- y los enteros en 0. Solo TER_FECHACUMPLE/TER_FECHACAMBIACLAVE son
--- fechas (1900-01-01 provisional / NOW()).
+-- FORMATO DE VALORES (sin NULLs — owner request):
+--   - strings '' cuando la agenda no guarda el dato, recortados al
+--     tamaño de cada columna (varchar(n)) para que el insert nunca
+--     falle por longitud.
+--   - enteros 0, decimales 0.000.
+--   - fechas T-SQL 'YYYYMMDD HH:MM:SS': TER_FECHACUMPLE con año
+--     1900 provisional (la agenda guarda solo mes y día);
+--     TER_FECHACAMBIACLAVE = fecha actual.
+--   - SIN TER_ID: es IDENTITY(1,1) — la otra tabla lo asigna.
+--
+-- Los códigos numéricos de su plataforma (ciudad 828, clase
+-- documento 1204, etc.) están en el CTE `params`: ajústelos ahí.
 -- ============================================================
 
 WITH params AS (
@@ -66,12 +57,8 @@ WITH params AS (
     'A'    AS relacion,
     'S'    AS cliente_paga
 ),
--- ─────────────────────────────────────────────────────────────
--- Terceros YA registrados en el otro sistema: los OMITE para que
--- el insert no los duplique (owner request 2026-12-23). AGREGA
--- aquí las identificaciones nuevas cada vez que importes una tanda.
--- La comparación ignora ceros a la izquierda ("05798…" = "5798…").
--- ─────────────────────────────────────────────────────────────
+-- Terceros YA registrados en el otro sistema: los OMITE. La
+-- comparación ignora ceros a la izquierda ("05798…" = "5798…").
 excluir AS (
   SELECT btrim(x) AS identificacion
   FROM unnest(ARRAY[
@@ -93,70 +80,102 @@ excluir AS (
     '42064766',    -- VARELA GLORIA
     '42071968'     -- HURTADO DIANA
   ]) AS x
+),
+base AS (
+  SELECT
+    c.id,
+    COALESCE(NULLIF(btrim(c.identification), ''), '') AS ident,
+    COALESCE(UPPER(btrim(concat_ws(' ', c.last_name, c.name))), '') AS nombre,
+    COALESCE(NULLIF(btrim(c.email), ''), '') AS email,
+    COALESCE(NULLIF(btrim(c.phone), ''), '') AS celular,
+    COALESCE(UPPER(btrim(c.name)), '') AS nombre1,
+    COALESCE(UPPER(btrim(c.last_name)), '') AS apellido1,
+    COALESCE(
+      TO_CHAR(
+        CASE
+          WHEN c.birth_month BETWEEN 1 AND 12 AND c.birth_day BETWEEN 1 AND 31
+            THEN MAKE_DATE(1900, c.birth_month::INT, c.birth_day::INT)
+        END,
+        'YYYYMMDD HH24:MI:SS'
+      ),
+      '19000101 00:00:00'
+    ) AS fechacumple,
+    TO_CHAR(NOW(), 'YYYYMMDD HH24:MI:SS') AS fechacambia,
+    p.ciudad1::TEXT AS ciudad1,
+    p.clase_documento4::TEXT AS clase_documento4,
+    p.ente6::TEXT AS ente6,
+    p.pais3::TEXT AS pais3,
+    p.transferencia7::TEXT AS transferencia7,
+    p.autoretenedor AS autoretenedor,
+    p.usu::TEXT AS usu,
+    p.empresa::TEXT AS empresa,
+    p.idreplicador::TEXT AS idreplicador,
+    p.naturaleza::TEXT AS naturaleza,
+    p.regimen::TEXT AS regimen,
+    p.departamento::TEXT AS departamento,
+    p.codigo_pais AS codigo_pais,
+    p.codigo_moneda AS codigo_moneda,
+    p.responsabilidad_fiscal AS responsabilidad_fiscal,
+    p.estado AS estado,
+    p.relacion AS relacion,
+    p.cliente_paga AS cliente_paga
+  FROM contacts c
+  CROSS JOIN params p
+  WHERE c.account_id = p.account_id
+    -- Sin documento no se puede importar como tercero: se omiten.
+    AND NULLIF(btrim(c.identification), '') IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM excluir e
+      WHERE btrim(c.identification) = e.identificacion
+         OR regexp_replace(btrim(c.identification), '^0+', '') =
+            regexp_replace(e.identificacion, '^0+', '')
+    )
 )
 SELECT
-  -- SIN la columna TER_ID: es el identity de la otra tabla y lo
-  -- asigna el sistema al importar (owner request 2026-12-23).
-  -- SIN NULLs: string vacío '' o 0 según el tipo del campo.
-  COALESCE(NULLIF(btrim(c.identification), ''), '') AS "TER_IDENTIFICACION",
-  COALESCE(UPPER(btrim(concat_ws(' ', c.last_name, c.name))), '') AS "TER_NOMBRE",
-  ''                                  AS "TER_DIRECCION",             -- la agenda no guarda dirección
-  ''                                  AS "TER_TELEFONO",
-  ''                                  AS "TER_FAX",
-  COALESCE(NULLIF(btrim(c.email), ''), '') AS "TER_EMAIL",
-  COALESCE(NULLIF(btrim(c.phone), ''), '') AS "TER_CELULAR",
-  p.ciudad1                           AS "TER_CIUDAD1",
-  COALESCE(UPPER(btrim(c.name)), '')  AS "TER_NOMBRE1",
-  ''                                  AS "TER_NOMBRE2",
-  COALESCE(UPPER(btrim(c.last_name)), '') AS "TER_APELLIDO1",
-  ''                                  AS "TER_APELLIDO2",
-  p.clase_documento4                  AS "TER_CLASEDOCUMENTO4",
-  p.ente6                             AS "TER_ENTE6",
-  p.pais3                             AS "TER_PAIS3",
-  p.transferencia7                    AS "TER_TRANSFERENCIA7",
-  p.autoretenedor                     AS "TER_AUTORETENEDOR",
-  p.usu                               AS "TER_USU",
-  ''                                  AS "TER_DIGITOVERIFICA",        -- DV del NIT (no aplica para CC)
-  p.empresa                           AS "TER_EMPRESA",
-  0.000                               AS "TER_CUPOC",
-  0.000                               AS "TER_CUPOP",
-  ''                                  AS "TER_NOM_CONTACTO",
-  p.idreplicador                      AS "TER_IDREPLICADOR",
-  p.naturaleza                        AS "TER_NATURALEZA",
-  p.regimen                           AS "TER_REGIMEN",
-  p.departamento                      AS "TER_DEPARTAMENTO",
-  ''                                  AS "TER_SUBDIVISION",
-  p.codigo_pais                       AS "TER_CODIGO_PAIS",
-  ''                                  AS "TER_CONTRASENA_ACCESO",
-  ''                                  AS "TER_TIPO_CONTRASENA",
-  NOW()::TIMESTAMP                    AS "TER_FECHACAMBIACLAVE",
-  ''                                  AS "TER_CODIGO_POSTAL",
-  p.estado                            AS "TER_ESTADO",
-  p.relacion                          AS "TER_RELACION",
-  -- Cumpleaños: la agenda guarda solo mes y día (sin año) → año 1900
-  -- provisional; sin cumpleaños registrado → 1900-01-01 (nunca NULL).
-  COALESCE(
-    CASE
-      WHEN c.birth_month BETWEEN 1 AND 12 AND c.birth_day BETWEEN 1 AND 31
-        THEN MAKE_DATE(1900, c.birth_month::INT, c.birth_day::INT)
-    END,
-    MAKE_DATE(1900, 1, 1)
-  )                                   AS "TER_FECHACUMPLE",
-  ''                                  AS "TER_GENERO",                -- la agenda no guarda género
-  p.codigo_moneda                     AS "TER_CODIGO_MONEDA",
-  p.responsabilidad_fiscal            AS "TER_RESPONSABILIDAD_FISCAL",
-  p.cliente_paga                      AS "TER_CLIENTE_PAGA"
-FROM contacts c
-CROSS JOIN params p
-WHERE c.account_id = p.account_id
-  -- Sin documento no se puede importar como tercero: se omiten.
-  AND NULLIF(btrim(c.identification), '') IS NOT NULL
-  -- Omite los YA registrados en el otro sistema (lista `excluir`,
-  -- comparando también sin ceros a la izquierda).
-  AND NOT EXISTS (
-    SELECT 1 FROM excluir e
-    WHERE btrim(c.identification) = e.identificacion
-       OR regexp_replace(btrim(c.identification), '^0+', '') =
-          regexp_replace(e.identificacion, '^0+', '')
-  )
-ORDER BY UPPER(btrim(concat_ws(' ', c.last_name, c.name))), c.created_at;
+  'IF NOT EXISTS (SELECT 1 FROM [dbo].[TBL_TERCEROS] WHERE TER_IDENTIFICACION = '
+    || quote_literal(b.ident) || ');' || E'\n'
+  || 'INSERT INTO [dbo].[TBL_TERCEROS]' || E'\n'
+  || '  ([TER_IDENTIFICACION], [TER_NOMBRE], [TER_DIRECCION], [TER_TELEFONO], [TER_FAX], [TER_EMAIL], [TER_CELULAR], [TER_CIUDAD1], [TER_NOMBRE1], [TER_NOMBRE2], [TER_APELLIDO1], [TER_APELLIDO2], [TER_CLASEDOCUMENTO4], [TER_ENTE6], [TER_PAIS3], [TER_TRANSFERENCIA7], [TER_AUTORETENEDOR], [TER_USU], [TER_DIGITOVERIFICA], [TER_EMPRESA], [TER_CUPOC], [TER_CUPOP], [TER_NOM_CONTACTO], [TER_IDREPLICADOR], [TER_NATURALEZA], [TER_REGIMEN], [TER_DEPARTAMENTO], [TER_SUBDIVISION], [TER_CODIGO_PAIS], [TER_CONTRASENA_ACCESO], [TER_TIPO_CONTRASENA], [TER_FECHACAMBIACLAVE], [TER_CODIGO_POSTAL], [TER_ESTADO], [TER_RELACION], [TER_FECHACUMPLE], [TER_GENERO], [TER_CODIGO_MONEDA], [TER_RESPONSABILIDAD_FISCAL], [TER_CLIENTE_PAGA])' || E'\n'
+  || 'VALUES ('
+  || quote_literal(left(b.ident, 20))                                   -- varchar(20)
+  || ', ' || quote_literal(left(b.nombre, 450))                         -- varchar(450)
+  || ', ' || quote_literal('')                                          -- varchar(250) dirección
+  || ', ' || quote_literal('')                                          -- varchar(20) teléfono
+  || ', ' || quote_literal('')                                          -- varchar(20) fax
+  || ', ' || quote_literal(left(b.email, 60))                           -- varchar(60)
+  || ', ' || quote_literal(left(b.celular, 20))                         -- varchar(20)
+  || ', ' || b.ciudad1                                                  -- int NOT NULL
+  || ', ' || quote_literal(left(b.nombre1, 30))                         -- varchar(30)
+  || ', ' || quote_literal('')                                          -- varchar(30) nombre2
+  || ', ' || quote_literal(left(b.apellido1, 30))                       -- varchar(30)
+  || ', ' || quote_literal('')                                          -- varchar(30) apellido2
+  || ', ' || b.clase_documento4                                         -- int NOT NULL
+  || ', ' || b.ente6                                                    -- int NOT NULL
+  || ', ' || b.pais3                                                    -- int NOT NULL
+  || ', ' || b.transferencia7                                           -- int NOT NULL
+  || ', ' || quote_literal(left(b.autoretenedor, 1))                    -- char(1)
+  || ', ' || b.usu                                                      -- int NOT NULL
+  || ', ' || quote_literal('')                                          -- varchar(5) DV
+  || ', ' || b.empresa                                                  -- int NOT NULL
+  || ', 0.000, 0.000'                                                   -- decimal(16,3) cupos
+  || ', ' || quote_literal('')                                          -- varchar(250) contacto
+  || ', ' || b.idreplicador                                             -- int NOT NULL
+  || ', ' || b.naturaleza                                               -- int
+  || ', ' || b.regimen                                                  -- int
+  || ', ' || b.departamento                                             -- int
+  || ', ' || quote_literal('')                                          -- varchar(150) subdivisión
+  || ', ' || quote_literal(left(b.codigo_pais, 10))                     -- varchar(10)
+  || ', ' || quote_literal('')                                          -- varchar(100) contraseña
+  || ', ' || quote_literal('')                                          -- char(1) tipo contraseña
+  || ', ' || quote_literal(b.fechacambia)                               -- datetime
+  || ', ' || quote_literal('')                                          -- char(1) código postal
+  || ', ' || quote_literal(left(b.estado, 1))                           -- char(1)
+  || ', ' || quote_literal(left(b.relacion, 450))                       -- varchar(450)
+  || ', ' || quote_literal(b.fechacumple)                               -- datetime NOT NULL
+  || ', ' || quote_literal('')                                          -- char(1) género
+  || ', ' || quote_literal(left(b.codigo_moneda, 10))                   -- varchar(10)
+  || ', ' || quote_literal(left(b.responsabilidad_fiscal, 250))         -- varchar(250)
+  || ', ' || quote_literal(left(b.cliente_paga, 1))                     -- char(1)
+  || ');' AS insert_sql
+FROM base b
+ORDER BY b.nombre, b.ident;
