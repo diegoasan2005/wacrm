@@ -144,7 +144,7 @@ SELECT
   || 'VALUES ('
   || quote_literal(left(b.ident, 20))                                   -- varchar(20)
   || ', ' || quote_literal(left(b.nombre, 450))                         -- varchar(450)
-  || ', ' || quote_literal('')                                          -- varchar(250) dirección
+  || ', ' || quote_literal('PEREIRA')                                   -- varchar(250) dirección (default, la agenda no la guarda)
   || ', ' || quote_literal('')                                          -- varchar(20) teléfono
   || ', ' || quote_literal('')                                          -- varchar(20) fax
   || ', ' || quote_literal(left(b.email, 60))                           -- varchar(60)
