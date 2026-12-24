@@ -177,7 +177,7 @@ SELECT
   || ', ' || quote_literal(left(b.estado, 1))                           -- char(1)
   || ', ' || quote_literal(left(b.relacion, 450))                       -- varchar(450)
   || ', ' || quote_literal(b.fechacumple)                               -- datetime NOT NULL
-  || ', ' || quote_literal('')                                          -- char(1) género
+  || ', ' || quote_literal('F')                                         -- char(1) género (default, la agenda no lo guarda)
   || ', ' || quote_literal(left(b.codigo_moneda, 10))                   -- varchar(10)
   || ', ' || quote_literal(left(b.responsabilidad_fiscal, 250))         -- varchar(250)
   || ', ' || quote_literal(left(b.cliente_paga, 1))                     -- char(1)
