@@ -35,6 +35,12 @@
 --   2. Los ya registrados en el otro sistema — lista `excluir`
 --      con las identificaciones que trajiste en tu reporte; cada
 --      vez que importes una tanda, agrega esas cédulas a la lista.
+--
+-- SIN NULLS ni TER_ID (owner request 2026-12-23): la consulta NO
+-- incluye TER_ID (es el identity de la otra tabla — el sistema lo
+-- asigna al importar) y ningún valor sale NULL: los string salen ''
+-- y los enteros en 0. Solo TER_FECHACUMPLE/TER_FECHACAMBIACLAVE son
+-- fechas (1900-01-01 provisional / NOW()).
 -- ============================================================
 
 WITH params AS (
@@ -89,49 +95,54 @@ excluir AS (
   ]) AS x
 )
 SELECT
-  NULL::BIGINT                        AS "TER_ID",                    -- lo asigna tu plataforma al importar
-  NULLIF(btrim(c.identification), '') AS "TER_IDENTIFICACION",
-  UPPER(btrim(concat_ws(' ', c.last_name, c.name))) AS "TER_NOMBRE",
-  NULL::TEXT                          AS "TER_DIRECCION",             -- la agenda no guarda dirección
-  NULL::TEXT                          AS "TER_TELEFONO",
-  NULL::TEXT                          AS "TER_FAX",
-  NULLIF(btrim(c.email), '')          AS "TER_EMAIL",
-  NULLIF(btrim(c.phone), '')          AS "TER_CELULAR",
+  -- SIN la columna TER_ID: es el identity de la otra tabla y lo
+  -- asigna el sistema al importar (owner request 2026-12-23).
+  -- SIN NULLs: string vacío '' o 0 según el tipo del campo.
+  COALESCE(NULLIF(btrim(c.identification), ''), '') AS "TER_IDENTIFICACION",
+  COALESCE(UPPER(btrim(concat_ws(' ', c.last_name, c.name))), '') AS "TER_NOMBRE",
+  ''                                  AS "TER_DIRECCION",             -- la agenda no guarda dirección
+  ''                                  AS "TER_TELEFONO",
+  ''                                  AS "TER_FAX",
+  COALESCE(NULLIF(btrim(c.email), ''), '') AS "TER_EMAIL",
+  COALESCE(NULLIF(btrim(c.phone), ''), '') AS "TER_CELULAR",
   p.ciudad1                           AS "TER_CIUDAD1",
-  UPPER(btrim(c.name))                AS "TER_NOMBRE1",
-  NULL::TEXT                          AS "TER_NOMBRE2",
-  UPPER(btrim(c.last_name))           AS "TER_APELLIDO1",
-  NULL::TEXT                          AS "TER_APELLIDO2",
+  COALESCE(UPPER(btrim(c.name)), '')  AS "TER_NOMBRE1",
+  ''                                  AS "TER_NOMBRE2",
+  COALESCE(UPPER(btrim(c.last_name)), '') AS "TER_APELLIDO1",
+  ''                                  AS "TER_APELLIDO2",
   p.clase_documento4                  AS "TER_CLASEDOCUMENTO4",
   p.ente6                             AS "TER_ENTE6",
   p.pais3                             AS "TER_PAIS3",
   p.transferencia7                    AS "TER_TRANSFERENCIA7",
   p.autoretenedor                     AS "TER_AUTORETENEDOR",
   p.usu                               AS "TER_USU",
-  NULL::TEXT                          AS "TER_DIGITOVERIFICA",        -- DV del NIT (no aplica para CC)
+  ''                                  AS "TER_DIGITOVERIFICA",        -- DV del NIT (no aplica para CC)
   p.empresa                           AS "TER_EMPRESA",
   0.000                               AS "TER_CUPOC",
   0.000                               AS "TER_CUPOP",
-  NULL::TEXT                          AS "TER_NOM_CONTACTO",
+  ''                                  AS "TER_NOM_CONTACTO",
   p.idreplicador                      AS "TER_IDREPLICADOR",
   p.naturaleza                        AS "TER_NATURALEZA",
   p.regimen                           AS "TER_REGIMEN",
   p.departamento                      AS "TER_DEPARTAMENTO",
-  NULL::TEXT                          AS "TER_SUBDIVISION",
+  ''                                  AS "TER_SUBDIVISION",
   p.codigo_pais                       AS "TER_CODIGO_PAIS",
-  NULL::TEXT                          AS "TER_CONTRASENA_ACCESO",
-  NULL::TEXT                          AS "TER_TIPO_CONTRASENA",
+  ''                                  AS "TER_CONTRASENA_ACCESO",
+  ''                                  AS "TER_TIPO_CONTRASENA",
   NOW()::TIMESTAMP                    AS "TER_FECHACAMBIACLAVE",
-  NULL::TEXT                          AS "TER_CODIGO_POSTAL",
+  ''                                  AS "TER_CODIGO_POSTAL",
   p.estado                            AS "TER_ESTADO",
   p.relacion                          AS "TER_RELACION",
   -- Cumpleaños: la agenda guarda solo mes y día (sin año) → año 1900
-  -- provisional. Ajusta el año si tu plataforma lo exige.
-  CASE
-    WHEN c.birth_month BETWEEN 1 AND 12 AND c.birth_day BETWEEN 1 AND 31
-      THEN MAKE_DATE(1900, c.birth_month::INT, c.birth_day::INT)
-  END                                 AS "TER_FECHACUMPLE",
-  NULL::TEXT                          AS "TER_GENERO",                -- la agenda no guarda género
+  -- provisional; sin cumpleaños registrado → 1900-01-01 (nunca NULL).
+  COALESCE(
+    CASE
+      WHEN c.birth_month BETWEEN 1 AND 12 AND c.birth_day BETWEEN 1 AND 31
+        THEN MAKE_DATE(1900, c.birth_month::INT, c.birth_day::INT)
+    END,
+    MAKE_DATE(1900, 1, 1)
+  )                                   AS "TER_FECHACUMPLE",
+  ''                                  AS "TER_GENERO",                -- la agenda no guarda género
   p.codigo_moneda                     AS "TER_CODIGO_MONEDA",
   p.responsabilidad_fiscal            AS "TER_RESPONSABILIDAD_FISCAL",
   p.cliente_paga                      AS "TER_CLIENTE_PAGA"
