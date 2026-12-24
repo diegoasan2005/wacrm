@@ -9,11 +9,12 @@
 --   3. Copie TODA la columna "insert_sql" y péguela en SSMS /
 --      su SQL Server, y ejecútela allí.
 --
--- SEGURIDAD CONTRA DUPLICADOS: cada INSERT va protegido con
--- IF NOT EXISTS por TER_IDENTIFICACION — si el tercero ya existe en
--- la otra base, esa fila se omite sin error (puede re-ejecutar el
--- lote completo sin riesgo). Si prefiere INSERT "pelados", borre la
--- primera línea de cada statement.
+-- SEGURIDAD CONTRA DUPLICADOS: cada INSERT va envuelto en
+-- IF NOT EXISTS (por TER_EMPRESA + TER_IDENTIFICACION) … BEGIN…END
+-- — si el tercero ya existe en esa empresa de la otra base, esa fila
+-- se omite sin error (puede re-ejecutar el lote completo sin
+-- riesgo). Si prefiere INSERT "pelados", borre las líneas
+-- IF NOT EXISTS / BEGIN / END de cada statement.
 --
 -- OMITE (owner request 2026-12-23):
 --   1. Contactos SIN identificación (no se pueden importar).
@@ -51,7 +52,7 @@ WITH params AS (
     7490   AS regimen,
     4472   AS departamento,
     'CO'   AS codigo_pais,
-    'GTQ'  AS codigo_moneda,
+    'COP'  AS codigo_moneda,
     10918  AS responsabilidad_fiscal,
     'A'    AS estado,
     'A'    AS relacion,
@@ -132,8 +133,12 @@ base AS (
     )
 )
 SELECT
-  'IF NOT EXISTS (SELECT 1 FROM [dbo].[TBL_TERCEROS] WHERE TER_IDENTIFICACION = '
-    || quote_literal(b.ident) || ');' || E'\n'
+  -- Guard por EMPRESA + IDENTIFICACIÓN, envuelto en BEGIN/END
+  -- (estructura exacta del owner request 2026-12-23) — re-ejecutar
+  -- el lote no duplica; borrar el IF…BEGIN/END si quiere insert plano.
+  'IF NOT EXISTS (SELECT 1 FROM [dbo].[TBL_TERCEROS] WHERE TER_EMPRESA = '
+    || b.empresa || ' AND TER_IDENTIFICACION = ' || quote_literal(b.ident) || ')' || E'\n'
+  || 'BEGIN' || E'\n'
   || 'INSERT INTO [dbo].[TBL_TERCEROS]' || E'\n'
   || '  ([TER_IDENTIFICACION], [TER_NOMBRE], [TER_DIRECCION], [TER_TELEFONO], [TER_FAX], [TER_EMAIL], [TER_CELULAR], [TER_CIUDAD1], [TER_NOMBRE1], [TER_NOMBRE2], [TER_APELLIDO1], [TER_APELLIDO2], [TER_CLASEDOCUMENTO4], [TER_ENTE6], [TER_PAIS3], [TER_TRANSFERENCIA7], [TER_AUTORETENEDOR], [TER_USU], [TER_DIGITOVERIFICA], [TER_EMPRESA], [TER_CUPOC], [TER_CUPOP], [TER_NOM_CONTACTO], [TER_IDREPLICADOR], [TER_NATURALEZA], [TER_REGIMEN], [TER_DEPARTAMENTO], [TER_SUBDIVISION], [TER_CODIGO_PAIS], [TER_CONTRASENA_ACCESO], [TER_TIPO_CONTRASENA], [TER_FECHACAMBIACLAVE], [TER_CODIGO_POSTAL], [TER_ESTADO], [TER_RELACION], [TER_FECHACUMPLE], [TER_GENERO], [TER_CODIGO_MONEDA], [TER_RESPONSABILIDAD_FISCAL], [TER_CLIENTE_PAGA])' || E'\n'
   || 'VALUES ('
@@ -176,6 +181,7 @@ SELECT
   || ', ' || quote_literal(left(b.codigo_moneda, 10))                   -- varchar(10)
   || ', ' || quote_literal(left(b.responsabilidad_fiscal, 250))         -- varchar(250)
   || ', ' || quote_literal(left(b.cliente_paga, 1))                     -- char(1)
-  || ');' AS insert_sql
+  || ');' || E'\n'
+  || 'END' AS insert_sql
 FROM base b
 ORDER BY b.nombre, b.ident;
