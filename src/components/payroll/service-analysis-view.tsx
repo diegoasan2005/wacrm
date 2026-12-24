@@ -417,6 +417,19 @@ export function ServiceAnalysisView() {
           <div className="rounded-lg border border-border bg-card p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-medium text-foreground">{t('detailTitle')}</h2>
+              {/* Contador arriba y abajo de la tabla (owner request
+                  2026-12-23). */}
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>
+                  {t('showingOf', {
+                    from: sortedRows.length === 0 ? 0 : (pageSafe - 1) * limit + 1,
+                    to: Math.min(pageSafe * limit, sortedRows.length),
+                    total: sortedRows.length,
+                  })}
+                  {' · '}
+                  {t('pageOf', { page: pageSafe, pages })}
+                </span>
+              </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>{t('perPage')}</span>
                 <Select
