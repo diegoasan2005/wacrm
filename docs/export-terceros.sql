@@ -1,0 +1,109 @@
+-- ============================================================
+-- EXPORT DE TERCEROS — clientes de la agenda → estructura TER_*
+-- (formato de la plataforma de facturación).
+--
+-- CÓMO USARLO: pegar en el SQL Editor de Supabase y ejecutar. La
+-- grilla resultante tiene EXACTAMENTE las columnas TER_* en orden;
+-- copiarla a Excel (o al importador de la plataforma).
+--
+-- QUÉ MAPEA (de la tabla contacts de la agenda):
+--   TER_IDENTIFICACION ← identification
+--   TER_NOMBRE         ← APELLIDO + ' ' + NOMBRES (mayúsculas)
+--   TER_NOMBRE1        ← name completo (aunque tenga 2 palabras)
+--   TER_APELLIDO1      ← last_name completo (aunque tenga 2 palabras)
+--   TER_EMAIL          ← email
+--   TER_CELULAR        ← phone (los teléfonos de la agenda son
+--                        celulares con indicativo 57…; si tu
+--                        plataforma lo espera en TER_TELEFONO,
+--                        mueve la columna en el SELECT final)
+--   TER_FECHACUMPLE    ← birth_month + birth_day con año 1900
+--                        provisional (la agenda no guarda el año;
+--                        ajusta el año o deja que la plataforma lo
+--                        pida aparte)
+--
+-- LOS CÓDIGOS NUMÉRICOS (ciudad 828, clase documento 1204, país
+-- 1117, etc.) son de TU plataforma — tomados de tu ejemplo
+-- (HURTADO DIANA). Están en el CTE `params`: cámbialos ahí una sola
+-- vez si difieren. La agenda NO guarda dirección/ciudad/género:
+-- esas columnas salen vacías.
+--
+-- Solo lectura. El filtro de cuenta usa el nombre de la cuenta;
+-- quítalo si quieres exportar todas.
+-- ============================================================
+
+WITH params AS (
+  SELECT
+    (SELECT id FROM accounts WHERE name = 'Diego Sanchez') AS account_id,
+    -- ─── Códigos de TU plataforma (ajústalos aquí si difieren) ───
+    828    AS ciudad1,            -- Pereira (ejemplo)
+    1204   AS clase_documento4,   -- CC en tu ejemplo
+    1211   AS ente6,
+    1117   AS pais3,              -- Colombia
+    1220   AS transferencia7,
+    'N'    AS autoretenedor,
+    13895  AS usu,
+    19778  AS empresa,
+    0      AS idreplicador,
+    7489   AS naturaleza,
+    7490   AS regimen,
+    4472   AS departamento,
+    'CO'   AS codigo_pais,
+    'GTQ'  AS codigo_moneda,
+    10918  AS responsabilidad_fiscal,
+    'A'    AS estado,
+    'A'    AS relacion,
+    'S'    AS cliente_paga
+)
+SELECT
+  NULL::BIGINT                        AS "TER_ID",                    -- lo asigna tu plataforma al importar
+  NULLIF(btrim(c.identification), '') AS "TER_IDENTIFICACION",
+  UPPER(btrim(concat_ws(' ', c.last_name, c.name))) AS "TER_NOMBRE",
+  NULL::TEXT                          AS "TER_DIRECCION",             -- la agenda no guarda dirección
+  NULL::TEXT                          AS "TER_TELEFONO",
+  NULL::TEXT                          AS "TER_FAX",
+  NULLIF(btrim(c.email), '')          AS "TER_EMAIL",
+  NULLIF(btrim(c.phone), '')          AS "TER_CELULAR",
+  p.ciudad1                           AS "TER_CIUDAD1",
+  UPPER(btrim(c.name))                AS "TER_NOMBRE1",
+  NULL::TEXT                          AS "TER_NOMBRE2",
+  UPPER(btrim(c.last_name))           AS "TER_APELLIDO1",
+  NULL::TEXT                          AS "TER_APELLIDO2",
+  p.clase_documento4                  AS "TER_CLASEDOCUMENTO4",
+  p.ente6                             AS "TER_ENTE6",
+  p.pais3                             AS "TER_PAIS3",
+  p.transferencia7                    AS "TER_TRANSFERENCIA7",
+  p.autoretenedor                     AS "TER_AUTORETENEDOR",
+  p.usu                               AS "TER_USU",
+  NULL::TEXT                          AS "TER_DIGITOVERIFICA",        -- DV del NIT (no aplica para CC)
+  p.empresa                           AS "TER_EMPRESA",
+  0.000                               AS "TER_CUPOC",
+  0.000                               AS "TER_CUPOP",
+  NULL::TEXT                          AS "TER_NOM_CONTACTO",
+  p.idreplicador                      AS "TER_IDREPLICADOR",
+  p.naturaleza                        AS "TER_NATURALEZA",
+  p.regimen                           AS "TER_REGIMEN",
+  p.departamento                      AS "TER_DEPARTAMENTO",
+  NULL::TEXT                          AS "TER_SUBDIVISION",
+  p.codigo_pais                       AS "TER_CODIGO_PAIS",
+  NULL::TEXT                          AS "TER_CONTRASENA_ACCESO",
+  NULL::TEXT                          AS "TER_TIPO_CONTRASENA",
+  NOW()::TIMESTAMP                    AS "TER_FECHACAMBIACLAVE",
+  NULL::TEXT                          AS "TER_CODIGO_POSTAL",
+  p.estado                            AS "TER_ESTADO",
+  p.relacion                          AS "TER_RELACION",
+  -- Cumpleaños: la agenda guarda solo mes y día (sin año) → año 1900
+  -- provisional. Ajusta el año si tu plataforma lo exige.
+  CASE
+    WHEN c.birth_month BETWEEN 1 AND 12 AND c.birth_day BETWEEN 1 AND 31
+      THEN MAKE_DATE(1900, c.birth_month::INT, c.birth_day::INT)
+  END                                 AS "TER_FECHACUMPLE",
+  NULL::TEXT                          AS "TER_GENERO",                -- la agenda no guarda género
+  p.codigo_moneda                     AS "TER_CODIGO_MONEDA",
+  p.responsabilidad_fiscal            AS "TER_RESPONSABILIDAD_FISCAL",
+  p.cliente_paga                      AS "TER_CLIENTE_PAGA"
+FROM contacts c
+CROSS JOIN params p
+WHERE c.account_id = p.account_id
+  -- Si solo quieres las que tienen cédula, descomenta:
+  -- AND NULLIF(btrim(c.identification), '') IS NOT NULL
+ORDER BY UPPER(btrim(concat_ws(' ', c.last_name, c.name))), c.created_at;
