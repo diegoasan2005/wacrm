@@ -427,17 +427,31 @@ export function AppointmentDialog({
     toast.success(t('phoneSavedToast'));
   }
 
-  // Copiar la identificación (número de documento) de la clienta
-  // asignada — owner request 2026-12-23.
-  async function copyIdentification() {
-    const id = selectedContact?.identification?.trim();
-    if (!id) return;
+  // Copiar datos del cliente (identificación / nombres / apellidos
+  // — owner request 2026-12-23 para crear terceros en la plataforma
+  // de facturación). El dato va COMPLETO tal como está guardado,
+  // aunque tenga dos palabras.
+  async function copyText(value: string | null | undefined, successMessage: string) {
+    const text = value?.trim();
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(id);
-      toast.success(t('idCopied'));
+      await navigator.clipboard.writeText(text);
+      toast.success(successMessage);
     } catch {
       toast.error(t('copyFailed'));
     }
+  }
+
+  function copyIdentification() {
+    void copyText(selectedContact?.identification, t('idCopied'));
+  }
+
+  function copyNames() {
+    void copyText(selectedContact?.name, t('namesCopied'));
+  }
+
+  function copyLastNames() {
+    void copyText(selectedContact?.last_name, t('lastNamesCopied'));
   }
 
   async function handleSave() {
@@ -643,7 +657,31 @@ export function AppointmentDialog({
                     .filter(Boolean)
                     .join(' ') || t('unnamedContact')}
                 </p>
-                <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                {selectedContact ? (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={copyNames}
+                      className="border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                      title={t('copyNames')}
+                      aria-label={t('copyNames')}
+                    >
+                      <Copy className="size-3" aria-hidden />
+                      {t('copyNames')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyLastNames}
+                      className="border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                      title={t('copyLastNames')}
+                      aria-label={t('copyLastNames')}
+                    >
+                      <Copy className="size-3" aria-hidden />
+                      {t('copyLastNames')}
+                    </button>
+                  </div>
+                ) : null}
+                <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
                   {contactPhone || '—'}
                   {selectedContact?.identification ? (
                     <>
@@ -675,7 +713,29 @@ export function AppointmentDialog({
                       .filter(Boolean)
                       .join(' ')}
                   </p>
-                  <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={copyNames}
+                      className="border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                      title={t('copyNames')}
+                      aria-label={t('copyNames')}
+                    >
+                      <Copy className="size-3" aria-hidden />
+                      {t('copyNames')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyLastNames}
+                      className="border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                      title={t('copyLastNames')}
+                      aria-label={t('copyLastNames')}
+                    >
+                      <Copy className="size-3" aria-hidden />
+                      {t('copyLastNames')}
+                    </button>
+                  </div>
+                  <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
                     {contactPhone || '—'}
                     {selectedContact.identification ? (
                       <>
