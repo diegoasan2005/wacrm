@@ -3111,6 +3111,7 @@
       "copyLastNames": "Copiar apellidos",
       "namesCopied": "Nombres copiados",
       "lastNamesCopied": "Apellidos copiados",
+      "invoiceReminder": "Realice el registro en facturación con la información del cliente agendado.",
       "date": "Fecha de Cita",
       "time": "Hora de Cita",
       "specialist": "Especialista Atiende",

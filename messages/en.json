@@ -3111,6 +3111,7 @@
       "copyLastNames": "Copy last names",
       "namesCopied": "First names copied",
       "lastNamesCopied": "Last names copied",
+      "invoiceReminder": "Complete the billing record using the scheduled client information.",
       "date": "Appointment date",
       "time": "Appointment time",
       "specialist": "Specialist attending",

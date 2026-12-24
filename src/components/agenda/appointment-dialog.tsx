@@ -1189,12 +1189,20 @@ export function AppointmentDialog({
                   {t('chargedValueLabel')}{' '}
                   <span className="text-destructive">*</span>
                 </Label>
-                <MoneyInput
-                  className="bg-background border-border text-right"
-                  value={chargedValue ?? 0}
-                  onValueChange={(v) => setChargedValue(v > 0 ? v : null)}
-                  aria-label={t('chargedValueLabel')}
-                />
+                {/* Mensaje de facturación AL FRENTE del input: pulso +
+                    rojo con sombra para llamar la atención (owner
+                    request 2026-12-23). */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <MoneyInput
+                    className="bg-background border-border text-right"
+                    value={chargedValue ?? 0}
+                    onValueChange={(v) => setChargedValue(v > 0 ? v : null)}
+                    aria-label={t('chargedValueLabel')}
+                  />
+                  <span className="animate-pulse max-w-[15rem] text-[10px] font-semibold leading-tight text-red-600 drop-shadow-[0_0_4px_rgba(239,68,68,0.75)] dark:text-red-400 dark:drop-shadow-[0_0_4px_rgba(248,113,113,0.6)]">
+                    {t('invoiceReminder')}
+                  </span>
+                </div>
                 <p className="text-muted-foreground text-[10px]">
                   {t('chargedValueHint')}
                 </p>
