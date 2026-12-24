@@ -16,7 +16,7 @@ import { contactSearchParts } from '@/lib/contacts/search';
 import { hasMinRole } from '@/lib/auth/roles';
 import { memberLabel } from '@/lib/account/members';
 import { toast } from 'sonner';
-import { AlertTriangle, Loader2, Search, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, Copy, Loader2, Search, UserPlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   isContactablePhone,
@@ -427,6 +427,19 @@ export function AppointmentDialog({
     toast.success(t('phoneSavedToast'));
   }
 
+  // Copiar la identificación (número de documento) de la clienta
+  // asignada — owner request 2026-12-23.
+  async function copyIdentification() {
+    const id = selectedContact?.identification?.trim();
+    if (!id) return;
+    try {
+      await navigator.clipboard.writeText(id);
+      toast.success(t('idCopied'));
+    } catch {
+      toast.error(t('copyFailed'));
+    }
+  }
+
   async function handleSave() {
     if (!dateKey || !serviceId || !memberId) {
       toast.error(t('missingFields'));
@@ -630,11 +643,25 @@ export function AppointmentDialog({
                     .filter(Boolean)
                     .join(' ') || t('unnamedContact')}
                 </p>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground flex items-center gap-1 text-xs">
                   {contactPhone || '—'}
-                  {selectedContact?.identification
-                    ? ` · ${selectedContact.identification}`
-                    : ''}
+                  {selectedContact?.identification ? (
+                    <>
+                      {' · '}
+                      <span className="inline-flex items-center gap-1">
+                        {selectedContact.identification}
+                        <button
+                          type="button"
+                          onClick={copyIdentification}
+                          className="hover:text-foreground inline-flex items-center transition-colors"
+                          title={t('copyIdentification')}
+                          aria-label={t('copyIdentification')}
+                        >
+                          <Copy className="size-3" aria-hidden />
+                        </button>
+                      </span>
+                    </>
+                  ) : null}
                 </p>
               </div>
               {noPhoneBlock}
@@ -648,11 +675,25 @@ export function AppointmentDialog({
                       .filter(Boolean)
                       .join(' ')}
                   </p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground flex items-center gap-1 text-xs">
                     {contactPhone || '—'}
-                    {selectedContact.identification
-                      ? ` · ${selectedContact.identification}`
-                      : ''}
+                    {selectedContact.identification ? (
+                      <>
+                        {' · '}
+                        <span className="inline-flex items-center gap-1">
+                          {selectedContact.identification}
+                          <button
+                            type="button"
+                            onClick={copyIdentification}
+                            className="hover:text-foreground inline-flex items-center transition-colors"
+                            title={t('copyIdentification')}
+                            aria-label={t('copyIdentification')}
+                          >
+                            <Copy className="size-3" aria-hidden />
+                          </button>
+                        </span>
+                      </>
+                    ) : null}
                   </p>
                 </div>
                 <Button
